@@ -39,6 +39,13 @@ const MAOS_VAZIAS := "-"
 ## pode pegar mais 25. A pergunta certa e' "ja' peguei ESTE objeto ali".
 var pickups_pegos: Array = []
 
+## Inimigos POSTOS A MAO que lembram do que aconteceu com eles (os lekrosos da
+## escola e do porao): id -> {"morto": bool, "vida": int, "perdidas": [pecas]}.
+##
+## Morto nao volta; vivo volta do jeito que ficou (a vida e os pedacos que ja'
+## cairam). Ver `inimigo_estado()` e `lekroso.gd` (`id_save`).
+var inimigos_estado: Dictionary = {}
+
 ## Atalhos do direcional: "esquerda"/"cima"/"direita"/"baixo" -> id do item.
 ##
 ## Existe porque so' UM item equipavel cabe por vez (ver EQUIPAMENTO_EXCLUSIVO):
@@ -625,6 +632,7 @@ func save_game(scene_path: String = ""):
 		"ultima_arma_equipada": ultima_arma_equipada,
 		"equipado_na_cidade": equipado_na_cidade,
 		"pickups_pegos": pickups_pegos,
+		"inimigos_estado": inimigos_estado,
 		"max_mp": max_mp,
 		"current_mp": current_mp,
 		"iron_rusks": iron_rusks,
@@ -690,6 +698,7 @@ func load_game(slot_id: int = -1) -> bool:
 				ultima_arma_equipada = data.get("ultima_arma_equipada", "")
 				equipado_na_cidade = data.get("equipado_na_cidade", "")
 				pickups_pegos = data.get("pickups_pegos", [])
+				inimigos_estado = data.get("inimigos_estado", {})
 				_sincronizar_itens_compartilhados()
 				garantir_equipamento_do_normal()
 				max_mp = data.get("max_mp", 30.0)
@@ -785,6 +794,7 @@ func load_slot_data_only(slot_id: int = 1) -> bool:
 	ultima_arma_equipada = data.get("ultima_arma_equipada", "")
 	equipado_na_cidade = data.get("equipado_na_cidade", "")
 	pickups_pegos = data.get("pickups_pegos", [])
+	inimigos_estado = data.get("inimigos_estado", {})
 	_sincronizar_itens_compartilhados()
 	garantir_equipamento_do_normal()
 	max_mp = data.get("max_mp", 30.0)
@@ -822,6 +832,7 @@ func reset_progress() -> void:
 	ultima_arma_equipada = ""
 	equipado_na_cidade = ""
 	pickups_pegos = []
+	inimigos_estado = {}
 	max_mp = 30.0
 	current_mp = 30.0
 	iron_rusks = 0
@@ -1336,6 +1347,28 @@ func marcar_pickup(id: String) -> void:
 	if id == "" or pickups_pegos.has(id):
 		return
 	pickups_pegos.append(id)
+
+
+# ==============================================================================
+# INIMIGOS QUE LEMBRAM
+# ==============================================================================
+## O que ficou guardado deste inimigo ({} = nunca foi tocado).
+func inimigo_estado(id: String) -> Dictionary:
+	if id == "":
+		return {}
+	var e = inimigos_estado.get(id, {})
+	return e if typeof(e) == TYPE_DICTIONARY else {}
+
+
+func inimigo_morto(id: String) -> bool:
+	return bool(inimigo_estado(id).get("morto", false))
+
+
+## Guarda na memoria (o arquivo sai no proximo save_game).
+func guardar_inimigo(id: String, estado: Dictionary) -> void:
+	if id == "":
+		return
+	inimigos_estado[id] = estado
 
 
 # ==============================================================================

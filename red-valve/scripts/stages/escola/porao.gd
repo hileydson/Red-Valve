@@ -33,6 +33,7 @@ extends Node3D
 const LAYER_CHAO := 2
 const ViagemPortal := preload("res://scripts/systems/viagem_portal.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
+const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
 const CutsceneRedValve := preload("res://scripts/stages/escola/cutscene_red_valve.gd")
 
 ## A câmara grande (x0, z0, x1, z1 — o `CAMARA` de `porao.py`, um palmo pra
@@ -46,6 +47,22 @@ const MUNICAO_PORAO := [
 	["porao_municao_2", Vector3(40.0, 2.0, 50.0), 8],
 	["porao_municao_3", Vector3(67.5, 2.0, 52.6), 6],
 ]
+## A seringa de sangue do túnel: no fundo do beco 2, ao lado das balas dele.
+const SERINGAS_PORAO := [
+	["porao_seringa_beco_2", Vector3(66.5, 2.0, 54.0), 1, "seringa"],
+]
+## Os lekrosos do túnel: [id do save, modelo, (x, altura do raio, z)] — no
+## beco de cima, na descida da direita e no corredor de baixo. Os pontos são
+## os mais longe da parede de cada trecho (medidos na grade de `porao.py`).
+const LEKROSOS_PORAO := [
+	["porao_lekroso_beco_1", "lekroso_1", Vector3(49.8, 2.0, 12.7)],
+	["porao_lekroso_leste", "lekroso_2", Vector3(76.5, 2.0, 24.0)],
+	["porao_lekroso_sul", "lekroso_1", Vector3(42.75, 2.0, 71.0)],
+]
+## E um na câmara, a uns sete metros da red valve — mas só depois da primeira
+## travessia: na primeira vez a câmara está vazia (é a cutscene), e é na VOLTA
+## do inferno 4, cuspido pela porta, que ele já está lá esperando.
+const LEKROSO_DA_CAMARA := ["porao_lekroso_camara", "lekroso_3", Vector3(31.0, 2.0, 44.0)]
 const CENA_ESCOLA := "res://scenes/stages/escola/escola.tscn"
 const TEMPO_FADE := 2.0
 
@@ -86,7 +103,11 @@ func _ready() -> void:
 	_avisar_da_lanterna()
 	_preparar_red_valve()
 	_falar_que_e_fraco()
-	Municao.espalhar(self, MUNICAO_PORAO)
+	Municao.espalhar(self, MUNICAO_PORAO + SERINGAS_PORAO)
+	var lekrosos := LEKROSOS_PORAO.duplicate()
+	if Eventos.feito(Eventos.CAP1_RED_VALVE):
+		lekrosos.append(LEKROSO_DA_CAMARA)
+	LekrososPostos.espalhar(self, lekrosos)
 	# Capítulo 1, preso na escola: a saída do calabouço é o que ele procura.
 	if Eventos.escola_presa():
 		Capitulo1Escola.marcar_interrogacao(self, SAIDA_DO_CALABOUCO)

@@ -19,10 +19,12 @@ extends Node
 ##     · a volta da arena roda a cutscene da porta: o Maycow entra no corredor
 ##       norte e a porta principal bate atrás dele. Daí em diante a escola é a
 ##       escura de sempre, sem acesso ao pátio, com pouca munição espalhada
-##       pelas salas e uma interrogação no mapa no caminho do calabouço.
+##       pelas salas, seringas, os LEKROSOS (`LEKROSOS_ESCOLA`) e uma
+##       interrogação no mapa no caminho do calabouço.
 ##
-## Do Capítulo 2 em diante (ou antes do 1, pelo debug) isto não faz nada: a
-## escola é a escura, como sempre foi.
+## Do Capítulo 2 em diante a escola é a escura: sobra só o que a escura tem
+## (os lekrosos que ainda não morreram, as balas e seringas não pegas). Antes
+## do 1 (pelo debug), nada.
 
 const EscolaVersoes := preload("res://scripts/stages/escola/escola_versoes.gd")
 const Adulto := preload("res://scripts/npcs/escola/adulto_escola.gd")
@@ -31,6 +33,7 @@ const CutsceneAdultos := preload("res://scripts/stages/escola/cutscene_adultos.g
 const CutsceneQuadra := preload("res://scripts/stages/escola/cutscene_quadra.gd")
 const CutscenePortao := preload("res://scripts/stages/escola/cutscene_portao.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
+const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
 const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 
 const CENA_GRIZZOLITO := "res://scenes/enemies/grizzolito.tscn"
@@ -77,11 +80,34 @@ const PRESO_NASCE := Vector3(21.0, 0.0, 12.8)
 ## A interrogação do mapa: o buraco do depósito, a entrada do calabouço.
 const INTERROGACAO_CALABOUCO := Vector3(67.0, 0.0, 66.42)
 
+## Cinco caixas de 5 balas de pistola (nesta altura ele só tem a pistola).
 const MUNICAO_ESCOLA := [
-	["escola_municao_101", Vector3(1.75, 2.0, 5.6), 6],
-	["escola_municao_secretaria", Vector3(69.5, 2.0, 8.4), 8],
-	["escola_municao_biblioteca", Vector3(55.0, 2.0, 49.8), 6],
-	["escola_municao_106", Vector3(28.75, 2.0, 61.6), 7],
+	["escola_municao_106", Vector3(28.75, 2.0, 61.6), 5],
+	["escola_municao_laboratorio", Vector3(64.3, 0.9, 38.0), 5],
+	["escola_municao_biblioteca", Vector3(55.0, 2.0, 49.8), 5],
+	["escola_municao_secretaria", Vector3(69.5, 2.0, 8.4), 5],
+	["escola_municao_almoxarifado", Vector3(8.5, 2.0, 59.2), 5],
+]
+## As seringas de sangue (adrenalina, cura 30%): mesa da professora da 101,
+## mesa de leitura da biblioteca, uma mesa do refeitório. O y abaixo de 1,5 m
+## é o tampo (ver `municao_espalhada.gd`).
+const SERINGAS_ESCOLA := [
+	["escola_seringa_101", Vector3(1.65, 0.77, 4.85), 1, "seringa"],
+	["escola_seringa_biblioteca", Vector3(54.1, 1.01, 34.15), 1, "seringa"],
+	["escola_seringa_refeitorio", Vector3(64.4, 0.77, 26.45), 1, "seringa"],
+]
+## Os lekrosos da escola escura: [id do save, modelo, (x, altura do raio, z)].
+## Vizinhos (refeitório/biblioteca, biblioteca/107, 105/107, 107/depósito)
+## nunca são o mesmo modelo. Cada um fica no corredor entre as carteiras ou no
+## vão livre da sala; o do depósito fica do lado oposto ao buraco, pra quem
+## volta do porão não cair nos braços dele.
+const LEKROSOS_ESCOLA := [
+	["escola_lekroso_102", "lekroso_1", Vector3(25.5, 2.0, 8.9)],
+	["escola_lekroso_refeitorio", "lekroso_2", Vector3(61.5, 2.0, 28.6)],
+	["escola_lekroso_biblioteca", "lekroso_3", Vector3(52.2, 2.0, 43.4)],
+	["escola_lekroso_107", "lekroso_1", Vector3(52.5, 2.0, 66.6)],
+	["escola_lekroso_deposito", "lekroso_2", Vector3(61.0, 2.0, 62.0)],
+	["escola_lekroso_105", "lekroso_3", Vector3(19.4, 2.0, 66.6)],
 ]
 
 var escola: Node3D
@@ -100,6 +126,8 @@ var _prompt := "cap1_escola"
 func iniciar(dono: Node3D) -> void:
 	escola = dono
 	player = escola.get_node_or_null("Player") as CharacterBody3D
+	if Eventos.capitulo_atual() > Eventos.CAPITULO_1:
+		povoar_escola_escura(escola)
 	if Eventos.capitulo_atual() != Eventos.CAPITULO_1:
 		return
 	if Eventos.escola_clara():
@@ -349,7 +377,7 @@ func _portao_fecha() -> void:
 
 ## `ao_carregar`: a cena acabou de abrir (e não a cutscene acabou de rodar).
 func _escola_presa(ao_carregar: bool = false) -> void:
-	Municao.espalhar(escola, MUNICAO_ESCOLA)
+	povoar_escola_escura(escola)
 	if Eventos.escola_presa():
 		# Veio da cidade, do save ou do game over: o pátio está fechado, então ele
 		# nasce do lado de dentro. Vindo pelo buraco, o marcador dele já vale.
@@ -358,6 +386,13 @@ func _escola_presa(ao_carregar: bool = false) -> void:
 			player.rotation.y = -PI * 0.5
 		marcar_interrogacao(escola, INTERROGACAO_CALABOUCO)
 	_objetivo()
+
+
+## O que a escola escura tem dentro: balas, seringas e os lekrosos. Cada um
+## lembra no save se já foi pego (ou morto).
+static func povoar_escola_escura(dono: Node3D) -> void:
+	Municao.espalhar(dono, MUNICAO_ESCOLA + SERINGAS_ESCOLA)
+	LekrososPostos.espalhar(dono, LEKROSOS_ESCOLA)
 
 
 ## Uma interrogação no mapa (a aba MAPA e o minimapa), presa a um nó parado.

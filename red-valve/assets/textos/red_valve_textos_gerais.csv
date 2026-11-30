@@ -512,6 +512,7 @@ DEBUG_DICA_QUANTIDADE,◀ ▶ changes the amount (hold to speed up),◀ ▶ muda
 DEBUG_EVENT_FILE_DIARIO,File: Jimmy's Diary,Arquivo: Diário do Jimmy
 DEBUG_EVENT_PICKUP_SERINGA_IGREJA,Pickup: Syringe (Church Gallery),Pickup: Seringa (Galeria da Igreja)
 DEBUG_PICKUP_MUNICAO_EM,Pickup: Ammo (%s),Pickup: Munição (%s)
+DEBUG_PICKUP_SERINGA_EM,Pickup: Syringe (%s),Pickup: Seringa (%s)
 DEBUG_LOCAL_PORAO_BECO_1,"Basement, dead end 1","Porão, beco 1"
 DEBUG_LOCAL_PORAO_BECO_2,"Basement, dead end 2","Porão, beco 2"
 DEBUG_EVT_CAP1_DIARIO,Jimmy's house: diary read,Casa do Jimmy: diário lido

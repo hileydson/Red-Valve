@@ -12,7 +12,10 @@ extends CharacterBody3D
 ##                     um ponto, para, balanca, olha pro nada, escolhe outro.
 ##   perto             (`distancia_perseguir`) vira e vem, devagar, de braco
 ##                     esticado. Desiste se o Maycow abrir distancia
-##                     (`distancia_desistir`) e volta a perambular dali.
+##                     (`distancia_desistir`) e volta a perambular dali — ou
+##                     se ele mesmo se afastar demais de onde foi posto
+##                     (`distancia_coleira`): ai' volta pra casa e fica um
+##                     tempo sem dar bola pro Maycow.
 ##   encostou          (`distancia_agarrar`) AGARRA: a cena de primeira
 ##                     pessoa do `player_grab.gd` (ramo "mordida"), com os
 ##                     clipes dele — agarra, segura, morde no pescoco e
@@ -117,6 +120,11 @@ enum Estado { VAGANDO, PARADO, CACANDO, TRANCO, AGARRANDO, MORTO }
 ## A tabela das pecas DESTE lekroso (`<nome>_dados.gd`, gerado pelo
 ## cortar.py e pelo animar.py). Tem de casar com o `modelo`.
 @export var dados: Script
+## Lekroso POSTO A MAO num cenario (escola, porao): com id, ele lembra no save
+## o que aconteceu com ele — morto nao volta, ferido volta com a vida e os
+## pedacos que ja' perdeu. Vazio (sala de teste, spawner) = nao lembra.
+## Ver `lekrosos_postos.gd`.
+@export var id_save: String = ""
 
 @export_group("Perambular e cacar")
 ## Ate' onde ele se afasta de onde foi posto, perambulando.
@@ -126,7 +134,12 @@ enum Estado { VAGANDO, PARADO, CACANDO, TRANCO, AGARRANDO, MORTO }
 ## Mais perto que isto do Maycow, ele larga o perambular e vem.
 @export var distancia_perseguir: float = 10.0
 ## Mais longe que isto, desiste e volta a perambular (de onde estiver).
-@export var distancia_desistir: float = 17.0
+@export var distancia_desistir: float = 13.0
+## A COLEIRA: cacando, ele nao se afasta mais que isto de onde foi posto.
+## Passou, desiste, volta pra casa e passa `calma_depois_de_desistir`
+## segundos sem cacar (so' o agarrao, se o Maycow encostar, ainda vale).
+@export var distancia_coleira: float = 15.0
+@export var calma_depois_de_desistir: float = 6.0
 ## Encostou: agarra. Vale em QUALQUER estado (cambaleando de tiro, parado,
 ## perambulando): perto assim, a pegada passa na frente de tudo.
 @export var distancia_agarrar: float = 1.3
@@ -209,6 +222,8 @@ var _viu_em: float = -10.0
 var _ultimo_toque: float = -10.0
 var _agarrao_serie: int = 0
 var _solto_ate: float = 0.0
+var _origem: Vector3
+var _calmo_ate: float = -10.0
 
 # sangue
 var _rastro_falta: float = 0.5
@@ -260,6 +275,8 @@ func _ready() -> void:
 		_monta_pingos()
 
 	_home = global_position
+	_origem = global_position
+	_restaurar()
 	_sorteia_destino()
 	_tocar(&"parado", 0.0)
 
@@ -349,8 +366,10 @@ func _physics_process(delta: float) -> void:
 			velocity.z = move_toward(velocity.z, 0.0, 4.0 * delta)
 		_:
 			var ve := not sombra and dist < distancia_perseguir and agora > _solto_ate \
-				and not GlobalEvents.in_cutscene
-			if _estado == Estado.CACANDO and (sombra or dist > distancia_desistir):
+				and agora > _calmo_ate and not GlobalEvents.in_cutscene
+			if _estado == Estado.CACANDO and _longe_de_casa():
+				_voltar_pra_casa(agora)
+			elif _estado == Estado.CACANDO and (sombra or dist > distancia_desistir):
 				_parar_de_cacar()
 			elif _estado != Estado.CACANDO and ve:
 				_comecar_caca(agora)
@@ -449,6 +468,23 @@ func _parar_de_cacar() -> void:
 	_estado = Estado.VAGANDO
 	_home = global_position
 	_sorteia_destino()
+
+
+func _longe_de_casa() -> bool:
+	var d := global_position - _origem
+	d.y = 0.0
+	return d.length() > distancia_coleira
+
+
+## Passou da coleira: larga o Maycow, anda de volta pra onde foi posto e
+## perambula de novo por la'.
+func _voltar_pra_casa(agora: float) -> void:
+	_estado = Estado.VAGANDO
+	_home = _origem
+	_calmo_ate = agora + calma_depois_de_desistir
+	_sorteia_destino()
+	_destino = _origem
+	_troca_destino = maxf(_troca_destino, distancia_coleira / maxf(velocidade_vagar, 0.1))
 
 
 func _cacar(delta: float, dist: float, agora: float) -> void:
@@ -718,6 +754,11 @@ func dano_no_membro(zona: String, quanto: int) -> void:
 
 
 func _dano_na_zona(zona: String, quanto: int, por_caixa: bool) -> void:
+	_dano_na_zona_sem_lembrar(zona, quanto, por_caixa)
+	_lembrar()
+
+
+func _dano_na_zona_sem_lembrar(zona: String, quanto: int, por_caixa: bool) -> void:
 	current_health = clampi(current_health - quanto, 0, max_health)
 	if is_instance_valid(player) and player.has_method("add_cogblade_power"):
 		player.add_cogblade_power(float(quanto), _centro_da_zona(zona))
@@ -831,6 +872,11 @@ func die() -> void:
 	dead = true
 	_estado = Estado.MORTO
 	_agarrao_serie += 1
+	# morto nao volta: vai pro arquivo AGORA (morrer logo depois, e o game
+	# over carregar o save, nao pode ressuscitar este aqui)
+	if id_save != "":
+		_lembrar()
+		SaveManager.save_game()
 	died.emit()
 	SaveManager.add_iron_rusks(iron_rusks_value)
 	som_passos.stop()
@@ -877,6 +923,78 @@ func remover_em_silencio() -> void:
 		if hud != null and hud.has_method("hide_if_showing"):
 			hud.hide_if_showing(self)
 	queue_free()
+
+
+# ============================================================= a memoria
+
+## Guarda (na memoria do SaveManager; o arquivo sai no proximo save) a vida e
+## os pedacos perdidos. So' quem tem `id_save`.
+func _lembrar() -> void:
+	if id_save == "":
+		return
+	SaveManager.guardar_inimigo(id_save, {
+		"morto": dead,
+		"vida": current_health,
+		"perdidas": _perdidas.keys(),
+	})
+
+
+## Volta do jeito que ficou: a vida e, peca por peca, o que ja' tinha caido —
+## sem cair de novo, sem som e sem esguicho. Fica o que fica num corpo
+## ferido: a cratera, o coto, e o sangue pingando deles.
+func _restaurar() -> void:
+	var e := SaveManager.inimigo_estado(id_save)
+	if e.is_empty():
+		return
+	current_health = clampi(int(e.get("vida", max_health)), 1, max_health)
+	var perdidas: Array = e.get("perdidas", [])
+	if _sk == null:
+		return
+	for p in perdidas:
+		var nome := String(p)
+		if not _pecas.has(nome) or _perdidas.has(nome):
+			continue
+		_perdidas[nome] = true
+		var info: Dictionary = _pecas[nome]
+		if info["tipo"] == "membro":
+			var junta: Vector3 = info.get("junta", info["centro"])
+			var normal: Vector3 = info["normal"]
+			var pai_osso := _osso_acima(nome)
+			if _ossos:
+				_ossos.sumir(nome, pai_osso, junta - normal * 0.03)
+				_ossos.perdeu_osso(String(info["osso"]))
+				if nome.begins_with("mao"):
+					_ossos.perdeu_osso("fingers." + nome.right(1).to_upper())
+					_ossos.perdeu_osso("thumb." + nome.right(1).to_upper())
+				_ossos.intensidade = minf(_ossos.intensidade + 0.25, 2.0)
+			_apaga_zona(nome)
+			_desliga_pingos_de(nome)
+			# o coto aparente e' o do membro mais de cima que caiu: o dos de
+			# baixo foi junto com ele
+			var pai := _parte_acima(nome)
+			if pai_osso != "" and not perdidas.has(pai):
+				_ferida_pingando(pai_osso, junta, normal, 0.9, pai, true)
+		else:
+			var centro: Vector3 = info["centro"]
+			var normal: Vector3 = info["normal"]
+			if _ossos:
+				_ossos.sumir(nome, String(info["osso"]), centro - normal * 0.045)
+				_ossos.intensidade = minf(_ossos.intensidade + 0.08, 2.0)
+			_ferida_pingando(String(info["osso"]), centro, normal, 0.5, "", false)
+			var zona := String(info["zona"])
+			if zona.begins_with("coxa") or zona.begins_with("canela"):
+				_feridas_perna += 1
+
+
+func _ferida_pingando(osso: String, p_rest: Vector3, n_rest: Vector3, quanto: float,
+		parte: String, forte: bool) -> void:
+	var pivo := _pivo_no_osso(osso, p_rest, n_rest)
+	if pivo == null:
+		return
+	var pg := Sangue.pingos(quanto)
+	pivo.add_child(pg)
+	pg.emitting = true
+	_pingos.append({"no": pivo, "parte": parte, "gota": _rng.randf(), "forte": forte})
 
 
 # ========================================================= desmembramento
