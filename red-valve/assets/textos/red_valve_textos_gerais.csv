@@ -444,7 +444,7 @@ DEBUG_EVENT_PICKUP_AMMO2,Pickup: Pistol Ammo 2,Pickup: Munição Pistola 2
 DEBUG_EVENT_PICKUP_SHOTGUN,Pickup: Shotgun on Counter,Pickup: Espingarda no Balcão
 DEBUG_EVENT_PICKUP_SHOTGUN_AMMO1,Pickup: Shotgun Ammo 1,Pickup: Munição Espingarda 1
 DEBUG_EVENT_PICKUP_SHOTGUN_AMMO2,Pickup: Shotgun Ammo 2,Pickup: Munição Espingarda 2
-DEBUG_EVENT_PICKUP_MK3,Pickup: MK3 on Counter,Pickup: MK3 no Balcão
+DEBUG_EVENT_PICKUP_MK3,Pickup: MK3 in Medical Records,Pickup: MK3 no Arquivo Médico
 DEBUG_EVENT_PICKUP_MK3_AMMO1,Pickup: MK3 Ammo 1,Pickup: Munição MK3 1
 DEBUG_EVENT_PICKUP_MK3_AMMO2,Pickup: MK3 Ammo 2,Pickup: Munição MK3 2
 DEBUG_EVENT_PICKUP_GRANOLA,Pickup: Granola on Counter,Pickup: Granola no Balcão

@@ -20,6 +20,10 @@ extends RefCounted
 ## de verdade fica bem abaixo — o item ficava flutuando no ar. Pra pôr em cima
 ## de um desses móveis, a entrada dá a altura do TAMPO (y abaixo de 1,5 m):
 ## aí não tem raio, o item vai exatamente ali.
+##
+## O hospital usa o mesmo caminho com `alturas_exatas`: lá o 2º andar começa
+## em 4,2 m e a regra do 1,5 m não serve — toda entrada já traz a altura certa
+## (piso ou tampo) e nenhuma usa raio.
 
 const SCRIPT_ITEM := preload("res://scripts/stages/hospital/item_de_balcao.gd")
 const MODELO := "res://assets/3d_model/player/the_negotiator_V1/cartridge/scene.gltf"
@@ -38,7 +42,7 @@ const ALTURA_DO_RAIO := 1.5
 
 ## `itens`: [[id, Vector3 (x, altura de onde o raio desce — ou do tampo —, z),
 ## quantidade, (tipo)], ...]
-static func espalhar(cena: Node3D, itens: Array) -> void:
+static func espalhar(cena: Node3D, itens: Array, alturas_exatas: bool = false) -> void:
 	await cena.get_tree().physics_frame
 	await cena.get_tree().physics_frame
 	if not is_instance_valid(cena) or not cena.is_inside_tree():
@@ -54,7 +58,7 @@ static func espalhar(cena: Node3D, itens: Array) -> void:
 			continue
 		var p: Vector3 = it[1]
 		var chao := p
-		if p.y >= ALTURA_DO_RAIO:
+		if p.y >= ALTURA_DO_RAIO and not alturas_exatas:
 			var consulta := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 6.0, 2, fora)
 			var batida := espaco.intersect_ray(consulta)
 			chao = batida.position if batida else Vector3(p.x, 0.0, p.z)

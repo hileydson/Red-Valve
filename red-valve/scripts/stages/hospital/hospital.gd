@@ -23,6 +23,8 @@ const CARREGAR_JONNY := "res://scripts/player/player_carregar_jonny.gd"
 const CAPITULO_2_HOSPITAL := "res://scripts/stages/hospital/capitulo_2_hospital.gd"
 ## O fim do Capítulo 5: o hospital do reencontro do Jimmy com o Jonny.
 const CAPITULO_5_HOSPITAL := "res://scripts/stages/hospital/capitulo_5_hospital.gd"
+## Os lekrosos, as balas e as seringas do hospital escuro.
+const LekrososEItens := preload("res://scripts/stages/hospital/lekrosos_e_itens_hospital.gd")
 
 @onready var fade: ColorRect = $fade
 
@@ -70,6 +72,9 @@ func _ready() -> void:
 
 	if _jonny_aqui():
 		_jonny_no_hospital()
+	# o escuro depois da Drizzi (em qualquer capítulo)
+	if LekrososEItens.vale():
+		LekrososEItens.povoar(self)
 	# levando o Jimmy ao Jonny (fim do Capítulo 5) o hospital é o do reencontro
 	if Eventos.levando_jimmy():
 		_capitulo_2 = load(CAPITULO_5_HOSPITAL).new()

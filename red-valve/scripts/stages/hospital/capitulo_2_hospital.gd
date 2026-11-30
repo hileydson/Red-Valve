@@ -35,6 +35,7 @@ const CutsceneBase := preload("res://scripts/cutscenes/cutscene_cap1.gd")
 const CutsceneDrizzi := preload("res://scripts/cutscenes/cutscene_drizzi.gd")
 const CityNpcScript := preload("res://scripts/npcs/city_npc.gd")
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
+const LekrososEItens := preload("res://scripts/stages/hospital/lekrosos_e_itens_hospital.gd")
 
 const CENA_JONNY := "res://scenes/npcs/igreja/jonny.tscn"
 const CENA_HOSPITAL := "res://scenes/stages/hospital/hospital.tscn"
@@ -346,6 +347,8 @@ func _drizzi_no_escuro(cena: Node) -> void:
 	hospital.add_child(d)
 	await d.terminou
 	Eventos.concluir(Eventos.CAP2_DRIZZI)
+	# daqui em diante o hospital escuro tem lekrosos, balas e seringas
+	LekrososEItens.povoar(hospital)
 	if is_instance_valid(player):
 		player.apagar_lanterna_agora()
 	cena.encerrar(1.8)

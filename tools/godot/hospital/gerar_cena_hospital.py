@@ -1211,9 +1211,13 @@ ITENS_BALCAO = [
     # A MK3 E A GRANOLA, NAS FAIXAS LIVRES DO TAMPO
     #
     # Perto de 180 graus o tampo ja' tem o bloco, a pasta e os papeis da
-    # recepcao (`hospital_detalhes`), e perto de 28 um papel solto: a MK3 fica
-    # em 315 (entre a pistola e a porta) e a Granola em 135 (do lado da
-    # cacadeira, que tambem e' arma longa).
+    # recepcao (`hospital_detalhes`), e perto de 28 um papel solto: a Granola
+    # fica em 135 (do lado da cacadeira, que tambem e' arma longa).
+    #
+    # A MK3 NAO fica no balcao: ela esta' na mesa do ARQUIVO MEDICO, no 2o
+    # andar, do lado da pasta (`lugar`, no mundo, com a altura do tampo). O
+    # nome do no' continua "_no_balcao" de proposito: e' o id dela no save, e
+    # e' por esse sufixo que o hospital claro esconde as armas.
     {
         "nome": "mk3_no_balcao",
         "item": "mk3",
@@ -1224,6 +1228,7 @@ ITENS_BALCAO = [
         "modelo": "res://assets/3d_model/player/the_negotiator_V2/"
                   "the_negotiator_V2.glb",
         "angulo": 315.0,
+        "lugar": (12.55, 4.99, 11.30),
         # 1,914 unidade de ponta a ponta: 0,157 da' os 30 cm da MK3.
         "escala": 0.157,
         "deitada": True,
@@ -1345,8 +1350,13 @@ def _emitir_itens_do_balcao(no, forma, externo):
         ang = math.radians(it["angulo"])
         px = cx + math.sin(ang) * MOB.RECEPCAO_RAIO
         pz = cz + math.cos(ang) * MOB.RECEPCAO_RAIO
+        py = topo
+        # fora do balcao (`lugar`): a area fica em volta do item, nao pra fora
+        fora_do_balcao = "lugar" in it
+        if fora_do_balcao:
+            px, py, pz = it["lugar"]
         no(it["nome"], tipo="Node3D", pai=".",
-           props_=[("transform", transform_pos((px, topo, pz))),
+           props_=[("transform", transform_pos((px, py, pz))),
                    ("script", 'ExtResource("%s")' % id_script)],
            metas=[("id", '"hospital_%s"' % it["nome"]),
                   ("item", '"%s"' % it["item"]),
@@ -1368,8 +1378,8 @@ def _emitir_itens_do_balcao(no, forma, externo):
         # na altura do peito dele. Com os itens lado a lado ela alcanca os
         # vizinhos de sobra — nao ha' problema: quem separa um do outro daqui em
         # diante e' a mira, nao a area.
-        fx = math.sin(ang) * 0.9
-        fz = math.cos(ang) * 0.9
+        fx = 0.0 if fora_do_balcao else math.sin(ang) * 0.9
+        fz = 0.0 if fora_do_balcao else math.cos(ang) * 0.9
         ident = forma(3.2, 2.6, 3.2)
         no("area", tipo="Area3D", pai=it["nome"],
            props_=[("transform", transform_pos((fx, 0.25, fz))),

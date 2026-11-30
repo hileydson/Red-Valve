@@ -801,7 +801,17 @@ const DEBUG_PICKUPS_POR_CAPITULO := {
 		["pickup_mk3_ammo2", "DEBUG_EVENT_PICKUP_MK3_AMMO2", "hospital_mk3_municao_no_balcao_2"],
 		["pickup_granola", "DEBUG_EVENT_PICKUP_GRANOLA", "hospital_granola_no_balcao"],
 		["pickup_granola_ammo1", "DEBUG_EVENT_PICKUP_GRANOLA_AMMO1", "hospital_granola_foguete_no_balcao"],
-		["pickup_granola_ammo2", "DEBUG_EVENT_PICKUP_GRANOLA_AMMO2", "hospital_granola_foguete_no_balcao_2"]],
+		["pickup_granola_ammo2", "DEBUG_EVENT_PICKUP_GRANOLA_AMMO2", "hospital_granola_foguete_no_balcao_2"],
+		["pickup_hosp_101", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_101", "HOSP_SALA_101"],
+		["pickup_hosp_108", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_108", "HOSP_SALA_108"],
+		["pickup_hosp_106", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_106", "HOSP_SALA_106"],
+		["pickup_hosp_farmacia", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_farmacia", "HOSP_SALA_FARMACIA"],
+		["pickup_hosp_necroterio", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_necroterio", "HOSP_SALA_NECROTERIO"],
+		["pickup_hosp_arquivo", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_arquivo", "HOSP_SALA_ARQUIVO"],
+		["pickup_hosp_202", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_202", "HOSP_SALA_202"],
+		["pickup_hosp_204", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_204", "HOSP_SALA_204"],
+		["pickup_hosp_seringa_ps", "DEBUG_PICKUP_SERINGA_EM", "hospital_seringa_pronto_socorro", "HOSP_SALA_PS"],
+		["pickup_hosp_seringa_terapia", "DEBUG_PICKUP_SERINGA_EM", "hospital_seringa_terapia", "HOSP_SALA_TERAPIA"]],
 }
 ## [rotulo, item] — quantidade no inventario.
 const DEBUG_QUANTIDADES_POR_CAPITULO := {

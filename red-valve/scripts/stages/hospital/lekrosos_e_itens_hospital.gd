@@ -1,0 +1,80 @@
+extends RefCounted
+
+## O QUE O HOSPITAL ESCURO TEM ESPALHADO: lekrosos, caixas de bala e seringas.
+##
+## Só no ESCURO, do fim da Drizzi em diante (Capítulo 2 e todos os capítulos
+## seguintes). No claro — a chegada com o Jonny no colo e o reencontro do
+## Capítulo 5 — o hospital está funcionando, com gente: nada disto existe.
+##
+## Quem chama: `hospital.gd` no `_ready` (quando a cena já abre escura) e
+## `capitulo_2_hospital.gd` logo depois da Drizzi (quando o escuro começa ali).
+##
+## É o mesmo esquema da escola escura (`capitulo_1_escola.gd`): os lekrosos de
+## `lekrosos_postos.gd` (morto não volta, ferido volta como ficou) e os itens
+## de `municao_espalhada.gd` (pega uma vez, some pra sempre).
+##
+## Os itens vão com a altura EXATA (piso ou tampo): o hospital tem a mesma
+## `colisao_mobilia` da escola (caixas de 1,6 m em volta de cada móvel), então
+## raio nenhum acha o tampo de verdade. Nada vai em cima de móvel com física
+## (cadeira, banqueta, carrinho, caixa): esses se empurram, e o item ficaria
+## no ar. Pisos: 0 no 1º andar, 4,2 no 2º.
+
+const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
+const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
+
+const ANDAR_2 := 4.2
+
+## Caixas de 5 balas da pistola. [id, lugar (altura exata), quantidade]
+const MUNICAO := [
+	# 1º andar
+	["hospital_municao_101", Vector3(9.67, 0.68, 9.55), 5],          # criado-mudo do lado da porta
+	["hospital_municao_108", Vector3(9.67, 0.68, 58.8), 5],          # criado-mudo do lado da porta
+	["hospital_municao_106", Vector3(8.79, 0.68, 52.2), 5],          # criado-mudo do lado da porta
+	["hospital_municao_farmacia", Vector3(23.0, 0.0, 63.4), 5],      # no chão, junto das caixas caídas
+	["hospital_municao_necroterio", Vector3(45.5, 0.94, 49.6), 5],   # mesa de autópsia
+	# 2º andar
+	["hospital_municao_arquivo", Vector3(13.25, ANDAR_2, 4.4), 5],   # chão, na boca de um corredor de estantes
+	["hospital_municao_202", Vector3(24.04, 4.88, 27.55), 5],        # criado-mudo do lado da porta
+	["hospital_municao_204", Vector3(9.67, 4.88, 54.45), 5],         # criado-mudo do lado da porta
+]
+
+## Seringas de sangue. [id, lugar (altura exata), quantidade, "seringa"]
+const SERINGAS := [
+	["hospital_seringa_pronto_socorro", Vector3(35.9, 1.05, 26.35), 1, "seringa"],  # balcão da triagem, longe dos papéis
+	["hospital_seringa_terapia", Vector3(27.7, 4.99, 34.75), 1, "seringa"],        # mesa da terapia
+]
+
+## [id do save, modelo, lugar (de onde o raio desce até o piso)]. Vizinhos com
+## modelos diferentes.
+const LEKROSOS := [
+	# 1º andar
+	["hospital_lekroso_101", "lekroso_1", Vector3(5.5, 2.0, 7.0)],
+	["hospital_lekroso_radiologia", "lekroso_2", Vector3(41.5, 2.0, 7.5)],
+	["hospital_lekroso_laboratorio", "lekroso_3", Vector3(51.0, 2.0, 6.5)],
+	["hospital_lekroso_corredor_leste", "lekroso_1", Vector3(53.1, 2.0, 22.5)],   # 6-L
+	["hospital_lekroso_cirurgia", "lekroso_3", Vector3(27.5, 2.0, 18.0)],
+	["hospital_lekroso_pronto_socorro", "lekroso_2", Vector3(40.0, 2.0, 31.5)],
+	["hospital_lekroso_109", "lekroso_1", Vector3(16.5, 2.0, 61.5)],
+	["hospital_lekroso_corredor_sul", "lekroso_2", Vector3(2.5, 2.0, 55.5)],      # 13-B
+	["hospital_lekroso_esterilizacao", "lekroso_3", Vector3(38.5, 2.0, 62.5)],
+	# 2º andar
+	["hospital_lekroso_arquivo", "lekroso_2", Vector3(14.3, 6.0, 7.5)],
+	["hospital_lekroso_corredor2_norte", "lekroso_3", Vector3(52.5, 6.0, 13.5)],  # 4-L
+	["hospital_lekroso_psiquiatria", "lekroso_1", Vector3(8.0, 6.0, 39.0)],
+	["hospital_lekroso_saguao_sul", "lekroso_3", Vector3(2.5, 6.0, 47.5)],        # 11-B
+	["hospital_lekroso_205", "lekroso_2", Vector3(17.0, 6.0, 58.5)],
+]
+
+
+## O hospital está escuro e já passou da Drizzi?
+static func vale() -> bool:
+	return Eventos.feito(Eventos.CAP2_DRIZZI) and not Eventos.levando_jimmy() \
+		and not Eventos.hospital_claro()
+
+
+static func povoar(hospital: Node3D) -> void:
+	if hospital == null or hospital.has_meta("hospital_povoado"):
+		return
+	hospital.set_meta("hospital_povoado", true)
+	Municao.espalhar(hospital, MUNICAO + SERINGAS, true)
+	LekrososPostos.espalhar(hospital, LEKROSOS)
