@@ -506,10 +506,82 @@ func _atualizar_pose_finalizacao() -> void:
 		var apoio: Node3D = apoio_esquerdo_cogblade()
 		dedos_esq = apoio.dedos()
 		aberturas_esq = apoio.aberturas()
-	_aplicar_mao(_dir, direita.global_transform, direita.dedos(), direita.aberturas(),
-		cotovelo_cogblade_direito, true, 0.0, 0.0, 0.0, 25.0)
-	_aplicar_mao(_esq, finalizacao_esq, dedos_esq, aberturas_esq,
-		cotovelo_cogblade_esquerdo, false, 0.0, 0.0, 0.0, 35.0)
+	var alvo_dir := direita.global_transform
+	var cot_dir := cotovelo_cogblade_direito
+	var alvo_esq := finalizacao_esq
+	var cot_esq := cotovelo_cogblade_esquerdo
+	var cam := get_parent().get_parent() as Camera3D
+	if cam != null:
+		# a direita segura a cogblade: so' o cotovelo muda, a mao nao sai do cabo
+		var r := _esconder_fim_do_braco(_dir, alvo_dir, cot_dir, cam, true, false, 25.0)
+		alvo_dir = r[0]
+		cot_dir = r[1]
+		r = _esconder_fim_do_braco(_esq, alvo_esq, cot_esq, cam, false, true, 35.0)
+		alvo_esq = r[0]
+		cot_esq = r[1]
+	_aplicar_mao(_dir, alvo_dir, direita.dedos(), direita.aberturas(),
+		cot_dir, true, 0.0, 0.0, 0.0, 25.0)
+	_aplicar_mao(_esq, alvo_esq, dedos_esq, aberturas_esq,
+		cot_esq, false, 0.0, 0.0, 0.0, 35.0)
+
+## O antebraco do rig ACABA num corte (~1,28 x o osso, atras do pulso). Com a
+## mao longe da borda da tela, esse fim aparecia no quadro e o braco parecia
+## flutuar. Aqui o cotovelo e' escolhido pra jogar o fim pra fora da tela; se
+## nenhum angulo da conta (mao no meio da tela), a mao vem pra perto da camera
+## na MESMA linha de visao (`pode_puxar`): na tela ela fica no mesmo ponto,
+## e o antebraco, maior, sai pela borda. Devolve [alvo, cotovelo] ajustados.
+const _SAIDAS_DO_BRACO := [Vector3(-0.35, -1.0, 0.35), Vector3(0.0, -1.0, 0.3), Vector3(-1.0, -0.6, 0.3),
+	Vector3(-1.0, -0.1, 0.4), Vector3(0.3, -1.0, 0.3), Vector3(0.0, -0.4, 1.0)]
+
+func _esconder_fim_do_braco(sk: Skeleton3D, alvo: Transform3D, cotovelo: Vector3, cam: Camera3D,
+		direita: bool, pode_puxar: bool, limite_flexao: float) -> Array:
+	var escala := sk.global_basis.get_scale().x
+	var osso := sk.get_bone_rest(1).origin.length() * escala
+	var fim := osso * 1.28 + 0.02
+	var raio := osso * 0.19 + 0.02
+	var ci := cam.global_transform.affine_inverse()
+	var pulso := ci * alvo.origin
+	var dedos := (ci.basis * -alvo.basis.z).normalized()
+	var d0 := (pulso - ci * to_global(cotovelo)).normalized()
+	var ty := tan(deg_to_rad(cam.fov) * 0.5)
+	var tela := get_viewport().get_visible_rect().size
+	var tx := ty * tela.x / maxf(tela.y, 1.0)
+	var limite := deg_to_rad(limite_flexao)
+	for puxada in [1.0, 0.9, 0.8, 0.7, 0.6, 0.5]:
+		if puxada < 1.0 and not pode_puxar:
+			break
+		var w: Vector3 = pulso * puxada
+		for k in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			for saida in _SAIDAS_DO_BRACO:
+				var s: Vector3 = saida
+				if direita:
+					s.x = -s.x
+				var dir_fim := (-d0).slerp(s.normalized(), k).normalized()
+				# o mesmo limite de dobra do `_assentar_pulso`
+				var d := -dir_fim
+				var ang := d.angle_to(dedos)
+				if ang > limite and ang > 0.0001:
+					d = d.slerp(dedos, (ang - limite) / ang).normalized()
+				if not _fim_na_tela(w, w - d * fim, raio, tx, ty, cam.near):
+					var novo := alvo
+					novo.origin = cam.global_transform * w
+					return [novo, to_local(cam.global_transform * (w - d))]
+				if k == 0.0:
+					break # k = 0 e' o cotovelo natural: uma saida basta
+	return [alvo, cotovelo]
+
+## O fim do antebraco (ou o ponto onde ele atravessa o plano da camera) cai
+## dentro do quadro? Espaco da camera; `raio` = a grossura do corte.
+static func _fim_na_tela(pulso: Vector3, fim: Vector3, raio: float, tx: float, ty: float, perto: float) -> bool:
+	var p := fim
+	var plano := -maxf(perto, 0.05) - 0.02
+	if p.z > plano:
+		if pulso.z > plano:
+			return false
+		var t := (plano - pulso.z) / (p.z - pulso.z)
+		p = pulso.lerp(p, t)
+	var fundo := -p.z
+	return absf(p.x) - raio < tx * fundo and absf(p.y) - raio < ty * fundo
 
 func _defesa_cogblade() -> bool:
 	if _na_mao != "cogblade": return false
