@@ -910,6 +910,20 @@ func _afundar_corpo() -> void:
 	tw.tween_callback(queue_free)
 
 
+## A FINALIZACAO do parasita (`player_finalizacao.gd`) congela o lekroso no
+## quadro seguinte a este. Antes, ele larga o bote e fica na pose de quem levou
+## o golpe: congelado no meio da mordida, o braco esticado tapava a camera.
+func preparar_finalizacao() -> void:
+	if _anim == null:
+		return
+	var clipe := &"dano_forte" if _anim.has_animation(&"dano_forte") else &"dano"
+	if not _anim.has_animation(clipe):
+		return
+	_clipe = clipe
+	_anim.play(clipe, 0.0)
+	_anim.seek(_anim.get_animation(clipe).length * 0.35, true)
+
+
 ## Some sem nada na tela: sem barra, sem iron rusks, sem morte (o spawner da
 ## cidade usa isto ao liberar quem ficou longe; quem cai do mapa tambem).
 func remover_em_silencio() -> void:

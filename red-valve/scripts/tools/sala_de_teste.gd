@@ -11,6 +11,11 @@ extends Node3D
 ## marque o inimigo e solte pra leva-lo pra arena; a volta cai de novo na sala.
 ## A magia fica cheia o tempo todo, pra nunca faltar pra visao do amuleto.
 ##
+## O botao "Maycow" do menu troca entre o Maycow normal e o PARASITA (primeira
+## pessoa, com a cogblade): o parasita e' o que faz a FINALIZACAO (inimigo com
+## ate' 10% da vida ganha o contorno vermelho; perto dele, R3/Z). Trocar
+## recria o jogador e limpa a sala.
+##
 ## O MENU DE TESTE abre com L3 + R3 juntos no controle, ou F4 no teclado (e
 ## fecha com B/Esc ou com o mesmo atalho). Nele:
 ##   - a lista de TODOS os inimigos do jogo: escolheu, ele cai na sala;
@@ -68,6 +73,7 @@ var _lista: GridContainer
 var _btn_distancia: Button
 var _status: Label
 var _fechando: bool = false
+var _btn_maycow: Button
 
 
 func _ready() -> void:
@@ -100,6 +106,9 @@ func _armar() -> void:
 		if not SaveManager.tem_item(item[0]):
 			SaveManager.add_item(item[0], item[1])
 	SaveManager.equip_item("pistol")
+	# o parasita luta e finaliza com a cogblade
+	if not GlobalEvents.is_maycow_normal and not SaveManager.tem_item("cogblade"):
+		SaveManager.add_item("cogblade", 1)
 
 
 ## A magia cheia sempre: a visao do amuleto so' abre com magia, e no jogo so'
@@ -410,6 +419,8 @@ func _monta_menu() -> void:
 	linha.add_child(_botao(tr("SALA_TESTE_LIMPAR"), func(): _limpar()))
 	linha.add_child(_botao(tr("SALA_TESTE_CURAR"), func(): _curar()))
 	linha.add_child(_botao(tr("SALA_TESTE_MUNICAO"), func(): _repor_municao()))
+	_btn_maycow = _botao("", func(): _trocar_maycow())
+	linha.add_child(_btn_maycow)
 	for b in linha.get_children():
 		(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -421,6 +432,7 @@ func _monta_menu() -> void:
 	rodape.add_child(_botao(tr("SALA_TESTE_FECHAR"), func(): _fechar_menu()))
 
 	_atualiza_distancia()
+	_atualiza_maycow()
 	_atualiza_painel()
 
 
@@ -449,6 +461,30 @@ func _troca_distancia() -> void:
 func _atualiza_distancia() -> void:
 	if _btn_distancia:
 		_btn_distancia.text = tr("SALA_TESTE_DISTANCIA") % int(DISTANCIAS[_distancia])
+
+
+func _atualiza_maycow() -> void:
+	if _btn_maycow:
+		_btn_maycow.text = tr("SALA_TESTE_MAYCOW_NORMAL" if GlobalEvents.is_maycow_normal
+			else "SALA_TESTE_MAYCOW_PARASITA")
+
+
+## Normal <-> parasita. O jogador monta o corpo de um ou de outro no `_ready`,
+## entao a troca recria o jogador; os inimigos guardam o jogador antigo, entao
+## a sala e' limpa junto.
+func _trocar_maycow() -> void:
+	await _fechar_menu()
+	_limpar()
+	var onde := _player.global_transform if is_instance_valid(_player) else Transform3D(Basis(), Vector3(0, 1.12, 0))
+	if is_instance_valid(_player):
+		_player.queue_free()
+		await get_tree().process_frame
+	GlobalEvents.is_maycow_normal = not GlobalEvents.is_maycow_normal
+	_armar()
+	_player = PLAYER.instantiate()
+	add_child(_player)
+	_player.global_transform = onde
+	_atualiza_maycow()
 
 
 func _abrir_menu() -> void:

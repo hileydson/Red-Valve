@@ -173,6 +173,9 @@ CTRL_COGBLADE_KB,C key,tecla C,tecla C,C 键,Cキー,tasto C
 CTRL_POWERS,Cogblade Powers,Poderes da Cogblade,Poderes de la Cogblade,齿轮刃之力,コグブレードの力,Poteri della Cogblade
 CTRL_POWERS_PAD,HOLD LB and pick with the Left Stick,SEGURE LB e escolha com o Analógico Esquerdo,MANTÉN LB y elige con el stick izquierdo,按住 LB，用左摇杆选择,LBを長押しし、左スティックで選ぶ,TIENI PREMUTO LB e scegli con la levetta sinistra
 CTRL_POWERS_KB,HOLD the C key and pick with the Mouse,SEGURE a tecla C e escolha com o Mouse,MANTÉN la tecla C y elige con el ratón,按住 C 键，用鼠标选择,Cキーを長押しし、マウスで選ぶ,TIENI PREMUTO il tasto C e scegli con il mouse
+CTRL_FINISH,Finisher (enemy outlined in red),Finalizar (inimigo com contorno vermelho),Rematar (enemigo con contorno rojo),处决（红色轮廓的敌人）,とどめ（赤い輪郭の敵）,Finisci (nemico con contorno rosso)
+CTRL_FINISH_PAD,R3,R3,R3,R3,R3,R3
+CTRL_FINISH_KB,Z,Z,Z,Z,Z,Z
 BTN_BACK,Back,Voltar,Volver,返回,戻る,Indietro
 LOADING_TEXT_1,Anti-Lopes: a hidden sect that gathers in the city's abandoned church.,Anti-Lopes: uma seita oculta que se reúne na igreja abandonada da cidade.,Anti-Lopes: una secta oculta que se reúne en la iglesia abandonada de la ciudad.,反洛佩斯：一个隐秘的教派，聚集在城里废弃的教堂中。,反ロペス：街の廃教会に集まる秘密の教団。,Anti-Lopes: una setta nascosta che si riunisce nella chiesa abbandonata della città.
 LOADING_TEXT_2,The Red Valve: the physical passage between our world and the parallel one.,A Red Valve: a passagem física entre o nosso mundo e o paralelo.,La Red Valve: el paso físico entre nuestro mundo y el paralelo.,红色阀门（Red Valve）：我们的世界与平行世界之间的实体通道。,レッドバルブ：この世界と並行世界をつなぐ物理的な通路。,La Red Valve: il passaggio fisico tra il nostro mondo e quello parallelo.
@@ -861,3 +864,6 @@ SALA_TESTE_LIMPAR,Clear enemies,Limpar inimigos,Quitar enemigos,清除敌人,敵
 SALA_TESTE_CURAR,Heal Maycow,Curar Maycow,Curar a Maycow,治疗梅考,メイコウを回復,Cura Maycow
 SALA_TESTE_MUNICAO,Refill ammo,Repor munição,Recargar munición,补满弹药,弾薬を補充,Ricarica munizioni
 SALA_TESTE_FECHAR,Close,Fechar,Cerrar,关闭,閉じる,Chiudi
+SALA_TESTE_MAYCOW_NORMAL,Maycow: normal,Maycow: normal,Maycow: normal,梅考：普通,メイコウ：通常,Maycow: normale
+SALA_TESTE_MAYCOW_PARASITA,Maycow: parasite,Maycow: parasita,Maycow: parásito,梅考：寄生体,メイコウ：寄生体,Maycow: parassita
+FINALIZAR_ACAO,FINISH,FINALIZAR,REMATAR,处决,とどめ,FINISCI

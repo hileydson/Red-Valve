@@ -51,6 +51,13 @@ var _malha_magica: MeshInstance3D
 var _peso_magia := 0.0
 var _geracao_troca := 0
 var _modo_previa := false
+## FINALIZACAO (player_finalizacao.gd): enquanto ligada, a cogblade aparece na
+## mao direita e quem move o `Movimento` dela e a mao esquerda e' o componente,
+## quadro a quadro. Os clipes param; o rig so' converte as pegadas em ossos.
+var _finalizando := false
+var finalizacao_esq := Transform3D()
+var finalizacao_dedos_esq := {}
+var finalizacao_aberturas_esq := {}
 
 func _ready() -> void:
 	process_priority = 10 # Depois do AnimationPlayer e do movimento do jogador.
@@ -105,6 +112,14 @@ func _process(delta: float) -> void:
 					_na_mao = item
 					_mostrar_arma(item)
 				break
+	elif _finalizando:
+		_armas["cogblade"].visible = true
+		for sk in [_dir, _esq]:
+			sk.get_child(0).visible = true
+		if _malha_magica != null:
+			_malha_magica.visible = false
+		_atualizar_pose_finalizacao()
+		return
 	else:
 		var quer := arma_previa if _modo_previa else _arma_equipada()
 		if quer != _na_mao and not _trocando:
@@ -321,7 +336,7 @@ func em_troca() -> bool:
 	return _trocando
 
 func atirar() -> void:
-	if not tem_arma_na_mao() or _trocando or _recarregando:
+	if not tem_arma_na_mao() or _trocando or _recarregando or _finalizando:
 		return
 	if _na_mao == "cogblade":
 		if _modo_previa:
@@ -353,7 +368,7 @@ func municao_visivel(item: String, visivel: bool) -> void:
 
 
 func recarregar(tempo: float, quantidade: int = 2) -> bool:
-	if not tem_arma_na_mao() or _trocando or _recarregando or _na_mao == "cogblade":
+	if not tem_arma_na_mao() or _trocando or _recarregando or _na_mao == "cogblade" or _finalizando:
 		return false
 	var nome := _clipe(_na_mao, "recarga")
 	if _na_mao == "shotgun" and quantidade == 1 and _animador.has_animation(nome + "_uma"):
@@ -434,7 +449,7 @@ func evento_golpe_cogblade(evento: String) -> void:
 		cogblade_evento.emit(evento)
 
 func animar_cogblade(acao: String, transicao := 0.06, duracao := 0.0) -> bool:
-	if _na_mao != "cogblade" or _trocando:
+	if _na_mao != "cogblade" or _trocando or _finalizando:
 		return false
 	var nome := _clipe("cogblade", acao)
 	if not _animador.has_animation(nome):
@@ -442,6 +457,59 @@ func animar_cogblade(acao: String, transicao := 0.06, duracao := 0.0) -> bool:
 	var velocidade := _animador.get_animation(nome).length / duracao if duracao > 0.0 else 1.0
 	_animador.play(nome, transicao, velocidade)
 	return true
+
+## Liga a finalizacao: a cogblade entra na mao na hora (sem guardar a arma de
+## fogo nem sacar), na pose de descanso dela. Devolve o `Movimento` da
+## cogblade, que o componente passa a mover.
+func comecar_finalizacao() -> Node3D:
+	if not _armas.has("cogblade"):
+		return null
+	_geracao_troca += 1 # a troca de arma que estivesse no meio morre aqui
+	_trocando = false
+	if _recarregando:
+		_recarregando = false
+		recarga_evento.emit("cancelada")
+	_na_mao = "cogblade"
+	_mostrar_arma("cogblade")
+	var idle := _clipe("cogblade", "idle")
+	if _animador.has_animation(idle):
+		_animador.play(idle)
+		_animador.seek(0.0, true)
+	_animador.stop(true)
+	_finalizando = true
+	return _armas["cogblade"].get_node("Movimento")
+
+## A pegada esquerda de apoio da cogblade (onde a mao esquerda descansa no idle).
+func apoio_esquerdo_cogblade() -> Node3D:
+	return _armas["cogblade"].get_node_or_null("Movimento/Articulacao/ApoioEsquerdo") if _armas.has("cogblade") else null
+
+## Desliga: o idle da cogblade volta; se a arma equipada for outra, o
+## `_process` faz a troca normal (guardar a cogblade, sacar a arma).
+func terminar_finalizacao() -> void:
+	if not _finalizando:
+		return
+	_finalizando = false
+	_trocando = false
+	var idle := _clipe("cogblade", "idle")
+	if _animador.has_animation(idle):
+		_animador.play(idle, 0.12)
+
+func em_finalizacao() -> bool:
+	return _finalizando
+
+func _atualizar_pose_finalizacao() -> void:
+	var arma: Node3D = _armas["cogblade"]
+	var direita: Node3D = arma.get_node("Movimento/PegadaDireita")
+	var dedos_esq: Dictionary = finalizacao_dedos_esq
+	var aberturas_esq: Dictionary = finalizacao_aberturas_esq
+	if dedos_esq.is_empty():
+		var apoio: Node3D = apoio_esquerdo_cogblade()
+		dedos_esq = apoio.dedos()
+		aberturas_esq = apoio.aberturas()
+	_aplicar_mao(_dir, direita.global_transform, direita.dedos(), direita.aberturas(),
+		cotovelo_cogblade_direito, true, 0.0, 0.0, 0.0, 25.0)
+	_aplicar_mao(_esq, finalizacao_esq, dedos_esq, aberturas_esq,
+		cotovelo_cogblade_esquerdo, false, 0.0, 0.0, 0.0, 35.0)
 
 func _defesa_cogblade() -> bool:
 	if _na_mao != "cogblade": return false

@@ -1590,6 +1590,12 @@ func _ready():
 	atalhos_component.name = "PlayerAtalhos"
 	add_child(atalhos_component)
 
+	# Instancia Componente da Finalizacao (parasita: inimigo com a vida no fim
+	# ganha contorno vermelho; perto dele, R3/Z parte ele ao meio)
+	var finalizacao_component = load("res://scripts/player/player_finalizacao.gd").new()
+	finalizacao_component.name = "PlayerFinalizacao"
+	add_child(finalizacao_component)
+
 func update_ammo_ui() -> void:
 	var hud = get_node_or_null("PlayerHUD")
 	if hud: hud.update_ammo_ui()
