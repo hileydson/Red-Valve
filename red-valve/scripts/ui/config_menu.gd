@@ -763,7 +763,8 @@ const DEBUG_ARQUIVOS_POR_CAPITULO := {
 		["file_telefone", "DEBUG_EVENT_FILE_TELEFONE", "telefonema_dona_nice"]],
 	1: [["file_caderno", "DEBUG_EVENT_FILE_CADERNO", "caderno_do_jimmy"],
 		["file_diario", "DEBUG_EVENT_FILE_DIARIO", "diario_do_jimmy"]],
-	2: [["file_carta_nice", "DEBUG_EVENT_FILE_CARTA_NICE", "carta_da_dona_nice"]],
+	2: [["file_carta_nice", "DEBUG_EVENT_FILE_CARTA_NICE", "carta_da_dona_nice"],
+		["file_carta_enfermeira", "DEBUG_EVENT_FILE_CARTA_ENFERMEIRA", "carta_da_enfermeira"]],
 }
 ## [chave do checkbox, rotulo, id do pickup no save, (sala, se o rotulo for
 ## o generico "Municao (%s)")]
@@ -786,22 +787,12 @@ const DEBUG_PICKUPS_POR_CAPITULO := {
 		["pickup_por_seringa", "DEBUG_PICKUP_SERINGA_EM", "porao_seringa_beco_2", "DEBUG_LOCAL_PORAO_BECO_2"]],
 	2: [["pickup_nice_gaveta", "DEBUG_EVENT_PICKUP_NICE_GAVETA", "casa_nice_gaveta_aberta"],
 		["pickup_nice_chave", "DEBUG_EVENT_PICKUP_NICE_CHAVE", "casa_nice_chave_igreja"],
-		["pickup_nice_shotgun", "DEBUG_EVENT_PICKUP_NICE_SHOTGUN", "casa_nice_shotgun_laje"],
-		["pickup_nice_shells", "DEBUG_EVENT_PICKUP_NICE_SHELLS", "casa_nice_shotgun_municao_laje"],
 		["pickup_nice_ammo1", "DEBUG_EVENT_PICKUP_NICE_AMMO1", "casa_nice_municao_cozinha"],
 		["pickup_nice_ammo2", "DEBUG_EVENT_PICKUP_NICE_AMMO2", "casa_nice_municao_quarto"],
 		["pickup_seringa_igreja", "DEBUG_EVENT_PICKUP_SERINGA_IGREJA", "igreja_seringa_galeria"],
-		["pickup_ammo1", "DEBUG_EVENT_PICKUP_AMMO1", "hospital_municao_no_balcao"],
-		["pickup_ammo2", "DEBUG_EVENT_PICKUP_AMMO2", "hospital_municao_no_balcao_2"],
-		["pickup_shotgun", "DEBUG_EVENT_PICKUP_SHOTGUN", "hospital_shotgun_no_balcao"],
-		["pickup_shotgun_ammo1", "DEBUG_EVENT_PICKUP_SHOTGUN_AMMO1", "hospital_shotgun_municao_no_balcao"],
-		["pickup_shotgun_ammo2", "DEBUG_EVENT_PICKUP_SHOTGUN_AMMO2", "hospital_shotgun_municao_no_balcao_2"],
+		["pickup_shotgun", "DEBUG_EVENT_PICKUP_SHOTGUN", "igreja_shotgun_galeria"],
+		["pickup_shotgun_ammo1", "DEBUG_EVENT_PICKUP_SHOTGUN_AMMO1", "igreja_shotgun_municao_galeria"],
 		["pickup_mk3", "DEBUG_EVENT_PICKUP_MK3", "hospital_mk3_no_balcao"],
-		["pickup_mk3_ammo1", "DEBUG_EVENT_PICKUP_MK3_AMMO1", "hospital_mk3_municao_no_balcao"],
-		["pickup_mk3_ammo2", "DEBUG_EVENT_PICKUP_MK3_AMMO2", "hospital_mk3_municao_no_balcao_2"],
-		["pickup_granola", "DEBUG_EVENT_PICKUP_GRANOLA", "hospital_granola_no_balcao"],
-		["pickup_granola_ammo1", "DEBUG_EVENT_PICKUP_GRANOLA_AMMO1", "hospital_granola_foguete_no_balcao"],
-		["pickup_granola_ammo2", "DEBUG_EVENT_PICKUP_GRANOLA_AMMO2", "hospital_granola_foguete_no_balcao_2"],
 		["pickup_hosp_101", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_101", "HOSP_SALA_101"],
 		["pickup_hosp_108", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_108", "HOSP_SALA_108"],
 		["pickup_hosp_106", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_106", "HOSP_SALA_106"],
@@ -812,6 +803,46 @@ const DEBUG_PICKUPS_POR_CAPITULO := {
 		["pickup_hosp_204", "DEBUG_PICKUP_MUNICAO_EM", "hospital_municao_204", "HOSP_SALA_204"],
 		["pickup_hosp_seringa_ps", "DEBUG_PICKUP_SERINGA_EM", "hospital_seringa_pronto_socorro", "HOSP_SALA_PS"],
 		["pickup_hosp_seringa_terapia", "DEBUG_PICKUP_SERINGA_EM", "hospital_seringa_terapia", "HOSP_SALA_TERAPIA"]],
+	3: [
+		["pickup_floresta_granola", "DEBUG_EVENT_PICKUP_GRANOLA", "floresta_granola"],
+		["pickup_cemiterio_foguete_1", "DEBUG_PICKUP_FOGUETE_EM", "cemiterio_foguete_1", "DEBUG_LOCAL_CEMITERIO_1"],
+		["pickup_cemiterio_foguete_2", "DEBUG_PICKUP_FOGUETE_EM", "cemiterio_foguete_2", "DEBUG_LOCAL_CEMITERIO_2"],
+		["pickup_cemiterio_foguete_3", "DEBUG_PICKUP_FOGUETE_EM", "cemiterio_foguete_3", "DEBUG_LOCAL_CEMITERIO_3"]],
+	4: [
+		["pickup_inf3_municao_1", "DEBUG_PICKUP_MUNICAO_EM", "inferno_3_municao_1", "MAP_POI_INF3_RUA"],
+		["pickup_inf3_municao_2", "DEBUG_PICKUP_MUNICAO_EM", "inferno_3_municao_2", "MAP_POI_INF3_CEMITERIO"],
+		["pickup_inf3_municao_3", "DEBUG_PICKUP_MUNICAO_EM", "inferno_3_municao_3", "MAP_POI_INF3_ESCADARIA"],
+		["pickup_inf3_seringa_1", "DEBUG_PICKUP_SERINGA_EM", "inferno_3_seringa_1", "MAP_POI_INF3_RUA"],
+		["pickup_inf3_seringa_2", "DEBUG_PICKUP_SERINGA_EM", "inferno_3_seringa_2", "MAP_POI_INF3_BECO"],
+		["pickup_inf3_seringa_magia_1", "DEBUG_PICKUP_SERINGA_MAGIA_EM", "inferno_3_seringa_magia_1", "MAP_POI_INF3_PONTE"],
+		["pickup_inf3_seringa_magia_2", "DEBUG_PICKUP_SERINGA_MAGIA_EM", "inferno_3_seringa_magia_2", "MAP_POI_INF3_PRACA"],
+		["pickup_inf4_municao_1", "DEBUG_PICKUP_MUNICAO_EM", "inferno_4_municao_1", "MAP_POI_INF4_DESCIDA"],
+		["pickup_inf4_municao_2", "DEBUG_PICKUP_MUNICAO_EM", "inferno_4_municao_2", "MAP_POI_INF4_MIRANTE"],
+		["pickup_inf4_municao_3", "DEBUG_PICKUP_MUNICAO_EM", "inferno_4_municao_3", "MAP_POI_INF4_SUBIDA"],
+		["pickup_inf4_seringa_1", "DEBUG_PICKUP_SERINGA_EM", "inferno_4_seringa_1", "MAP_POI_INF4_CEMITERIO"],
+		["pickup_inf4_seringa_magia_1", "DEBUG_PICKUP_SERINGA_MAGIA_EM", "inferno_4_seringa_magia_1", "MAP_POI_INF4_MIRANTE"],
+		["pickup_inf4_seringa_magia_2", "DEBUG_PICKUP_SERINGA_MAGIA_EM", "inferno_4_seringa_magia_2", "MAP_POI_INF4_LADEIRA"]],
+	5: [
+		["pickup_inf1_municao_1", "DEBUG_PICKUP_MUNICAO_EM", "inferno_municao_1", "MAP_POI_INF_PORTAO"],
+		["pickup_inf1_shotgun_municao_1", "DEBUG_PICKUP_CARTUCHOS_EM", "inferno_shotgun_municao_1", "MAP_POI_INF_PORTAL"],
+		["pickup_inf1_foguete_1", "DEBUG_PICKUP_FOGUETE_EM", "inferno_foguete_1", "MAP_POI_INF_ESPINHOS"],
+		["pickup_inf1_seringa_magia_1", "DEBUG_PICKUP_SERINGA_MAGIA_EM", "inferno_seringa_magia_1", "MAP_POI_INF_CATEDRAL"],
+		["pickup_inf1_seringa_1", "DEBUG_PICKUP_SERINGA_EM", "inferno_seringa_1", "MAP_POI_INF_PONTE"],
+		["pickup_inf1_municao_2", "DEBUG_PICKUP_MUNICAO_EM", "inferno_municao_2", "MAP_POI_INF_CRISTA"],
+		["pickup_inf1_shotgun_municao_2", "DEBUG_PICKUP_CARTUCHOS_EM", "inferno_shotgun_municao_2", "MAP_POI_INF_ESPINHOS"],
+		["pickup_inf1_foguete_2", "DEBUG_PICKUP_FOGUETE_EM", "inferno_foguete_2", "MAP_POI_INF_COLOSSOS"],
+		["pickup_inf1_seringa_magia_2", "DEBUG_PICKUP_SERINGA_MAGIA_EM", "inferno_seringa_magia_2", "MAP_POI_INF_PLANICIE"],
+		["pickup_inf1_seringa_2", "DEBUG_PICKUP_SERINGA_EM", "inferno_seringa_2", "MAP_POI_INF_PLANICIE"],
+		["pickup_inf2_municao_1", "DEBUG_PICKUP_MUNICAO_EM", "inferno_2_municao_1", "MAP_POI_INF2_CHEGADA"],
+		["pickup_inf2_shotgun_municao_1", "DEBUG_PICKUP_CARTUCHOS_EM", "inferno_2_shotgun_municao_1", "MAP_POI_INF2_FORJA"],
+		["pickup_inf2_foguete_1", "DEBUG_PICKUP_FOGUETE_EM", "inferno_2_foguete_1", "MAP_POI_INF2_MIRANTE"],
+		["pickup_inf2_seringa_magia_1", "DEBUG_PICKUP_SERINGA_MAGIA_EM", "inferno_2_seringa_magia_1", "MAP_POI_INF2_ENFORCADOS"],
+		["pickup_inf2_seringa_1", "DEBUG_PICKUP_SERINGA_EM", "inferno_2_seringa_1", "MAP_POI_INF2_FORJA"],
+		["pickup_inf2_municao_2", "DEBUG_PICKUP_MUNICAO_EM", "inferno_2_municao_2", "MAP_POI_INF2_FENDA"],
+		["pickup_inf2_shotgun_municao_2", "DEBUG_PICKUP_CARTUCHOS_EM", "inferno_2_shotgun_municao_2", "MAP_POI_INF2_CASCATA"],
+		["pickup_inf2_foguete_2", "DEBUG_PICKUP_FOGUETE_EM", "inferno_2_foguete_2", "MAP_POI_INF2_ENFORCADOS"],
+		["pickup_inf2_seringa_magia_2", "DEBUG_PICKUP_SERINGA_MAGIA_EM", "inferno_2_seringa_magia_2", "MAP_POI_INF2_GARGANTA"],
+		["pickup_inf2_seringa_2", "DEBUG_PICKUP_SERINGA_EM", "inferno_2_seringa_2", "MAP_POI_INF2_CASCATA"]],
 }
 ## [rotulo, item] — quantidade no inventario.
 const DEBUG_QUANTIDADES_POR_CAPITULO := {
@@ -836,7 +867,8 @@ func _build_debug_itens_tab() -> void:
 	dica.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 	vbox.add_child(dica)
 
-	for cap in [Eventos.PROLOGO, Eventos.CAPITULO_1, Eventos.CAPITULO_2]:
+	for cap in [Eventos.PROLOGO, Eventos.CAPITULO_1, Eventos.CAPITULO_2, Eventos.CAPITULO_3,
+			Eventos.CAPITULO_4, Eventos.CAPITULO_5]:
 		_secao_debug(vbox, tr(Eventos.TITULOS_CAPITULO[cap]))
 		for par in DEBUG_ITENS_POR_CAPITULO.get(cap, []):
 			var item_id: String = par[0]

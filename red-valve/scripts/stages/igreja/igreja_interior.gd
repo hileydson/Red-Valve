@@ -24,6 +24,15 @@ const DESPERTAR := preload("res://scripts/stages/igreja/despertar_capitulo_5.gd"
 ## interrogacao do mapa). Posta por codigo: a cena da igreja e' regerada por
 ## script, e no' colocado a mao no .tscn some na proxima geracao.
 const SERINGA := preload("res://scenes/stages/igreja/seringa_igreja.tscn")
+## A cacadeira (Negotiator V3) e um par de cartuchos, no chao da galeria ao
+## lado da seringa: o mesmo item de cenario das balas espalhadas. A arma ja'
+## vem carregada (nasce com os dois tiros, ver `clip_shotgun_ammo`), e o par
+## no chao sao os outros dois.
+const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
+const ITENS_DA_GALERIA := [
+	["igreja_shotgun_galeria", Vector3(0.75, 0.0, 0.95), 1, "shotgun"],
+	["igreja_shotgun_municao_galeria", Vector3(0.55, 0.0, -0.85), 2, "shotgun_municao"],
+]
 
 ## A layer em que o chão do jogo vive. O player é `CharacterBody3D` com
 ## `collision_mask = 2`: ele SÓ enxerga a layer 2. O importador de .glb cria o
@@ -102,6 +111,12 @@ func _por_seringa() -> void:
 	if not chao.is_empty():
 		pos = chao["position"]
 	seringa.global_position = pos
+	# do lado da seringa; o raio desce de meio metro acima do marcador
+	var itens: Array = []
+	for it in ITENS_DA_GALERIA:
+		var lugar: Vector3 = marca.global_position + Vector3(it[1]) + Vector3.UP * 0.5
+		itens.append([it[0], lugar, it[2], it[3]])
+	Municao.espalhar(self, itens, false, true)
 
 
 ## Põe todo corpo estático vindo do .glb na layer do chão.

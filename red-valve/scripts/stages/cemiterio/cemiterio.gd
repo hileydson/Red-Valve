@@ -31,6 +31,8 @@ extends "res://scripts/stages/cenario_aberto.gd"
 
 ## O Capítulo 3 aqui: a Drizzi, a luta e o púlpito da chama vermelha.
 const CAPITULO_3 := preload("res://scripts/stages/cemiterio/capitulo_3_cemiterio.gd")
+## Os três foguetes da Granola espalhados pelo campo (`povoamento_cenarios.gd`).
+const Povoamento := preload("res://scripts/stages/povoamento_cenarios.gd")
 
 ## Meio-tamanho do terreno útil (o muro invisível está um pouco antes).
 const MEIO_X := 55.0
@@ -58,6 +60,7 @@ func _preparar() -> void:
 	cap3.name = "capitulo_3_cemiterio"
 	add_child(cap3)
 	cap3.iniciar(self)
+	Povoamento.povoar(self)
 
 
 func _passo(delta: float) -> void:

@@ -618,19 +618,9 @@ def interior():
     # DENTRO da gaveta do criado-mudo do quarto, posta pelo script da cena
     # (`scripts/stages/nice_house/gaveta_chave.gd`, mesmo id de save).
 
-    # A espingarda (The Negotiator Mk. III) na laje, ao comprido, do lado
-    # dos pes, e um par de cartuchos ao lado dela. Deitada de lado como no
-    # balcao do hospital: 0,523 leva os 1,913 do .glb a 1 m, e 0,063 e' a meia
-    # espessura que a tira de dentro do tampo (0,88).
-    s_cac = 0.523
-    c.pegavel('shotgun_laje', 'shotgun', 1, (cx + 0.22, 0.88 + 0.063, cz + 0.45), pi / 2,
-              'PROMPT_TAKE_SHOTGUN', 'PICKUP_SHOTGUN', '',
-              'res://assets/3d_model/player/the_negotiator_V3/the_negotiator_V3.glb',
-              f'Transform3D({s_cac}, 0, 0, 0, 0, {s_cac}, 0, {-s_cac}, 0, 0, 0, 0)')
-    c.pegavel('shotgun_municao_laje', 'shotgun_ammo', 2, (cx - 0.2, 0.88 + 0.011, cz + 0.75), 0.4,
-              'PROMPT_TAKE_SHOTGUN_AMMO', 'PICKUP_SHOTGUN_AMMO', 'PICKUP_SHOTGUN_AMMO_AGAIN',
-              'res://assets/3d_model/player/the_negotiator_V3/cartridge/the_negotiator_V3_bullet_x2.glb',
-              _giro((0, 0, 0)))
+    # A espingarda (The Negotiator Mk. III) e o par de cartuchos sairam da
+    # laje: agora ficam no chao da galeria da igreja, no ponto de
+    # interrogacao do mapa (`scripts/stages/igreja/igreja_interior.gd`).
 
     # A seringa de adrenalina, na mesma laje, entre a correia da cabeca e a do
     # meio (do outro lado do bilhete).

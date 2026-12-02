@@ -24,6 +24,16 @@ extends RefCounted
 ## O hospital usa o mesmo caminho com `alturas_exatas`: lá o 2º andar começa
 ## em 4,2 m e a regra do 1,5 m não serve — toda entrada já traz a altura certa
 ## (piso ou tampo) e nenhuma usa raio.
+##
+## Os cenários abertos (infernos, cemitério) usam `raio_sempre`: o chão de lá
+## sobe e desce dezenas de metros (o inferno 1 tem trecho abaixo de zero), e a
+## regra do 1,5 m também não serve — toda entrada desce por raio, de uns 2 m
+## acima do navmesh.
+##
+## Além da bala da pistola e da seringa de sangue, os mesmos tipos de item que
+## o balcão do hospital tinha: o par de cartuchos da caçadeira, o foguete da
+## Granola, a seringa de magia e as duas armas (deitadas, como no balcão). A
+## `forma` é o transform do modelo, escrito como no .tscn (por LINHAS).
 
 const SCRIPT_ITEM := preload("res://scripts/stages/hospital/item_de_balcao.gd")
 const MODELO := "res://assets/3d_model/player/the_negotiator_V1/cartridge/scene.gltf"
@@ -33,6 +43,24 @@ const TIPOS := {
 	"seringa": {"item": "seringa_adrenalina", "altura": 0.0, "escala": 1.3,
 		"modelo": "res://assets/3d_model/objects/seringa_adrenalina/seringa_adrenalina.glb",
 		"prompt": "PROMPT_TAKE_SYRINGE", "texto": "PICKUP_SERINGA"},
+	"seringa_magia": {"item": "seringa_magia", "altura": 0.0, "escala": 1.3,
+		"modelo": "res://assets/3d_model/objects/seringa_magia/seringa_magia.glb",
+		"prompt": "PROMPT_TAKE_SYRINGE", "texto": "PICKUP_SERINGA_MAGIA"},
+	"shotgun_municao": {"item": "shotgun_ammo", "altura": 0.011, "escala": 1.0,
+		"modelo": "res://assets/3d_model/player/the_negotiator_V3/cartridge/the_negotiator_V3_bullet_x2.glb",
+		"prompt": "PROMPT_TAKE_SHOTGUN_AMMO", "texto": "PICKUP_SHOTGUN_AMMO",
+		"repetido": "PICKUP_SHOTGUN_AMMO_AGAIN"},
+	"foguete": {"item": "granola_ammo", "altura": 0.035, "escala": 0.25,
+		"modelo": "res://assets/3d_model/player/the_negotiator_V4/cartridge/the_negotiator_V4_bullet.glb",
+		"prompt": "PROMPT_TAKE_GRANOLA_AMMO", "texto": "PICKUP_GRANOLA_AMMO"},
+	"shotgun": {"item": "shotgun", "repetido": "",
+		"modelo": "res://assets/3d_model/player/the_negotiator_V3/the_negotiator_V3.glb",
+		"forma": "Transform3D(0.07279, 0.51791, 0, 0, 0, 0.523, 0.51791, -0.07279, 0, 0, 0.063, 0)",
+		"prompt": "PROMPT_TAKE_SHOTGUN", "texto": "PICKUP_SHOTGUN"},
+	"granola": {"item": "granola", "repetido": "",
+		"modelo": "res://assets/3d_model/player/the_negotiator_V4/the_negotiator_V4.glb",
+		"forma": "Transform3D(0.04181, 0.39781, 0, 0, 0, 0.4, 0.39781, -0.04181, 0, 0, 0.054, 0)",
+		"prompt": "PROMPT_TAKE_GRANOLA", "texto": "PICKUP_GRANOLA"},
 }
 
 
@@ -42,7 +70,8 @@ const ALTURA_DO_RAIO := 1.5
 
 ## `itens`: [[id, Vector3 (x, altura de onde o raio desce — ou do tampo —, z),
 ## quantidade, (tipo)], ...]
-static func espalhar(cena: Node3D, itens: Array, alturas_exatas: bool = false) -> void:
+static func espalhar(cena: Node3D, itens: Array, alturas_exatas: bool = false,
+		raio_sempre: bool = false) -> void:
 	await cena.get_tree().physics_frame
 	await cena.get_tree().physics_frame
 	if not is_instance_valid(cena) or not cena.is_inside_tree():
@@ -58,10 +87,14 @@ static func espalhar(cena: Node3D, itens: Array, alturas_exatas: bool = false) -
 			continue
 		var p: Vector3 = it[1]
 		var chao := p
-		if p.y >= ALTURA_DO_RAIO and not alturas_exatas:
+		if raio_sempre or (p.y >= ALTURA_DO_RAIO and not alturas_exatas):
 			var consulta := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 6.0, 2, fora)
 			var batida := espaco.intersect_ray(consulta)
-			chao = batida.position if batida else Vector3(p.x, 0.0, p.z)
+			if batida:
+				chao = batida.position
+			else:
+				# sem chão embaixo: no cenário aberto, o navmesh (2 m abaixo)
+				chao = Vector3(p.x, p.y - 2.0 if raio_sempre else 0.0, p.z)
 		_criar(cena, id, chao, int(it[2]), String(it[3]) if it.size() > 3 else "municao")
 
 
@@ -75,12 +108,15 @@ static func _criar(cena: Node3D, id: String, pos: Vector3, quantidade: int,
 	no.set_meta("quantidade", quantidade)
 	no.set_meta("prompt", t["prompt"])
 	no.set_meta("texto", t["texto"])
-	no.set_meta("repetido", "PICKUP_AMMO_AGAIN")
+	no.set_meta("repetido", String(t.get("repetido", "PICKUP_AMMO_AGAIN")))
 	no.set_script(SCRIPT_ITEM)
 	var modelo := (load(String(t["modelo"])) as PackedScene).instantiate() as Node3D
 	modelo.name = "modelo"
-	modelo.position.y = float(t["altura"])
-	modelo.scale = Vector3.ONE * float(t["escala"])
+	if t.has("forma"):
+		modelo.transform = str_to_var(String(t["forma"]))
+	else:
+		modelo.position.y = float(t["altura"])
+		modelo.scale = Vector3.ONE * float(t["escala"])
 	no.add_child(modelo)
 	var area := Area3D.new()
 	area.name = "area"

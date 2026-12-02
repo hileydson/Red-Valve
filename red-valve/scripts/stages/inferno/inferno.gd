@@ -62,6 +62,8 @@ const LAVA := -14.0
 const PortalVortice := preload("res://scripts/effects/portal_vortice.gd")
 const PortalSelado := preload("res://scripts/effects/portal_selado.gd")
 const PulpitoDoPoder := preload("res://scripts/stages/inferno/pulpito_do_poder.gd")
+## Itens, lekrosos e inimigos comuns de cada inferno (os quatro passam aqui).
+const Povoamento := preload("res://scripts/stages/povoamento_cenarios.gd")
 ## O púlpito do Fire Cross: no meio do caminho, uns 12 m depois de onde o
 ## portal do começo cospe o Maycow (`spawn_entrada`, z 393).
 const PULPITO_FIRE_CROSS := Vector3(0.0, 0.3, 381.0)
@@ -113,6 +115,8 @@ func _preparar() -> void:
 	_portal_entrada = _montar_portal("entrada", "spawn_entrada", cena_entrada, ponto_entrada)
 	_historia_do_capitulo_5()
 	_pulpito_do_capitulo_5()
+	if not _visita_de_cutscene():
+		Povoamento.povoar(self)
 	var ponto := ViagemPortal.pegar_chegada(scene_file_path)
 	if ponto != "":
 		_chegar(ponto)

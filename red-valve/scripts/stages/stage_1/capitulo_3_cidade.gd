@@ -37,6 +37,7 @@ extends Node
 ## é sempre "Cemitério".
 
 const CutsceneFloresta := preload("res://scripts/stages/stage_1/cutscene_floresta.gd")
+const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 const MapaDaFloresta := preload("res://scripts/stages/stage_1/mapa_da_floresta.gd")
 
@@ -80,6 +81,13 @@ const PASSO_DA_BEIRA := 3.4
 const FILEIRAS_DA_BEIRA := [1.6, 4.4]
 ## O raio do tronco das árvores do kit (`vegetation.py`) na escala 1.
 const RAIO_TRONCO := 0.38
+
+## A GRANOLA largada na mata: só aparece (e só pode ser pega) na volta do
+## cemitério, depois de a Drizzi cair, com uma interrogação no mapa enquanto
+## está lá. Fica encostada na árvore mais perto deste ponto do contorno: a
+## [fração do caminho do F ao C, fração da meia-largura pro lado esquerdo].
+const GRANOLA_ID := "floresta_granola"
+const GRANOLA_NO_CONTORNO := Vector2(0.58, 0.72)
 
 ## A névoa lá dentro (a da stage_1 é 0,005).
 const NEVOA_DENTRO := 0.024
@@ -153,6 +161,7 @@ func iniciar(dono: Node3D) -> void:
 		_trocar_mapa(_dentro)
 	Eventos.mudou.connect(_ao_mudar_evento)
 	_atualizar_interrogacao()
+	_preparar_granola()
 
 
 func _exit_tree() -> void:
@@ -162,6 +171,7 @@ func _exit_tree() -> void:
 
 func _ao_mudar_evento(_id: String, _feito: bool) -> void:
 	_atualizar_interrogacao()
+	_preparar_granola()
 
 
 # ==============================================================================
@@ -179,6 +189,64 @@ func _montar_contorno() -> void:
 		direita.append(p - _lado * float(par[1]))
 	direita.reverse()
 	_contorno = esquerda + direita
+
+
+# ==============================================================================
+# A GRANOLA
+# ==============================================================================
+
+var _granola_posta := false
+
+
+## Só depois da Drizzi, e só enquanto não foi pega (o item de cenário some
+## sozinho se o Maycow já tiver a Granola, de um save antigo).
+func _preparar_granola() -> void:
+	if _granola_posta or not Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA) \
+			or SaveManager.pickup_ja_pego(GRANOLA_ID) or SaveManager.tem_item("granola"):
+		return
+	_granola_posta = true
+	var lugar := _lugar_da_granola()
+	await Municao.espalhar(cidade, [[GRANOLA_ID, lugar, 1, "granola"]], true)
+	var item := cidade.get_node_or_null(GRANOLA_ID) as Node3D
+	if item == null:
+		return
+	# a interrogação vai junto com o item: pegou, ela some com ele
+	var ponto = PontoNoMapa.new()
+	ponto.tipo = "interrogacao"
+	ponto.sempre_visivel = true
+	item.add_child(ponto)
+
+
+## Na fração GRANOLA_NO_CONTORNO do corredor, encostada (de dentro) no tronco
+## mais perto dali, na altura do chão daquela árvore.
+func _lugar_da_granola() -> Vector3:
+	var comprimento := Vector2(_c.x - _f.x, _c.z - _f.z).length() + ALEM_DO_C - COMECO
+	var t := GRANOLA_NO_CONTORNO.x
+	var meia := 0.0
+	for i in range(LARGURAS.size() - 1):
+		var a: Array = LARGURAS[i]
+		var b: Array = LARGURAS[i + 1]
+		if t >= float(a[0]) and t <= float(b[0]):
+			meia = lerpf(float(a[1]), float(b[1]), (t - float(a[0])) / (float(b[0]) - float(a[0])))
+	var eixo: Vector2 = Vector2(_f.x, _f.z) + _dir * (COMECO + comprimento * t)
+	var alvo: Vector2 = eixo + _lado * meia * GRANOLA_NO_CONTORNO.y
+	var melhor: Array = []
+	var dist := INF
+	for a in _arvores:
+		var p := Vector2(float(a[0]), float(a[2]))
+		if not Geometry2D.is_point_in_polygon(p, _contorno):
+			continue
+		var d := p.distance_to(alvo)
+		if d < dist:
+			dist = d
+			melhor = a
+	if melhor.is_empty():
+		return Vector3(alvo.x, _altura(alvo.x, alvo.y), alvo.y)
+	# do tronco pro meio do corredor, fora da colisão dele
+	var tronco := Vector2(float(melhor[0]), float(melhor[2]))
+	var pro_meio := (eixo - tronco).normalized()
+	var pos := tronco + pro_meio * (RAIO_TRONCO * float(melhor[3]) + 0.55)
+	return Vector3(pos.x, float(melhor[1]), pos.y)
 
 
 ## Este ponto (mundo) está dentro da floresta?

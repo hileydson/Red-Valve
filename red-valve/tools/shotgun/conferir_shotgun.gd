@@ -35,12 +35,10 @@ const CHAVES := [
 	"PICKUP_SHOTGUN", "PICKUP_SHOTGUN_AMMO", "PICKUP_SHOTGUN_AMMO_AGAIN",
 ]
 
-## Os objetos que o gerador do hospital tem de ter posto no balcao.
-const NO_BALCAO := [
-	"shotgun_no_balcao",
-	"shotgun_municao_no_balcao",
-	"shotgun_municao_no_balcao_2",
-]
+## Os objetos que o gerador do hospital tem de ter posto no balcao. Nenhum: a
+## cacadeira e os cartuchos agora ficam no chao da galeria da igreja, postos
+## por codigo (`igreja_interior.gd`).
+const NO_BALCAO := []
 
 var _falhas := 0
 

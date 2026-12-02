@@ -440,15 +440,6 @@ func etapa_cap2() -> void:
 	await x.fechar_tela_quando_vier(10.0)
 	ok("C2.2 carta lida", await x.ate_evento(Eventos.CAP2_CARTA_NICE, 15))
 	ok("carta nos arquivos", SaveManager.tem_arquivo("carta_da_dona_nice"))
-	for nome in ["shotgun_laje", "shotgun_municao_laje"]:
-		var it := casa.get_node_or_null(nome)
-		ok("%s na casa" % nome, it != null)
-		if it:
-			it.call("_pegar")
-			await x.esperar(0.8)
-			await x.fechar_tela_quando_vier(5.0)
-	ok("C2.2 espingarda pega", tem("shotgun"))
-	ok("dois cartuchos", SaveManager.get_item_amount("shotgun_ammo") == 2, str(SaveManager.get_item_amount("shotgun_ammo")))
 	await abrir_gaveta(casa.get_node_or_null("gaveta_chave"), ["chave_igreja"])
 	ok("C2.2 chave reserva da igreja", tem("chave_igreja"))
 	objetivo("OBJ_CAP2_ENTRAR_IGREJA", "com a chave")
@@ -462,6 +453,16 @@ func etapa_cap2() -> void:
 	ok("igreja destrancada", Eventos.feito(Eventos.CAP2_IGREJA_DESTRANCADA))
 	await x.esperar(3.0)
 	var igreja := get_tree().current_scene
+	# a espingarda e o par de cartuchos, no chao da galeria (o "?" do mapa)
+	for nome in ["igreja_shotgun_galeria", "igreja_shotgun_municao_galeria"]:
+		var it := igreja.get_node_or_null(nome)
+		ok("%s na galeria" % nome, it != null)
+		if it:
+			it.call("_pegar")
+			await x.esperar(0.8)
+			await x.fechar_tela_quando_vier(5.0)
+	ok("C2.3 espingarda pega", tem("shotgun"))
+	ok("dois cartuchos", SaveManager.get_item_amount("shotgun_ammo") == 2, str(SaveManager.get_item_amount("shotgun_ammo")))
 	var ev = igreja.get_node_or_null("evento_dona_nice")
 	ok("evento da Dona Nice", ev != null)
 	var t0 := Time.get_ticks_msec()

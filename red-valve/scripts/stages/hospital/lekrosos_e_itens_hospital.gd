@@ -1,6 +1,7 @@
 extends RefCounted
 
-## O QUE O HOSPITAL ESCURO TEM ESPALHADO: lekrosos, caixas de bala e seringas.
+## O QUE O HOSPITAL ESCURO TEM ESPALHADO: lekrosos, caixas de bala, seringas e
+## a carta da enfermeira no balcão do hall.
 ##
 ## Só no ESCURO, do fim da Drizzi em diante (Capítulo 2 e todos os capítulos
 ## seguintes). No claro — a chegada com o Jonny no colo e o reencontro do
@@ -21,8 +22,15 @@ extends RefCounted
 
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
+const CartaEnfermeira := preload("res://scripts/stages/hospital/carta_enfermeira.gd")
 
 const ANDAR_2 := 4.2
+
+## A carta da enfermeira, sozinha no balcão do hall: na face que dá pra porta
+## (270 graus, onde ficavam as balas da pistola), no tampo de 1,12 m, de frente
+## pra quem chega.
+const CARTA_NO_BALCAO := Vector3(11.98, 1.12, 34.18)
+const CARTA_GIRO := PI * 0.5
 
 ## Caixas de 5 balas da pistola. [id, lugar (altura exata), quantidade]
 const MUNICAO := [
@@ -78,3 +86,16 @@ static func povoar(hospital: Node3D) -> void:
 	hospital.set_meta("hospital_povoado", true)
 	Municao.espalhar(hospital, MUNICAO + SERINGAS, true)
 	LekrososPostos.espalhar(hospital, LEKROSOS)
+	_por_carta(hospital)
+
+
+## Lida uma vez, ela é do Maycow (aba ARQUIVOS) e não volta pro balcão.
+static func _por_carta(hospital: Node3D) -> void:
+	if SaveManager.tem_arquivo(CartaEnfermeira.ARQUIVO):
+		return
+	var carta := Node3D.new()
+	carta.name = "carta_enfermeira"
+	carta.set_script(CartaEnfermeira)
+	hospital.add_child(carta)
+	carta.position = CARTA_NO_BALCAO
+	carta.rotation.y = CARTA_GIRO

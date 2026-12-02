@@ -1,4 +1,4 @@
-[gd_scene load_steps=316 format=3]
+[gd_scene load_steps=310 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="e0"]
 [ext_resource type="PackedScene" path="res://scenes/configs/pause.tscn" id="e1"]
@@ -89,13 +89,7 @@
 [ext_resource type="PackedScene" path="res://assets/3d_model/stages/hospital/pecas/painel_b0a2af5949.gltf" id="e86"]
 [ext_resource type="PackedScene" path="res://assets/3d_model/stages/hospital/pecas/corredica_e781f6da79.gltf" id="e87"]
 [ext_resource type="Script" path="res://scripts/stages/hospital/item_de_balcao.gd" id="e88"]
-[ext_resource type="PackedScene" path="res://assets/3d_model/player/the_negotiator_V1/cartridge/scene.gltf" id="e89"]
-[ext_resource type="PackedScene" path="res://assets/3d_model/player/the_negotiator_V3/the_negotiator_V3.glb" id="e90"]
-[ext_resource type="PackedScene" path="res://assets/3d_model/player/the_negotiator_V3/cartridge/the_negotiator_V3_bullet_x2.glb" id="e91"]
 [ext_resource type="PackedScene" path="res://assets/3d_model/player/the_negotiator_V2/the_negotiator_V2.glb" id="e92"]
-[ext_resource type="PackedScene" path="res://assets/3d_model/player/the_negotiator_V2/cartridge/the_negotiator_V2_bullet.glb" id="e93"]
-[ext_resource type="PackedScene" path="res://assets/3d_model/player/the_negotiator_V4/the_negotiator_V4.glb" id="e94"]
-[ext_resource type="PackedScene" path="res://assets/3d_model/player/the_negotiator_V4/cartridge/the_negotiator_V4_bullet.glb" id="e95"]
 [ext_resource type="PackedScene" path="res://scenes/stages/hospital/hospital_detalhes.tscn" id="e96"]
 [ext_resource type="Texture2D" path="res://assets/3d_model/stages/hospital/textures/lente_hospital.png" id="e97"]
 
@@ -11207,111 +11201,6 @@ monitorable = false
 [node name="forma" type="CollisionShape3D" parent="elevador/pavimento_2/area_chamar"]
 shape = SubResource("f192")
 
-[node name="municao_no_balcao" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 12.00238, 1.12000, 33.75732)
-script = ExtResource("e88")
-metadata/id = "hospital_municao_no_balcao"
-metadata/item = "pistol_ammo"
-metadata/quantidade = 25
-metadata/prompt = "PROMPT_TAKE_AMMO"
-metadata/texto = "PICKUP_AMMO"
-metadata/repetido = "PICKUP_AMMO_AGAIN"
-
-[node name="modelo" parent="municao_no_balcao" instance=ExtResource("e89")]
-transform = Transform3D(0.97030, 0.00000, 0.24192, 0.00000, 1.00000, 0.00000, -0.24192, 0.00000, 0.97030, 0.00000, 0.03600, 0.00000)
-
-[node name="area" type="Area3D" parent="municao_no_balcao"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -0.89230, 0.25000, -0.11747)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="municao_no_balcao/area"]
-shape = SubResource("f193")
-
-[node name="municao_no_balcao_2" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 12.00238, 1.12000, 34.59268)
-script = ExtResource("e88")
-metadata/id = "hospital_municao_no_balcao_2"
-metadata/item = "pistol_ammo"
-metadata/quantidade = 25
-metadata/prompt = "PROMPT_TAKE_AMMO"
-metadata/texto = "PICKUP_AMMO"
-metadata/repetido = "PICKUP_AMMO_AGAIN"
-
-[node name="modelo" parent="municao_no_balcao_2" instance=ExtResource("e89")]
-transform = Transform3D(0.89879, 0.00000, -0.43837, 0.00000, 1.00000, 0.00000, 0.43837, 0.00000, 0.89879, 0.00000, 0.03600, 0.00000)
-
-[node name="area" type="Area3D" parent="municao_no_balcao_2"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -0.89230, 0.25000, 0.11747)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="municao_no_balcao_2/area"]
-shape = SubResource("f193")
-
-[node name="shotgun_no_balcao" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18.37500, 1.12000, 34.17500)
-script = ExtResource("e88")
-metadata/id = "hospital_shotgun_no_balcao"
-metadata/item = "shotgun"
-metadata/quantidade = 1
-metadata/prompt = "PROMPT_TAKE_SHOTGUN"
-metadata/texto = "PICKUP_SHOTGUN"
-metadata/repetido = ""
-
-[node name="modelo" parent="shotgun_no_balcao" instance=ExtResource("e90")]
-transform = Transform3D(0.07279, 0.51791, 0.00000, 0.00000, 0.00000, 0.52300, 0.51791, -0.07279, 0.00000, 0.00000, 0.06300, 0.00000)
-
-[node name="area" type="Area3D" parent="shotgun_no_balcao"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.90000, 0.25000, 0.00000)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="shotgun_no_balcao/area"]
-shape = SubResource("f193")
-
-[node name="shotgun_municao_no_balcao" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18.34762, 1.12000, 34.59268)
-script = ExtResource("e88")
-metadata/id = "hospital_shotgun_municao_no_balcao"
-metadata/item = "shotgun_ammo"
-metadata/quantidade = 2
-metadata/prompt = "PROMPT_TAKE_SHOTGUN_AMMO"
-metadata/texto = "PICKUP_SHOTGUN_AMMO"
-metadata/repetido = "PICKUP_SHOTGUN_AMMO_AGAIN"
-
-[node name="modelo" parent="shotgun_municao_no_balcao" instance=ExtResource("e91")]
-transform = Transform3D(0.92718, 0.00000, 0.37461, 0.00000, 1.00000, 0.00000, -0.37461, 0.00000, 0.92718, 0.00000, 0.01100, 0.00000)
-
-[node name="area" type="Area3D" parent="shotgun_municao_no_balcao"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.89230, 0.25000, 0.11747)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="shotgun_municao_no_balcao/area"]
-shape = SubResource("f193")
-
-[node name="shotgun_municao_no_balcao_2" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18.34762, 1.12000, 33.75732)
-script = ExtResource("e88")
-metadata/id = "hospital_shotgun_municao_no_balcao_2"
-metadata/item = "shotgun_ammo"
-metadata/quantidade = 2
-metadata/prompt = "PROMPT_TAKE_SHOTGUN_AMMO"
-metadata/texto = "PICKUP_SHOTGUN_AMMO"
-metadata/repetido = "PICKUP_SHOTGUN_AMMO_AGAIN"
-
-[node name="modelo" parent="shotgun_municao_no_balcao_2" instance=ExtResource("e91")]
-transform = Transform3D(0.97030, 0.00000, -0.24192, 0.00000, 1.00000, 0.00000, 0.24192, 0.00000, 0.97030, 0.00000, 0.01100, 0.00000)
-
-[node name="area" type="Area3D" parent="shotgun_municao_no_balcao_2"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.89230, 0.25000, -0.11747)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="shotgun_municao_no_balcao_2/area"]
-shape = SubResource("f193")
-
 [node name="mk3_no_balcao" type="Node3D" parent="."]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 12.55000, 4.99000, 11.30000)
 script = ExtResource("e88")
@@ -11331,132 +11220,6 @@ collision_layer = 0
 monitorable = false
 
 [node name="forma" type="CollisionShape3D" parent="mk3_no_balcao/area"]
-shape = SubResource("f193")
-
-[node name="mk3_municao_no_balcao" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 12.63627, 1.12000, 36.12304)
-script = ExtResource("e88")
-metadata/id = "hospital_mk3_municao_no_balcao"
-metadata/item = "mk3_ammo"
-metadata/quantidade = 18
-metadata/prompt = "PROMPT_TAKE_MK3_AMMO"
-metadata/texto = "PICKUP_MK3_AMMO"
-metadata/repetido = "PICKUP_AMMO_AGAIN"
-
-[node name="modelo" parent="mk3_municao_no_balcao" instance=ExtResource("e93")]
-transform = Transform3D(0.05954, 0.00000, 0.01934, 0.00000, 0.06260, 0.00000, -0.01934, 0.00000, 0.05954, 0.00000, 0.03000, 0.00000)
-
-[node name="area" type="Area3D" parent="mk3_municao_no_balcao"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -0.71402, 0.25000, 0.54789)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="mk3_municao_no_balcao/area"]
-shape = SubResource("f193")
-
-[node name="mk3_municao_no_balcao_2" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 13.22696, 1.12000, 36.71373)
-script = ExtResource("e88")
-metadata/id = "hospital_mk3_municao_no_balcao_2"
-metadata/item = "mk3_ammo"
-metadata/quantidade = 18
-metadata/prompt = "PROMPT_TAKE_MK3_AMMO"
-metadata/texto = "PICKUP_MK3_AMMO"
-metadata/repetido = "PICKUP_AMMO_AGAIN"
-
-[node name="modelo" parent="mk3_municao_no_balcao_2" instance=ExtResource("e93")]
-transform = Transform3D(0.05804, 0.00000, -0.02345, 0.00000, 0.06260, 0.00000, 0.02345, 0.00000, 0.05804, 0.00000, 0.03000, 0.00000)
-
-[node name="area" type="Area3D" parent="mk3_municao_no_balcao_2"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -0.54789, 0.25000, 0.71402)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="mk3_municao_no_balcao_2/area"]
-shape = SubResource("f193")
-
-[node name="granola_no_balcao" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 17.43774, 1.12000, 31.91226)
-script = ExtResource("e88")
-metadata/id = "hospital_granola_no_balcao"
-metadata/item = "granola"
-metadata/quantidade = 1
-metadata/prompt = "PROMPT_TAKE_GRANOLA"
-metadata/texto = "PICKUP_GRANOLA"
-metadata/repetido = ""
-
-[node name="modelo" parent="granola_no_balcao" instance=ExtResource("e94")]
-transform = Transform3D(0.04181, 0.39781, 0.00000, 0.00000, 0.00000, 0.40000, 0.39781, -0.04181, 0.00000, 0.00000, 0.05400, 0.00000)
-
-[node name="area" type="Area3D" parent="granola_no_balcao"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.63640, 0.25000, -0.63640)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="granola_no_balcao/area"]
-shape = SubResource("f193")
-
-[node name="granola_foguete_no_balcao" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18.00043, 1.12000, 32.67269)
-script = ExtResource("e88")
-metadata/id = "hospital_granola_foguete_no_balcao"
-metadata/item = "granola_ammo"
-metadata/quantidade = 1
-metadata/prompt = "PROMPT_TAKE_GRANOLA_AMMO"
-metadata/texto = "PICKUP_GRANOLA_AMMO"
-metadata/repetido = "PICKUP_AMMO_AGAIN"
-
-[node name="modelo" parent="granola_foguete_no_balcao" instance=ExtResource("e95")]
-transform = Transform3D(0.08551, 0.00000, 0.23492, 0.00000, 0.25000, 0.00000, -0.23492, 0.00000, 0.08551, 0.00000, 0.03500, 0.00000)
-
-[node name="area" type="Area3D" parent="granola_foguete_no_balcao"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.79465, 0.25000, -0.42252)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="granola_foguete_no_balcao/area"]
-shape = SubResource("f193")
-
-[node name="granola_foguete_no_balcao_2" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 16.67731, 1.12000, 31.34957)
-script = ExtResource("e88")
-metadata/id = "hospital_granola_foguete_no_balcao_2"
-metadata/item = "granola_ammo"
-metadata/quantidade = 1
-metadata/prompt = "PROMPT_TAKE_GRANOLA_AMMO"
-metadata/texto = "PICKUP_GRANOLA_AMMO"
-metadata/repetido = "PICKUP_AMMO_AGAIN"
-
-[node name="modelo" parent="granola_foguete_no_balcao_2" instance=ExtResource("e95")]
-transform = Transform3D(-0.06470, 0.00000, 0.24148, 0.00000, 0.25000, 0.00000, -0.24148, 0.00000, -0.06470, 0.00000, 0.03500, 0.00000)
-
-[node name="area" type="Area3D" parent="granola_foguete_no_balcao_2"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.42252, 0.25000, -0.79465)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="granola_foguete_no_balcao_2/area"]
-shape = SubResource("f193")
-
-[node name="granola_foguete_no_balcao_3" type="Node3D" parent="."]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 16.39959, 1.12000, 31.21859)
-script = ExtResource("e88")
-metadata/id = "hospital_granola_foguete_no_balcao_3"
-metadata/item = "granola_ammo"
-metadata/quantidade = 1
-metadata/prompt = "PROMPT_TAKE_GRANOLA_AMMO"
-metadata/texto = "PICKUP_GRANOLA_AMMO"
-metadata/repetido = "PICKUP_AMMO_AGAIN"
-
-[node name="modelo" parent="granola_foguete_no_balcao_3" instance=ExtResource("e95")]
-transform = Transform3D(-0.02613, 0.00000, 0.24863, 0.00000, 0.25000, 0.00000, -0.24863, 0.00000, -0.02613, 0.00000, 0.03500, 0.00000)
-
-[node name="area" type="Area3D" parent="granola_foguete_no_balcao_3"]
-transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.34442, 0.25000, -0.83149)
-collision_layer = 0
-monitorable = false
-
-[node name="forma" type="CollisionShape3D" parent="granola_foguete_no_balcao_3/area"]
 shape = SubResource("f193")
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]

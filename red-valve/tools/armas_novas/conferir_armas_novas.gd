@@ -58,9 +58,10 @@ const CHAVES := [
 	"DEBUG_EVENT_PICKUP_MK3", "DEBUG_EVENT_PICKUP_GRANOLA",
 ]
 
-const NO_BALCAO := ["mk3_no_balcao", "mk3_municao_no_balcao", "mk3_municao_no_balcao_2",
-	"granola_no_balcao", "granola_foguete_no_balcao", "granola_foguete_no_balcao_2",
-	"granola_foguete_no_balcao_3"]
+## O balcao ficou so' com a carta da enfermeira: a Granola foi pra floresta e
+## os foguetes pro cemiterio e os infernos. Na cena so' resta a MK3 (na mesa do
+## arquivo medico, mas com o mesmo nome).
+const NO_BALCAO := ["mk3_no_balcao"]
 
 var _falhas := 0
 

@@ -439,17 +439,10 @@ DEBUG_EVENT_FILE_APOS_TRABALHO,File: After a Day of Work,Arquivo: Após um Dia d
 DEBUG_EVENT_FILE_TELEFONE,File: Nice's Phone Call,Arquivo: Telefonema Dona Nice
 DEBUG_EVENT_FILE_CADERNO,File: Jimmy's Notebook,Arquivo: Caderno do Jimmy
 DEBUG_EVENT_PICKUP_PISTOL,Pickup: Pistol in Jimmy's Drawer,Pickup: Pistola na Gaveta do Jimmy
-DEBUG_EVENT_PICKUP_AMMO1,Pickup: Pistol Ammo 1,Pickup: Munição Pistola 1
-DEBUG_EVENT_PICKUP_AMMO2,Pickup: Pistol Ammo 2,Pickup: Munição Pistola 2
-DEBUG_EVENT_PICKUP_SHOTGUN,Pickup: Shotgun on Counter,Pickup: Espingarda no Balcão
-DEBUG_EVENT_PICKUP_SHOTGUN_AMMO1,Pickup: Shotgun Ammo 1,Pickup: Munição Espingarda 1
-DEBUG_EVENT_PICKUP_SHOTGUN_AMMO2,Pickup: Shotgun Ammo 2,Pickup: Munição Espingarda 2
+DEBUG_EVENT_PICKUP_SHOTGUN,Pickup: Shotgun (Church Gallery),Pickup: Espingarda (Galeria da Igreja)
+DEBUG_EVENT_PICKUP_SHOTGUN_AMMO1,Pickup: Shotgun Shells (Church Gallery),Pickup: Cartuchos (Galeria da Igreja)
 DEBUG_EVENT_PICKUP_MK3,Pickup: MK3 in Medical Records,Pickup: MK3 no Arquivo Médico
-DEBUG_EVENT_PICKUP_MK3_AMMO1,Pickup: MK3 Ammo 1,Pickup: Munição MK3 1
-DEBUG_EVENT_PICKUP_MK3_AMMO2,Pickup: MK3 Ammo 2,Pickup: Munição MK3 2
-DEBUG_EVENT_PICKUP_GRANOLA,Pickup: Granola on Counter,Pickup: Granola no Balcão
-DEBUG_EVENT_PICKUP_GRANOLA_AMMO1,Pickup: Granola Rockets 1,Pickup: Foguetes Granola 1
-DEBUG_EVENT_PICKUP_GRANOLA_AMMO2,Pickup: Granola Rockets 2,Pickup: Foguetes Granola 2
+DEBUG_EVENT_PICKUP_GRANOLA,Pickup: Granola (Forest),Pickup: Granola (Floresta)
 DEBUG_EVENT_PICKUP_NICE_AMMO1,Pickup: Pistol Ammo (Nice's Kitchen),Pickup: Munição Pistola (Cozinha da Nice)
 DEBUG_EVENT_PICKUP_NICE_AMMO2,Pickup: Pistol Ammo (Nice's Bedroom),Pickup: Munição Pistola (Quarto da Nice)
 DEBUG_EVENT_IRON_RUSKS,Iron Rusks,Iron Rusks
@@ -513,6 +506,12 @@ DEBUG_EVENT_FILE_DIARIO,File: Jimmy's Diary,Arquivo: Diário do Jimmy
 DEBUG_EVENT_PICKUP_SERINGA_IGREJA,Pickup: Syringe (Church Gallery),Pickup: Seringa (Galeria da Igreja)
 DEBUG_PICKUP_MUNICAO_EM,Pickup: Ammo (%s),Pickup: Munição (%s)
 DEBUG_PICKUP_SERINGA_EM,Pickup: Syringe (%s),Pickup: Seringa (%s)
+DEBUG_PICKUP_SERINGA_MAGIA_EM,Pickup: Magic Syringe (%s),Pickup: Seringa de Magia (%s)
+DEBUG_PICKUP_CARTUCHOS_EM,Pickup: Shotgun Shells (%s),Pickup: Cartuchos (%s)
+DEBUG_PICKUP_FOGUETE_EM,Pickup: Granola Rocket (%s),Pickup: Foguete da Granola (%s)
+DEBUG_LOCAL_CEMITERIO_1,"Cemetery, graves 1","Cemitério, túmulos 1"
+DEBUG_LOCAL_CEMITERIO_2,"Cemetery, graves 2","Cemitério, túmulos 2"
+DEBUG_LOCAL_CEMITERIO_3,"Cemetery, graves 3","Cemitério, túmulos 3"
 DEBUG_LOCAL_PORAO_BECO_1,"Basement, dead end 1","Porão, beco 1"
 DEBUG_LOCAL_PORAO_BECO_2,"Basement, dead end 2","Porão, beco 2"
 DEBUG_EVT_CAP1_DIARIO,Jimmy's house: diary read,Casa do Jimmy: diário lido
@@ -641,6 +640,23 @@ CARTA_NICE_2_3,"I have already chosen. I have looked after him for years, and no
 CARTA_NICE_3_1,"Tonight, at the abandoned church, before the altar. The way you taught me.","Hoje à noite, na igreja abandonada, diante do altar. Do jeito que vocês me ensinaram."
 CARTA_NICE_3_2,"When his blood touches the stone, the veil will open and I will join you.","Quando o sangue dele tocar a pedra, o véu se abre e eu me junto a vocês."
 CARTA_NICE_3_3,Wait for me. — Ms. Nice,Esperem por mim. — Dona Nice
+FILE_CARTA_ENFERMEIRA_TITLE,A Nurse's Letter,A Carta da Enfermeira
+CARTA_ENFERMEIRA_1_1,"If anyone finds this, know that I stayed until the end. Someone had to stay.","Se alguém encontrar isto, saiba que eu fiquei até o fim. Alguém tinha que ficar."
+CARTA_ENFERMEIRA_1_2,I worked fourteen years in this hospital. I thought I had seen everything a body can do wrong.,Trabalhei catorze anos neste hospital. Achei que já tinha visto tudo o que um corpo pode fazer de errado.
+CARTA_ENFERMEIRA_1_3,I was wrong.,Eu estava enganada.
+CARTA_ENFERMEIRA_2_1,It started down in the morgue. The ones we covered with the white sheet did not stay lying down.,"Começou lá embaixo, no necrotério. Os que a gente cobria com o lençol branco não ficavam deitados."
+CARTA_ENFERMEIRA_2_2,"They rise slowly, like someone waking from a sleep that never ended. The skin comes loose from the bones like wet paper.","Eles levantam devagar, como quem acorda de um sono que não terminou. A pele solta dos ossos feito papel molhado."
+CARTA_ENFERMEIRA_2_3,They have no eyes left to look with. They have hunger. And they walk the halls dragging whatever is left of themselves.,Não têm mais olhar. Têm fome. E andam pelos corredores arrastando o que sobrou de si mesmos.
+CARTA_ENFERMEIRA_3_1,"The worst part is the sound. A low, wet moan that goes through the walls and never stops.","O pior é o som. Um gemido baixo, molhado, que atravessa as paredes e não para nunca."
+CARTA_ENFERMEIRA_3_2,"I locked myself in the therapy room for three nights. I could hear nails on the door, and pieces falling onto the hallway floor.","Eu me tranquei na sala de terapia por três noites. Ouvia unhas na porta, e pedaços caindo no chão do corredor."
+CARTA_ENFERMEIRA_3_3,"When one of them loses an arm, it keeps coming. It loses a leg, it keeps coming. It only stops when there is nothing left to come.","Quando um deles perde um braço, continua vindo. Perde a perna, continua vindo. Só para quando não sobra mais nada pra vir."
+CARTA_ENFERMEIRA_4_1,"I recognized one of them. It was Mr. Antônio, from room 104. I changed his IV on Tuesday.","Reconheci um deles. Era o seu Antônio, do quarto 104. Eu troquei o soro dele na terça-feira."
+CARTA_ENFERMEIRA_4_2,"He was still wearing the hospital bracelet. He still called my name, in something that was no longer a voice.","Ele ainda usava a pulseira do hospital. Ainda chamava o meu nome, com uma coisa que já não era voz."
+CARTA_ENFERMEIRA_4_3,"I couldn't. God forgive me, I shut the door and left him there.","Eu não consegui. Que Deus me perdoe, eu fechei a porta e deixei ele lá."
+CARTA_ENFERMEIRA_5_1,"The lights come and go. The bullets the guard left behind, I hid in the rooms, for whoever comes after me.","As luzes vão e voltam. As balas que o guarda deixou, eu escondi pelos quartos, pra quem vier depois de mim."
+CARTA_ENFERMEIRA_5_2,"I am not leaving this place. I can already feel the cold climbing up my fingers, and the bite on my shoulder will not close.","Eu não vou sair daqui. Já sinto o frio subindo pelos dedos, e a mordida no meu ombro não fecha."
+CARTA_ENFERMEIRA_5_3,"If you read this and I am standing in the hallway, do not hesitate. Please. It won't be me anymore.","Se você ler isto e eu estiver de pé no corredor, não hesite. Por favor. Não vou ser mais eu."
+CARTA_ENFERMEIRA_5_4,"— Celina, head nurse, first floor.","— Celina, enfermeira-chefe do primeiro andar."
 PROMPT_COLOCAR_JONNY_MACA,Lay Jonny on the stretcher?,Colocar o Jonny na maca?
 ENF_CHEGADA,"My God, this boy is hurt! Come with me, quickly!","Meu Deus, esse menino está ferido! Venha comigo, rápido!"
 ENF_ELEVADOR,The operating room is on the second floor. We'll take the elevator.,A sala de cirurgia fica no segundo andar. Vamos pelo elevador.
@@ -667,10 +683,9 @@ DEBUG_EVT_CAP2_MACA,Hospital: Jonny on the stretcher,Hospital: Jonny na maca
 DEBUG_EVT_CAP2_DRIZZI,Hospital: Drizzi spoke,Hospital: a Drizzi falou
 DEBUG_EVT_CAP2_CONCLUIDO,Chapter 2 finished (left the hospital),Capítulo 2 concluído (saiu do hospital)
 DEBUG_EVENT_FILE_CARTA_NICE,File: Ms. Nice's Letter,Arquivo: Carta da Dona Nice
+DEBUG_EVENT_FILE_CARTA_ENFERMEIRA,File: A Nurse's Letter,Arquivo: A Carta da Enfermeira
 DEBUG_EVENT_PICKUP_NICE_GAVETA,Ms. Nice's drawer opened,Gaveta da Dona Nice aberta
 DEBUG_EVENT_PICKUP_NICE_CHAVE,Pickup: Church Key (Nice's drawer),Pickup: Chave da Igreja (gaveta da Nice)
-DEBUG_EVENT_PICKUP_NICE_SHOTGUN,Pickup: Shotgun (Nice's ritual slab),Pickup: Espingarda (laje do ritual da Nice)
-DEBUG_EVENT_PICKUP_NICE_SHELLS,Pickup: Shells (Nice's ritual slab),Pickup: Cartuchos (laje do ritual da Nice)
 TXT_CHAPTER_4,CHAPTER 4,CAPÍTULO 4
 TXT_CHAPTER_4_SUBTITULO,Beyond Life,Além da Vida
 OBJ_CAP3_ATRAVESSAR_FLORESTA,Cross the forest to reach the cemetery.,Atravesse a floresta para chegar ao cemitério.

@@ -17,6 +17,7 @@ class_name ArquivosDados
 ##   caderno_do_jimmy         -> stage_1.gd, quando o Capitulo 1 comeca
 ##   diario_do_jimmy          -> diario_jimmy.gd, ao ler o diario na casa do Jimmy
 ##   carta_da_dona_nice       -> carta_nice.gd, ao ler a carta na casa da Dona Nice
+##   carta_da_enfermeira      -> carta_enfermeira.gd, ao ler a carta no balcao do hospital
 ##
 ## O que o jogador ja abriu mora em SaveManager.arquivos_desbloqueados; aqui so
 ## existe o conteudo.
@@ -78,6 +79,20 @@ const CATALOGO := [
 			["CARTA_NICE_1_1", "CARTA_NICE_1_2", "CARTA_NICE_1_3"],
 			["CARTA_NICE_2_1", "CARTA_NICE_2_2", "CARTA_NICE_2_3"],
 			["CARTA_NICE_3_1", "CARTA_NICE_3_2", "CARTA_NICE_3_3"],
+		],
+	},
+	{
+		"id": "carta_da_enfermeira",
+		"titulo": "FILE_CARTA_ENFERMEIRA_TITLE",
+		# a carta sozinha no balcao do hall do hospital escuro (Capitulo 2 em
+		# diante): uma enfermeira que ficou ate' o fim conta o que viu andar
+		# pelos corredores, sem saber o nome daquilo
+		"paragrafos": [
+			["CARTA_ENFERMEIRA_1_1", "CARTA_ENFERMEIRA_1_2", "CARTA_ENFERMEIRA_1_3"],
+			["CARTA_ENFERMEIRA_2_1", "CARTA_ENFERMEIRA_2_2", "CARTA_ENFERMEIRA_2_3"],
+			["CARTA_ENFERMEIRA_3_1", "CARTA_ENFERMEIRA_3_2", "CARTA_ENFERMEIRA_3_3"],
+			["CARTA_ENFERMEIRA_4_1", "CARTA_ENFERMEIRA_4_2", "CARTA_ENFERMEIRA_4_3"],
+			["CARTA_ENFERMEIRA_5_1", "CARTA_ENFERMEIRA_5_2", "CARTA_ENFERMEIRA_5_3", "CARTA_ENFERMEIRA_5_4"],
 		],
 	},
 ]

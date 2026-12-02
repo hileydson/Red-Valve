@@ -1,0 +1,191 @@
+extends RefCounted
+
+## O QUE CADA CENÁRIO ABERTO TEM ESPALHADO: itens, lekrosos e inimigos comuns.
+##
+## Os infernos e o cemitério são gerados por script (`tools/godot/*`): nó posto
+## à mão no .tscn some na próxima geração. Por isso o conteúdo mora aqui, e quem
+## chama é o script da cena (`inferno.gd` no `_preparar`, que vale pros quatro
+## infernos, e `cemiterio.gd`).
+##
+## - ITENS: os de `municao_espalhada.gd` (pega uma vez, some pra sempre), com
+##   `raio_sempre`: o y da entrada é ~2 m acima do navmesh e o item desce por
+##   raio até o chão (ou o que estiver em cima dele). Ficam na BEIRA do
+##   caminho, ~1 m pra dentro dela (encostados na pedra, no muro, na grade),
+##   e longe dos portais (a sucção levaria o Maycow antes de ele pegar).
+## - LEKROSOS: os de `lekrosos_postos.gd` (morto não volta, ferido volta como
+##   ficou), cada um num marcador `enemies/enemy_N` do cenário.
+## - INIMIGOS COMUNS (zumbi, vizinho, Cobalt Husker, Shadow Seraph, Shadow
+##   Rock): também num marcador `enemies/enemy_N`. Esses nascem de novo a cada
+##   visita, como os da cidade.
+##
+## Quem chega só pra uma cutscene (o prólogo passa pelo inferno 2) não ganha
+## nada disto: o `inferno.gd` pergunta `_visita_de_cutscene()` antes.
+##
+## Os pontos saíram do navmesh de cada cena (beira da maior ilha), e os dos
+## infernos 3 e 4 respeitam as linhas pedidas no mapa com grade (inferno 3:
+## 40 m por linha a partir de z -440; inferno 4: 25 m a partir de z -400).
+
+const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
+const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
+
+const CENAS_INIMIGO := {
+	"zumbi": "res://scenes/enemies/zombie_1.tscn",
+	"vizinho": "res://scenes/enemies/folded_neighbor.tscn",
+	"cobalt": "res://scenes/enemies/the_cobalt_husker.tscn",
+	"seraph": "res://scenes/enemies/shadow_seraph.tscn",
+	"rock": "res://scenes/enemies/shadow_rock.tscn",
+}
+## Teto da distância em que o inimigo posto percebe o Maycow: o Cobalt vem com
+## 50 m e, no inferno 2, puxaria meia espiral de uma vez.
+const PERCEPCAO_MAXIMA := 30.0
+
+const ITENS_INFERNO_3 := [
+	["inferno_3_municao_1", Vector3(-6.10, 3.10, 378.75), 5],
+	["inferno_3_municao_2", Vector3(-11.40, 6.89, -61.25), 5],
+	["inferno_3_municao_3", Vector3(8.90, 16.20, -221.25), 5],
+	["inferno_3_seringa_1", Vector3(-1.40, 3.90, 338.75), 1, "seringa"],
+	["inferno_3_seringa_2", Vector3(-1.10, 8.03, -141.25), 1, "seringa"],
+	["inferno_3_seringa_magia_1", Vector3(-8.90, 5.60, 138.75), 1, "seringa_magia"],
+	["inferno_3_seringa_magia_2", Vector3(28.90, 5.00, 236.25), 1, "seringa_magia"],
+]
+
+const LEKROSOS_INFERNO_3 := [
+	["inferno_3_lekroso_1", "lekroso_1", Vector3(-11.25, 3.62, 381.25)],
+	["inferno_3_lekroso_30", "lekroso_2", Vector3(12.50, 24.27, -277.50)],
+	["inferno_3_lekroso_15", "lekroso_3", Vector3(-5.00, 5.78, 55.00)],
+	["inferno_3_lekroso_23", "lekroso_1", Vector3(-6.25, 8.61, -133.75)],
+	["inferno_3_lekroso_9", "lekroso_2", Vector3(-2.50, 5.59, 197.50)],
+]
+
+const ITENS_INFERNO_4 := [
+	["inferno_4_municao_1", Vector3(31.40, 22.31, -238.75), 5],
+	["inferno_4_municao_2", Vector3(8.75, 38.35, -63.60), 5],
+	["inferno_4_municao_3", Vector3(31.40, 13.66, 61.25), 5],
+	["inferno_4_seringa_1", Vector3(18.75, 35.60, -56.40), 1, "seringa"],
+	["inferno_4_seringa_magia_1", Vector3(23.75, 44.66, -151.10), 1, "seringa_magia"],
+	["inferno_4_seringa_magia_2", Vector3(26.25, 4.80, 121.40), 1, "seringa_magia"],
+]
+
+const LEKROSOS_INFERNO_4 := [
+	["inferno_4_lekroso_2", "lekroso_2", Vector3(36.25, 7.07, 106.25)],
+	["inferno_4_lekroso_17", "lekroso_3", Vector3(18.75, 18.22, -261.25)],
+	["inferno_4_lekroso_9", "lekroso_1", Vector3(3.75, 42.41, -76.25)],
+	["inferno_4_lekroso_14", "lekroso_2", Vector3(26.25, 42.88, -166.25)],
+]
+
+const ITENS_INFERNO_1 := [
+	["inferno_municao_1", Vector3(41.25, 1.19, 386.40), 5],
+	["inferno_shotgun_municao_1", Vector3(33.90, 3.35, -388.75), 2, "shotgun_municao"],
+	["inferno_foguete_1", Vector3(71.40, 5.00, -1.25), 1, "foguete"],
+	["inferno_seringa_magia_1", Vector3(-76.40, 3.55, -181.25), 1, "seringa_magia"],
+	["inferno_seringa_1", Vector3(-46.40, -1.18, 183.75), 1, "seringa"],
+	["inferno_municao_2", Vector3(21.40, 1.00, -261.25), 5],
+	["inferno_shotgun_municao_2", Vector3(26.25, 5.77, -113.90), 2, "shotgun_municao"],
+	["inferno_foguete_2", Vector3(-33.75, 1.70, 63.60), 1, "foguete"],
+	["inferno_seringa_magia_2", Vector3(38.90, -1.32, 266.25), 1, "seringa_magia"],
+	["inferno_seringa_2", Vector3(-51.40, -1.75, 278.75), 1, "seringa"],
+]
+
+const LEKROSOS_INFERNO_1 := [
+	["inferno_lekroso_32", "lekroso_1", Vector3(25.00, 2.56, -345.00)],
+	["inferno_lekroso_11", "lekroso_3", Vector3(-45.00, -0.75, 135.00)],
+]
+
+const INIMIGOS_INFERNO_1 := [
+	["zumbi", "enemy_3"],
+	["vizinho", "enemy_18"],
+	["cobalt", "enemy_23"],
+	["seraph", "enemy_28"],
+	["rock", "enemy_8"],
+]
+
+const ITENS_INFERNO_2 := [
+	["inferno_2_municao_1", Vector3(-6.40, 34.02, 196.25), 5],
+	["inferno_2_shotgun_municao_1", Vector3(26.25, 22.20, -141.40), 2, "shotgun_municao"],
+	["inferno_2_foguete_1", Vector3(148.75, 27.87, 38.90), 1, "foguete"],
+	["inferno_2_seringa_magia_1", Vector3(-123.90, 14.39, 13.75), 1, "seringa_magia"],
+	["inferno_2_seringa_1", Vector3(-88.90, 19.56, -103.75), 1, "seringa"],
+	["inferno_2_municao_2", Vector3(41.10, 9.35, 86.25), 5],
+	["inferno_2_shotgun_municao_2", Vector3(118.90, 23.80, -73.75), 2, "shotgun_municao"],
+	["inferno_2_foguete_2", Vector3(-63.75, 12.12, 98.90), 1, "foguete"],
+	["inferno_2_seringa_magia_2", Vector3(-13.75, -1.12, -71.10), 1, "seringa_magia"],
+	["inferno_2_seringa_2", Vector3(83.60, 4.26, -3.75), 1, "seringa"],
+]
+
+const LEKROSOS_INFERNO_2 := [
+	["inferno_2_lekroso_20", "lekroso_1", Vector3(-15.00, 21.77, -135.00)],
+	["inferno_2_lekroso_16", "lekroso_2", Vector3(92.50, 23.76, -102.50)],
+	["inferno_2_lekroso_39", "lekroso_3", Vector3(87.50, 4.82, -12.50)],
+	["inferno_2_lekroso_35", "lekroso_1", Vector3(57.50, 9.28, 77.50)],
+]
+
+const INIMIGOS_INFERNO_2 := [
+	["zumbi", "enemy_1"],
+	["vizinho", "enemy_10"],
+	["cobalt", "enemy_27"],
+	["seraph", "enemy_24"],
+	["zumbi", "enemy_6"],
+	["rock", "enemy_31"],
+	["vizinho", "enemy_45"],
+	["cobalt", "enemy_18"],
+	["zumbi", "enemy_12"],
+	["seraph", "enemy_3"],
+]
+
+## Três foguetes da Granola, um em cada canto do campo de túmulos, encostados
+## numa lápide (longe da praça do meio, onde é a luta com a Drizzi). Valem a
+## qualquer hora, com ou sem a Granola no inventário.
+const ITENS_CEMITERIO := [
+	["cemiterio_foguete_1", Vector3(-39.90, 2.00, 39.50), 1, "foguete"],
+	["cemiterio_foguete_2", Vector3(45.50, 2.00, 25.90), 1, "foguete"],
+	["cemiterio_foguete_3", Vector3(-30.50, 2.00, -45.10), 1, "foguete"],
+]
+
+## Cena -> [itens, lekrosos, inimigos comuns].
+static func _do_cenario(caminho: String) -> Array:
+	match caminho:
+		"res://scenes/stages/inferno/inferno.tscn":
+			return [ITENS_INFERNO_1, LEKROSOS_INFERNO_1, INIMIGOS_INFERNO_1]
+		"res://scenes/stages/inferno_2/inferno_2.tscn":
+			return [ITENS_INFERNO_2, LEKROSOS_INFERNO_2, INIMIGOS_INFERNO_2]
+		"res://scenes/stages/inferno_3/inferno_3.tscn":
+			return [ITENS_INFERNO_3, LEKROSOS_INFERNO_3, []]
+		"res://scenes/stages/inferno_4/inferno_4.tscn":
+			return [ITENS_INFERNO_4, LEKROSOS_INFERNO_4, []]
+		"res://scenes/stages/cemiterio/cemiterio.tscn":
+			return [ITENS_CEMITERIO, [], []]
+	return [[], [], []]
+
+
+static func povoar(cena: Node3D) -> void:
+	if cena == null or cena.has_meta("cenario_povoado"):
+		return
+	cena.set_meta("cenario_povoado", true)
+	var tudo := _do_cenario(cena.scene_file_path)
+	if not tudo[0].is_empty():
+		Municao.espalhar(cena, tudo[0], false, true)
+	if not tudo[1].is_empty():
+		LekrososPostos.espalhar(cena, tudo[1])
+	for par in tudo[2]:
+		_por_inimigo(cena, String(par[0]), String(par[1]))
+
+
+static func _por_inimigo(cena: Node3D, tipo: String, marcador: String) -> void:
+	var marca := cena.get_node_or_null("enemies/" + marcador) as Node3D
+	var caminho := String(CENAS_INIMIGO.get(tipo, ""))
+	if marca == null or caminho == "" or not ResourceLoader.exists(caminho):
+		push_warning("povoamento: %s em %s nao deu" % [tipo, marcador])
+		return
+	var raiz := (load(caminho) as PackedScene).instantiate() as Node3D
+	raiz.name = "%s_%s" % [tipo, marcador]
+	cena.add_child(raiz)
+	raiz.global_position = marca.global_position
+	raiz.rotation.y = randf() * TAU
+	# a cena é um Node3D de embrulho com o CharacterBody3D dentro (é ele que
+	# percebe o jogador), ou o próprio corpo
+	var corpo: Node = raiz
+	if not (raiz is CharacterBody3D):
+		var achados := raiz.find_children("*", "CharacterBody3D", true, false)
+		corpo = achados[0] if not achados.is_empty() else null
+	if corpo and "distance_to_aproach" in corpo:
+		corpo.distance_to_aproach = minf(float(corpo.distance_to_aproach), PERCEPCAO_MAXIMA)
