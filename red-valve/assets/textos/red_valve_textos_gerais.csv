@@ -508,6 +508,7 @@ DEBUG_PICKUP_MUNICAO_EM,Pickup: Ammo (%s),Pickup: Munição (%s)
 DEBUG_PICKUP_SERINGA_EM,Pickup: Syringe (%s),Pickup: Seringa (%s)
 DEBUG_PICKUP_SERINGA_MAGIA_EM,Pickup: Magic Syringe (%s),Pickup: Seringa de Magia (%s)
 DEBUG_PICKUP_CARTUCHOS_EM,Pickup: Shotgun Shells (%s),Pickup: Cartuchos (%s)
+DEBUG_PICKUP_MK3_EM,Pickup: MK3 Ammo (%s),Pickup: Munição da MK3 (%s)
 DEBUG_PICKUP_FOGUETE_EM,Pickup: Granola Rocket (%s),Pickup: Foguete da Granola (%s)
 DEBUG_LOCAL_CEMITERIO_1,"Cemetery, graves 1","Cemitério, túmulos 1"
 DEBUG_LOCAL_CEMITERIO_2,"Cemetery, graves 2","Cemitério, túmulos 2"

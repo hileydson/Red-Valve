@@ -7,7 +7,8 @@ extends RefCounted
 ## chama é o script da cena (`inferno.gd` no `_preparar`, que vale pros quatro
 ## infernos, e `cemiterio.gd`).
 ##
-## - ITENS: os de `municao_espalhada.gd` (pega uma vez, some pra sempre), com
+## - ITENS: os de `municao_espalhada.gd` (pega uma vez, some pra sempre; a bala
+##   da MK3 vem em caixa de 18, um pente), com
 ##   `raio_sempre`: o y da entrada é ~2 m acima do navmesh e o item desce por
 ##   raio até o chão (ou o que estiver em cima dele). Ficam na BEIRA do
 ##   caminho, ~1 m pra dentro dela (encostados na pedra, no muro, na grade),
@@ -41,7 +42,7 @@ const PERCEPCAO_MAXIMA := 30.0
 
 const ITENS_INFERNO_3 := [
 	["inferno_3_municao_1", Vector3(-6.10, 3.10, 378.75), 5],
-	["inferno_3_municao_2", Vector3(-11.40, 6.89, -61.25), 5],
+	["inferno_3_mk3_municao_1", Vector3(-11.40, 6.89, -61.25), 18, "mk3_municao"],
 	["inferno_3_municao_3", Vector3(8.90, 16.20, -221.25), 5],
 	["inferno_3_seringa_1", Vector3(-1.40, 3.90, 338.75), 1, "seringa"],
 	["inferno_3_seringa_2", Vector3(-1.10, 8.03, -141.25), 1, "seringa"],
@@ -59,7 +60,7 @@ const LEKROSOS_INFERNO_3 := [
 
 const ITENS_INFERNO_4 := [
 	["inferno_4_municao_1", Vector3(31.40, 22.31, -238.75), 5],
-	["inferno_4_municao_2", Vector3(8.75, 38.35, -63.60), 5],
+	["inferno_4_mk3_municao_1", Vector3(8.75, 38.35, -63.60), 18, "mk3_municao"],
 	["inferno_4_municao_3", Vector3(31.40, 13.66, 61.25), 5],
 	["inferno_4_seringa_1", Vector3(18.75, 35.60, -56.40), 1, "seringa"],
 	["inferno_4_seringa_magia_1", Vector3(23.75, 44.66, -151.10), 1, "seringa_magia"],
@@ -79,7 +80,7 @@ const ITENS_INFERNO_1 := [
 	["inferno_foguete_1", Vector3(71.40, 5.00, -1.25), 1, "foguete"],
 	["inferno_seringa_magia_1", Vector3(-76.40, 3.55, -181.25), 1, "seringa_magia"],
 	["inferno_seringa_1", Vector3(-46.40, -1.18, 183.75), 1, "seringa"],
-	["inferno_municao_2", Vector3(21.40, 1.00, -261.25), 5],
+	["inferno_mk3_municao_1", Vector3(21.40, 1.00, -261.25), 18, "mk3_municao"],
 	["inferno_shotgun_municao_2", Vector3(26.25, 5.77, -113.90), 2, "shotgun_municao"],
 	["inferno_foguete_2", Vector3(-33.75, 1.70, 63.60), 1, "foguete"],
 	["inferno_seringa_magia_2", Vector3(38.90, -1.32, 266.25), 1, "seringa_magia"],
@@ -105,7 +106,7 @@ const ITENS_INFERNO_2 := [
 	["inferno_2_foguete_1", Vector3(148.75, 27.87, 38.90), 1, "foguete"],
 	["inferno_2_seringa_magia_1", Vector3(-123.90, 14.39, 13.75), 1, "seringa_magia"],
 	["inferno_2_seringa_1", Vector3(-88.90, 19.56, -103.75), 1, "seringa"],
-	["inferno_2_municao_2", Vector3(41.10, 9.35, 86.25), 5],
+	["inferno_2_mk3_municao_1", Vector3(41.10, 9.35, 86.25), 18, "mk3_municao"],
 	["inferno_2_shotgun_municao_2", Vector3(118.90, 23.80, -73.75), 2, "shotgun_municao"],
 	["inferno_2_foguete_2", Vector3(-63.75, 12.12, 98.90), 1, "foguete"],
 	["inferno_2_seringa_magia_2", Vector3(-13.75, -1.12, -71.10), 1, "seringa_magia"],
@@ -140,6 +141,18 @@ const ITENS_CEMITERIO := [
 	["cemiterio_foguete_2", Vector3(45.50, 2.00, 25.90), 1, "foguete"],
 	["cemiterio_foguete_3", Vector3(-30.50, 2.00, -45.10), 1, "foguete"],
 ]
+
+## Os lekrosos do cemitério só aparecem depois da Drizzi: no campo de túmulos,
+## longe do portão (z 59,6), da porta da capela e do púlpito do meio. Quem os
+## põe é `lekrosos_pos_chefe` (no `_preparar` do cemitério e na hora em que a
+## Drizzi cai).
+const LEKROSOS_CEMITERIO := [
+	["cemiterio_lekroso_1", "lekroso_1", Vector3(-40.40, 2.50, 15.50)],
+	["cemiterio_lekroso_2", "lekroso_2", Vector3(38.60, 2.50, -14.50)],
+	["cemiterio_lekroso_3", "lekroso_3", Vector3(-18.60, 2.50, -32.50)],
+	["cemiterio_lekroso_4", "lekroso_2", Vector3(24.50, 2.50, 29.40)],
+]
+
 
 ## Cena -> [itens, lekrosos, inimigos comuns].
 static func _do_cenario(caminho: String) -> Array:
@@ -189,3 +202,14 @@ static func _por_inimigo(cena: Node3D, tipo: String, marcador: String) -> void:
 		corpo = achados[0] if not achados.is_empty() else null
 	if corpo and "distance_to_aproach" in corpo:
 		corpo.distance_to_aproach = minf(float(corpo.distance_to_aproach), PERCEPCAO_MAXIMA)
+
+
+## Os lekrosos que só valem depois da Drizzi (o cemitério). Uma vez por cena.
+static func lekrosos_pos_chefe(cena: Node3D) -> void:
+	if cena == null or cena.has_meta("lekrosos_pos_chefe") \
+			or not Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA):
+		return
+	if cena.scene_file_path != "res://scenes/stages/cemiterio/cemiterio.tscn":
+		return
+	cena.set_meta("lekrosos_pos_chefe", true)
+	LekrososPostos.espalhar(cena, LEKROSOS_CEMITERIO)

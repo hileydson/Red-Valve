@@ -31,8 +31,8 @@ extends RefCounted
 ## acima do navmesh.
 ##
 ## Além da bala da pistola e da seringa de sangue, os mesmos tipos de item que
-## o balcão do hospital tinha: o par de cartuchos da caçadeira, o foguete da
-## Granola, a seringa de magia e as duas armas (deitadas, como no balcão). A
+## o balcão do hospital tinha: o par de cartuchos da caçadeira, a caixa de 18
+## balas da MK3, o foguete da Granola, a seringa de magia e as duas armas (deitadas, como no balcão). A
 ## `forma` é o transform do modelo, escrito como no .tscn (por LINHAS).
 
 const SCRIPT_ITEM := preload("res://scripts/stages/hospital/item_de_balcao.gd")
@@ -50,6 +50,9 @@ const TIPOS := {
 		"modelo": "res://assets/3d_model/player/the_negotiator_V3/cartridge/the_negotiator_V3_bullet_x2.glb",
 		"prompt": "PROMPT_TAKE_SHOTGUN_AMMO", "texto": "PICKUP_SHOTGUN_AMMO",
 		"repetido": "PICKUP_SHOTGUN_AMMO_AGAIN"},
+	"mk3_municao": {"item": "mk3_ammo", "altura": 0.03, "escala": 0.0626,
+		"modelo": "res://assets/3d_model/player/the_negotiator_V2/cartridge/the_negotiator_V2_bullet.glb",
+		"prompt": "PROMPT_TAKE_MK3_AMMO", "texto": "PICKUP_MK3_AMMO"},
 	"foguete": {"item": "granola_ammo", "altura": 0.035, "escala": 0.25,
 		"modelo": "res://assets/3d_model/player/the_negotiator_V4/cartridge/the_negotiator_V4_bullet.glb",
 		"prompt": "PROMPT_TAKE_GRANOLA_AMMO", "texto": "PICKUP_GRANOLA_AMMO"},

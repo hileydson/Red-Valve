@@ -38,6 +38,7 @@ extends Node
 
 const CutsceneFloresta := preload("res://scripts/stages/stage_1/cutscene_floresta.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
+const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
 const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 const MapaDaFloresta := preload("res://scripts/stages/stage_1/mapa_da_floresta.gd")
 
@@ -88,6 +89,27 @@ const RAIO_TRONCO := 0.38
 ## [fração do caminho do F ao C, fração da meia-largura pro lado esquerdo].
 const GRANOLA_ID := "floresta_granola"
 const GRANOLA_NO_CONTORNO := Vector2(0.58, 0.72)
+## Uma caixa de 18 balas da MK3, também encostada numa árvore, do outro lado
+## e mais perto da entrada. Esta vale desde a primeira travessia.
+const MK3_ID := "floresta_mk3_municao"
+const MK3_NO_CONTORNO := Vector2(0.27, -0.75)
+
+## Os LEKROSOS da mata, também só depois da Drizzi: [id do save, modelo, fração
+## do caminho do F ao C, fração da meia-largura (+ é o lado esquerdo)]. Longe
+## das duas pontas (quem volta do cemitério chega no C) e da Granola.
+const LEKROSOS_DA_FLORESTA := [
+	["floresta_lekroso_1", "lekroso_1", 0.15, -0.45],
+	["floresta_lekroso_2", "lekroso_2", 0.32, 0.5],
+	["floresta_lekroso_3", "lekroso_3", 0.48, -0.35],
+	["floresta_lekroso_4", "lekroso_1", 0.66, 0.4],
+	["floresta_lekroso_5", "lekroso_2", 0.8, -0.3],
+]
+## O chão da mata é o Terrain3D, e a colisão dele só existe perto da câmera:
+## um lekroso posto a 300 m caía pelo mundo. Cada um nasce quando o Maycow
+## chega a NASCE_A metros do posto dele e é tirado (vivo, com as feridas no
+## save) passando de SOME_A.
+const LEKROSO_NASCE_A := 75.0
+const LEKROSO_SOME_A := 115.0
 
 ## A névoa lá dentro (a da stage_1 é 0,005).
 const NEVOA_DENTRO := 0.024
@@ -162,6 +184,8 @@ func iniciar(dono: Node3D) -> void:
 	Eventos.mudou.connect(_ao_mudar_evento)
 	_atualizar_interrogacao()
 	_preparar_granola()
+	if not SaveManager.pickup_ja_pego(MK3_ID):
+		Municao.espalhar(cidade, [[MK3_ID, _encostado_numa_arvore(MK3_NO_CONTORNO), 18, "mk3_municao"]], true)
 
 
 func _exit_tree() -> void:
@@ -217,11 +241,11 @@ func _preparar_granola() -> void:
 	item.add_child(ponto)
 
 
-## Na fração GRANOLA_NO_CONTORNO do corredor, encostada (de dentro) no tronco
-## mais perto dali, na altura do chão daquela árvore.
-func _lugar_da_granola() -> Vector3:
+## O ponto do corredor na fração `t` do caminho do F ao C, deslocado `lado`
+## da meia-largura dali pro lado esquerdo (negativo, o direito). Devolve
+## [ponto, ponto do eixo no mesmo t].
+func _no_corredor(t: float, lado: float) -> Array:
 	var comprimento := Vector2(_c.x - _f.x, _c.z - _f.z).length() + ALEM_DO_C - COMECO
-	var t := GRANOLA_NO_CONTORNO.x
 	var meia := 0.0
 	for i in range(LARGURAS.size() - 1):
 		var a: Array = LARGURAS[i]
@@ -229,7 +253,19 @@ func _lugar_da_granola() -> Vector3:
 		if t >= float(a[0]) and t <= float(b[0]):
 			meia = lerpf(float(a[1]), float(b[1]), (t - float(a[0])) / (float(b[0]) - float(a[0])))
 	var eixo: Vector2 = Vector2(_f.x, _f.z) + _dir * (COMECO + comprimento * t)
-	var alvo: Vector2 = eixo + _lado * meia * GRANOLA_NO_CONTORNO.y
+	return [eixo + _lado * meia * lado, eixo]
+
+
+func _lugar_da_granola() -> Vector3:
+	return _encostado_numa_arvore(GRANOLA_NO_CONTORNO)
+
+
+## Na fração `onde` do corredor ([caminho, lado]), encostado (de dentro) no
+## tronco mais perto dali, na altura do chão daquela árvore.
+func _encostado_numa_arvore(onde: Vector2) -> Vector3:
+	var par := _no_corredor(onde.x, onde.y)
+	var alvo: Vector2 = par[0]
+	var eixo: Vector2 = par[1]
 	var melhor: Array = []
 	var dist := INF
 	for a in _arvores:
@@ -247,6 +283,65 @@ func _lugar_da_granola() -> Vector3:
 	var pro_meio := (eixo - tronco).normalized()
 	var pos := tronco + pro_meio * (RAIO_TRONCO * float(melhor[3]) + 0.55)
 	return Vector3(pos.x, float(melhor[1]), pos.y)
+
+
+# ==============================================================================
+# OS LEKROSOS DA MATA
+# ==============================================================================
+
+## id -> o lekroso vivo na cena (ou null enquanto ele está nascendo)
+var _lekrosos := {}
+var _terreno: Node
+
+
+## A cada meio segundo: nasce quem ficou perto, tira quem ficou longe. Só na
+## volta do cemitério (Drizzi derrotada), com a cidade à mostra.
+func _passo_lekrosos() -> void:
+	if not Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA) or not is_instance_valid(player):
+		return
+	var longe_de_tudo := not cidade.visible or not GlobalEvents.is_maycow_normal
+	var p := player.global_position
+	for it in LEKROSOS_DA_FLORESTA:
+		var id := String(it[0])
+		var posto: Vector2 = _no_corredor(float(it[2]), float(it[3]))[0]
+		var d := Vector2(p.x, p.z).distance_to(posto)
+		var vivo = _lekrosos.get(id, null)
+		if _lekrosos.has(id):
+			if vivo != null and not is_instance_valid(vivo):
+				_lekrosos.erase(id)
+			elif vivo != null and (d > LEKROSO_SOME_A or longe_de_tudo):
+				vivo.queue_free()
+				_lekrosos.erase(id)
+			continue
+		if longe_de_tudo or d > LEKROSO_NASCE_A or SaveManager.inimigo_morto(id):
+			continue
+		_nascer_lekroso(id, String(it[1]), _fora_dos_troncos(posto))
+
+
+func _nascer_lekroso(id: String, modelo: String, posto: Vector2) -> void:
+	_lekrosos[id] = null
+	var y := _altura(posto.x, posto.y)
+	if _terreno == null:
+		_terreno = cidade.find_child("Terrain3D", true, false)
+	if _terreno and _terreno.get("data"):
+		y = _terreno.data.get_height(Vector3(posto.x, 0.0, posto.y))
+	# o raio do lekrosos_postos desce de 3 m acima do chão
+	await LekrososPostos.espalhar(cidade, [[id, modelo, Vector3(posto.x, y + 3.0, posto.y)]])
+	var lek := cidade.get_node_or_null(id)
+	if lek == null:
+		_lekrosos.erase(id)
+	else:
+		_lekrosos[id] = lek
+
+
+## Um posto em cima de um tronco (eles têm colisão) escorrega pro lado.
+func _fora_dos_troncos(p: Vector2) -> Vector2:
+	for a in _arvores:
+		var t := Vector2(float(a[0]), float(a[2]))
+		var folga := RAIO_TRONCO * float(a[3]) + 1.2
+		if t.distance_to(p) < folga:
+			p = t + (p - t).normalized() * folga
+	return p
 
 
 ## Este ponto (mundo) está dentro da floresta?
@@ -412,6 +507,7 @@ func _physics_process(delta: float) -> void:
 	if _relogio_marca <= 0.0:
 		_relogio_marca = 0.5
 		_atualizar_interrogacao()
+		_passo_lekrosos()
 	if _ocupado or not is_instance_valid(player):
 		return
 	if GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene or get_tree().paused:

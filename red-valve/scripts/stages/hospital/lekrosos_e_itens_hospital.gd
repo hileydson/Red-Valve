@@ -32,18 +32,19 @@ const ANDAR_2 := 4.2
 const CARTA_NO_BALCAO := Vector3(11.98, 1.12, 34.18)
 const CARTA_GIRO := PI * 0.5
 
-## Caixas de 5 balas da pistola. [id, lugar (altura exata), quantidade]
+## Caixas de 5 balas da pistola e de 18 da MK3 (um pente). [id, lugar (altura
+## exata), quantidade, (tipo)]
 const MUNICAO := [
 	# 1º andar
 	["hospital_municao_101", Vector3(9.67, 0.68, 9.55), 5],          # criado-mudo do lado da porta
 	["hospital_municao_108", Vector3(9.67, 0.68, 58.8), 5],          # criado-mudo do lado da porta
 	["hospital_municao_106", Vector3(8.79, 0.68, 52.2), 5],          # criado-mudo do lado da porta
 	["hospital_municao_farmacia", Vector3(23.0, 0.0, 63.4), 5],      # no chão, junto das caixas caídas
-	["hospital_municao_necroterio", Vector3(45.5, 0.94, 49.6), 5],   # mesa de autópsia
+	["hospital_mk3_municao_necroterio", Vector3(45.5, 0.94, 49.6), 18, "mk3_municao"],  # mesa de autópsia
 	# 2º andar
-	["hospital_municao_arquivo", Vector3(13.25, ANDAR_2, 4.4), 5],   # chão, na boca de um corredor de estantes
+	["hospital_mk3_municao_arquivo", Vector3(13.25, ANDAR_2, 4.4), 18, "mk3_municao"],  # chão, boca de um corredor de estantes (a MK3 está na mesa ali)
 	["hospital_municao_202", Vector3(24.04, 4.88, 27.55), 5],        # criado-mudo do lado da porta
-	["hospital_municao_204", Vector3(9.67, 4.88, 54.45), 5],         # criado-mudo do lado da porta
+	["hospital_mk3_municao_204", Vector3(9.67, 4.88, 54.45), 18, "mk3_municao"],  # criado-mudo do lado da porta
 ]
 
 ## Seringas de sangue. [id, lugar (altura exata), quantidade, "seringa"]

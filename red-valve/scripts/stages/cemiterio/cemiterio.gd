@@ -61,6 +61,20 @@ func _preparar() -> void:
 	add_child(cap3)
 	cap3.iniciar(self)
 	Povoamento.povoar(self)
+	# os lekrosos do campo, só depois da Drizzi (já caída, ou na hora em que cai)
+	Povoamento.lekrosos_pos_chefe(self)
+	if not Eventos.mudou.is_connected(_ao_mudar_evento):
+		Eventos.mudou.connect(_ao_mudar_evento)
+
+
+func _exit_tree() -> void:
+	if Eventos.mudou.is_connected(_ao_mudar_evento):
+		Eventos.mudou.disconnect(_ao_mudar_evento)
+
+
+func _ao_mudar_evento(id: String, feito: bool) -> void:
+	if feito and id == Eventos.CAP3_DRIZZI_DERROTADA:
+		Povoamento.lekrosos_pos_chefe(self)
 
 
 func _passo(delta: float) -> void:
