@@ -1,6 +1,10 @@
 extends Node
 
 const CONFIG_PATH = "user://config.json"
+## Os idiomas do jogo, na ordem da tela de escolha e do menu de configuracoes.
+## O codigo e' o locale do TranslationServer e o nome da coluna nos CSVs de
+## `assets/textos` (chines = mandarim simplificado, o da China continental).
+const IDIOMAS := ["en", "pt", "es", "zh_CN", "ja", "it"]
 var current_slot: int = 1
 
 func get_save_path(slot_index: int = -1) -> String:
@@ -128,7 +132,7 @@ var default_config = {
 	"display_mode": "windowed",
 	"brightness": 1.0,
 	"aim_assist": true,
-	"aim_assist_strength": 1.0, # 0.5 = sutil, 2.0 = bem grudento (menu: 50-200%)
+	"aim_assist_strength": 0.1, # 0.1 = o mais fraco (o padrao do jogo), 2.0 = bem grudento (menu: 10-200%)
 	"cel_shading": false,
 	"cel_shading_intensity": 0.65 # Faixa útil: 0.55 a 0.85 (ver menu de vídeo)
 }
@@ -391,6 +395,44 @@ func _ready():
 	if FileAccess.file_exists(get_save_path(1)):
 		load_slot_data_only(1)
 
+## Troca o idioma e grava na hora no `config.json`, com ou sem slot escolhido:
+## o idioma vale pro jogo todo (a tela de idioma da primeira abertura e o menu
+## de configuracoes), nao vai e volta com o save de cada slot. So' a chave do
+## idioma entra no arquivo aqui; o resto das opcoes segue a regra do slot.
+func gravar_idioma(codigo: String) -> void:
+	if not codigo in IDIOMAS:
+		codigo = "en"
+	config["language"] = codigo
+	TranslationServer.set_locale(codigo)
+	var no_disco := {}
+	if FileAccess.file_exists(CONFIG_PATH):
+		var leitura = FileAccess.open(CONFIG_PATH, FileAccess.READ)
+		if leitura:
+			var lido = JSON.parse_string(leitura.get_as_text())
+			leitura.close()
+			if typeof(lido) == TYPE_DICTIONARY:
+				no_disco = lido
+	if no_disco.is_empty():
+		no_disco = config.duplicate(true)
+	no_disco["language"] = codigo
+	var file = FileAccess.open(CONFIG_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(no_disco))
+		file.close()
+	_config_em_disco["language"] = codigo
+
+
+## O idioma gravado, ja' corrigido (configs antigas tem "en_US"/"pt_BR").
+func idioma_atual() -> String:
+	var codigo := String(config.get("language", "pt"))
+	if codigo in IDIOMAS:
+		return codigo
+	if codigo.begins_with("zh"):
+		return "zh_CN"
+	var lingua := codigo.split("_")[0]
+	return lingua if lingua in IDIOMAS else "en"
+
+
 func save_config() -> void:
 	if sem_slot_escolhido:
 		return
@@ -434,6 +476,9 @@ func _ler_config_do_slot(data: Dictionary) -> void:
 	if typeof(cfg) != TYPE_DICTIONARY or cfg.is_empty():
 		return
 	for key in cfg.keys():
+		# o idioma e' do aparelho, nao do slot (ver `gravar_idioma`)
+		if key == "language":
+			continue
 		config[key] = cfg[key]
 	apply_configs()
 
@@ -454,6 +499,7 @@ func is_window_embedded() -> bool:
 	return false
 
 func apply_configs() -> void:
+	config["language"] = idioma_atual()
 	TranslationServer.set_locale(config["language"])
 	
 	var cur_mode = config.get("display_mode", "windowed")
@@ -589,6 +635,9 @@ const CENA_DE_PASSAGEM := "battlefield"
 const CENA_CIDADE := "res://scenes/stages/stage_1/stage_1.tscn"
 const CENA_ESCOLA := "res://scenes/stages/escola/escola.tscn"
 const CENA_CEMITERIO := "res://scenes/stages/cemiterio/cemiterio.tscn"
+## A bancada de inimigos (`scripts/tools/sala_de_teste.gd`): o amuleto vale
+## sempre la', pra testar a ida de qualquer inimigo pra arena.
+const CENA_SALA_DE_TESTE := "res://scenes/tests/sala_de_teste.tscn"
 
 
 ## Esta cena pode ser gravada como o ponto pra onde o "Carregar" leva?
@@ -1113,7 +1162,15 @@ func amuleto_disponivel() -> bool:
 		return false
 	if not amuleto_equipado and _capitulo_1():
 		return false
-	return na_cidade() or _na_quadra_contra_o_grizzolito() or _no_cemiterio_contra_a_drizzi()
+	return na_cidade() or _na_quadra_contra_o_grizzolito() or _no_cemiterio_contra_a_drizzi() \
+		or _na_sala_de_teste()
+
+
+## A sala de teste: o amuleto vale sempre (`sala_de_teste.gd` da' o item e
+## mantem a magia cheia).
+func _na_sala_de_teste() -> bool:
+	var cena := get_tree().current_scene if is_inside_tree() else null
+	return cena != null and cena.scene_file_path == CENA_SALA_DE_TESTE
 
 
 ## A excecao do Capitulo 1: na escola escura, enquanto o Grizzolito esta' vivo,

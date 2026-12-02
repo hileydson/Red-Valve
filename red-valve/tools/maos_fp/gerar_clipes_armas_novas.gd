@@ -23,7 +23,13 @@ extends Node
 ## na mao encaixa exatamente no lugar do pente da arma, e o foguete na mao
 ## desliza exatamente pra posicao do foguete carregado.
 ##
-## Rodar de novo REESCREVE os clipes mk3_* e granola_* (e so' eles).
+## A RECARGA DA PISTOLA tambem sai daqui (`_pistola_recarga`, reescrita no
+## lugar) e a da MK3 parte dela: as duas seguem a troca de pente de verdade
+## (ver `_recarga_de_pente`). O `autor_armas_editaveis.gd` ainda tem a recarga
+## antiga da pistola; rodar ele desfaz esta, rodar este de novo refaz.
+##
+## Rodar de novo REESCREVE os clipes mk3_*, granola_* e pistola_recarga (e so'
+## eles).
 
 const BIBLIOTECA := "res://assets/3d_model/player/hands/maos_fp/armas_fp_clipes.tres"
 const CENA := "res://scenes/player/first_person_view/mao_armada.tscn"
@@ -40,6 +46,7 @@ func _ready() -> void:
 	for nome in lib.get_animation_list():
 		if String(nome).begins_with("mk3_") or String(nome).begins_with("granola_"):
 			lib.remove_animation(nome)
+	_pistola_recarga()
 	_mk3()
 	_granola()
 	var erro := ResourceSaver.save(lib, BIBLIOTECA)
@@ -143,6 +150,314 @@ func _desentortar(pose: Transform3D, pai: Node3D) -> Transform3D:
 	return pai.global_transform.affine_inverse() * g
 
 
+# ------------------------------------------------------------------ recargas de pente
+## A recarga das duas pistolas de pente (pistola e MK3), do jeito que se faz de
+## verdade numa troca rapida:
+##
+## 1. a arma sobe e deita pro lado da mao esquerda (o "espaco de trabalho"
+##    na frente do peito, onde os olhos enxergam o poco do pente);
+## 2. o pente vazio SAI: na pistola o polegar direito aperta o retem e ele cai
+##    sozinho pelo peso; na MK3 (pente na frente do guarda-mato, como uma
+##    TEC-9) a mao esquerda agarra o pente pela base, puxa pra baixo e larga;
+## 3. a mao esquerda vai ao porta-pentes no cinto e volta com o pente novo:
+##    a base na palma, o indicador correndo pela FRENTE do pente;
+## 4. o pente entra primeiro inclinado, a traseira dele encostada na traseira
+##    do poco, endireita e e' empurrado ate' o fim; a palma da' o tapa na base
+##    (a arma sobe um pouco com o tapa);
+## 5. a mao vai por cima da traseira do ferrolho, agarra e puxa pra tras.
+##
+## Nada aqui e' chute: o eixo do pente, a base, o topo e a frente saem dos
+## VERTICES do pente da cena, e a pose da mao em cada chave e' derivada da pose
+## do PENTE que esta' nela. Como o pente na mao e' rigido em relacao a mao, ele
+## nunca fica solto no ar nem torto: entra alinhado com o poco porque a conta
+## parte do pente encaixado.
+##
+## Os eventos (som, municao) caem nos mesmos momentos do gesto.
+
+## A linha do tempo de cada arma, em segundos.
+const T_PISTOLA := {
+	"ergue": 0.30, "polegar": 0.36, "solta": 0.40, "cai_som": 0.92,
+	"desce": 0.30, "bolso": 0.62, "sobe_fora": 0.95, "sobe": 1.22, "indexa": 1.46, "entra": 1.58,
+	"assenta": 1.68, "tapa": 1.74, "larga": 1.84, "abaixa": 1.96,
+	"sobre": 2.14, "agarra": 2.26, "puxado": 2.38, "solto_ferrolho": 2.44, "afasta": 2.62, "fim": 3.0,
+}
+const T_MK3 := {
+	"ergue": 0.30, "chega": 0.30, "agarra_velho": 0.42, "retem": 0.48, "puxa": 0.62, "afasta_velho": 0.70,
+	"larga_velho": 0.72, "cai_som": 1.10,
+	"bolso": 0.98, "sobe_fora": 1.18, "sobe": 1.36, "indexa": 1.58, "entra": 1.70,
+	"assenta": 1.78, "tapa": 1.84, "larga": 1.94, "abaixa": 2.06,
+	"sobre": 2.20, "agarra": 2.32, "puxado": 2.44, "solto_ferrolho": 2.50, "afasta": 2.66, "fim": 3.0,
+}
+## Dedos da mao esquerda (falanges em graus).
+const DEDOS_ABERTOS := Vector3(12, 15, 8)
+const DEDOS_NO_PENTE := Vector3(58, 62, 34)
+const INDICADOR_NO_PENTE := Vector3(8, 10, 6)
+const POLEGAR_NO_PENTE := Vector3(30, 22, 14)
+const DEDOS_NO_FERROLHO := Vector3(48, 58, 36)
+const POLEGAR_NO_FERROLHO := Vector3(35, 30, 18)
+
+
+func _pistola_recarga() -> void:
+	var a: Animation = lib.get_animation("pistola_recarga")
+	_recarga_de_pente(a, "Armas/Pistola", _no("Armas/Pistola/Movimento/Carregador"),
+		_no("Armas/Pistola/Movimento/Modelo/Ferrolho"), "Armas/Pistola/Movimento/Carregador:visible", false)
+
+
+## Os vertices de um no' (e das malhas dentro dele) no espaco de `ref`.
+func _vertices(no: Node3D, ref: Node3D) -> PackedVector3Array:
+	var pontos := PackedVector3Array()
+	var malhas: Array = no.find_children("*", "MeshInstance3D", true, false)
+	if no is MeshInstance3D:
+		malhas.append(no)
+	var para_ref := ref.global_transform.affine_inverse()
+	for m in malhas:
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := para_ref * mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			for v in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				pontos.append(xf * v)
+	return pontos
+
+
+## O pente, no espaco do Movimento da arma: o eixo de encaixe (o comprimento
+## do pente, da base pro topo, pela componente principal dos vertices), a
+## frente (pro lado do cano), o lado (direita da arma) e a base e o topo.
+func _geometria_do_pente(pente: Node3D, movimento: Node3D) -> Dictionary:
+	var pontos := _vertices(pente, movimento)
+	var centro := Vector3.ZERO
+	for p in pontos:
+		centro += p
+	centro /= float(pontos.size())
+	var linhas := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	for p in pontos:
+		var d := p - centro
+		linhas[0] += d * d.x
+		linhas[1] += d * d.y
+		linhas[2] += d * d.z
+	var eixo := Vector3.UP
+	for _i in 60:
+		eixo = Vector3((linhas[0] as Vector3).dot(eixo), (linhas[1] as Vector3).dot(eixo), (linhas[2] as Vector3).dot(eixo)).normalized()
+	if eixo.y < 0.0:
+		eixo = -eixo
+	var frente := (Vector3.FORWARD - eixo * Vector3.FORWARD.dot(eixo)).normalized()
+	var lado := frente.cross(eixo).normalized()
+	var baixo := INF
+	var alto := -INF
+	var diante := -INF
+	var atras := INF
+	for p in pontos:
+		var d := p - centro
+		baixo = minf(baixo, d.dot(eixo))
+		alto = maxf(alto, d.dot(eixo))
+		diante = maxf(diante, d.dot(frente))
+		atras = minf(atras, d.dot(frente))
+	return {"centro": centro, "eixo": eixo, "frente": frente, "lado": lado,
+		"base": centro + eixo * baixo, "topo": centro + eixo * alto, "comprimento": alto - baixo,
+		"frente_do_pente": centro + frente * diante, "tras_do_pente": centro + frente * atras,
+		"topo_tras": centro + eixo * alto + frente * atras}
+
+
+## Gira `xf` em volta de um eixo que passa por `ponto`.
+func _girar_em(xf: Transform3D, ponto: Vector3, eixo: Vector3, angulo: float) -> Transform3D:
+	var b := Basis(eixo.normalized(), angulo)
+	return Transform3D(b * xf.basis, ponto + b * (xf.origin - ponto))
+
+
+func _recarga_de_pente(a: Animation, arma_caminho: String, pente: Node3D, ferrolho: Node3D,
+		pente_visivel: String, puxa_o_velho: bool) -> void:
+	var T: Dictionary = T_MK3 if puxa_o_velho else T_PISTOLA
+	a.length = T["fim"]
+	var arma := _no(arma_caminho)
+	var movimento := _no(arma_caminho + "/Movimento")
+	var c := arma_caminho + "/ControleRecargaEsquerdo"
+	var g := _geometria_do_pente(pente, movimento)
+	var U: Vector3 = g["eixo"]
+	var F: Vector3 = g["frente"]
+	var R: Vector3 = g["lado"]
+
+	# a arma erguida e deitada pra esquerda (a mesma pose de antes: o
+	# enquadramento ja' era o certo), e o "pra baixo" da tela visto dela
+	var erguida := _pose(Vector3(-0.045, 0.165, -0.015), Vector3(27, -12, -32))
+	var no_rig: Transform3D = _no("Armas").transform * arma.transform
+	var baixo_tela := ((no_rig * erguida).basis.inverse() * Vector3.DOWN).normalized()
+	# o tapa na base levanta a arma 1 cm pelo eixo do pente
+	var com_tapa := Transform3D(erguida.basis, erguida.origin + erguida.basis * U * 0.011)
+	# no puxar do ferrolho a arma vai um pouco pra frente (empurra-e-puxa)
+	var empurrada := Transform3D(erguida.basis, erguida.origin + erguida.basis * F * 0.014)
+
+	# ---- a pegada do pente: a base na palma, os dedos subindo pela frente e
+	# cruzando pra direita (o pulso fica embaixo e a esquerda, do lado do
+	# cotovelo, longe da mao direita no cabo)
+	var palma: Vector3 = (g["base"] as Vector3) - U * 0.006 + F * 0.012
+	var dedos := (F * 0.55 + U * 0.55 + R * 0.40).normalized()
+	var pega_mov := _pulso(palma, dedos, U, 0.085, 0.030)
+	# o pente na mao: e' o pente da arma visto da mao nessa pose
+	var pente_no_mov: Transform3D = (movimento.global_transform.affine_inverse() * pente.global_transform)
+	var na_mao := pega_mov.affine_inverse() * pente_no_mov
+	# a pose da mao que poe o pente em `p` (no espaco do Movimento)
+	var mao_do_pente := func(p: Transform3D) -> Transform3D: return p * na_mao.affine_inverse()
+
+	# o pente nas etapas do encaixe, no espaco do Movimento
+	var topo_tras: Vector3 = g["topo_tras"]
+	var comp: float = g["comprimento"]
+	var indexa := _girar_em(Transform3D(pente_no_mov.basis, pente_no_mov.origin - U * comp * 0.42), topo_tras - U * comp * 0.42, R, deg_to_rad(-9.0))
+	var entra := Transform3D(pente_no_mov.basis, pente_no_mov.origin - U * comp * 0.16)
+	var sobe := _girar_em(Transform3D(pente_no_mov.basis, pente_no_mov.origin - U * 0.20 - R * 0.07 + F * 0.03), g["centro"], F, deg_to_rad(-24.0))
+	sobe = _girar_em(sobe, g["centro"], R, deg_to_rad(-14.0))
+	var sobe_fora := Transform3D(sobe.basis, sobe.origin + baixo_tela * 0.22 - R * 0.06)
+
+	# ---- o ferrolho: pinca pela LATERAL esquerda da traseira (a palma contra
+	# o lado do ferrolho, os dedos subindo por cima dele). Com a mao por cima,
+	# palma pra baixo, o cotovelo tinha de subir e o antebraco tapava a tela.
+	var caixa_f := AABB()
+	var vf := _vertices(ferrolho, movimento)
+	caixa_f.position = vf[0]
+	for p in vf:
+		caixa_f = caixa_f.expand(p)
+	var lateral := Vector3(caixa_f.position.x - 0.010, caixa_f.end.y - 0.022, caixa_f.end.z - 0.035)
+	var sobre_mov := _pulso(lateral, (Vector3.UP * 0.82 + Vector3.FORWARD * 0.18).normalized(), Vector3.RIGHT, 0.075, 0.026)
+	var acima_mov := Transform3D(sobre_mov.basis, sobre_mov.origin + Vector3.LEFT * 0.04 + Vector3.DOWN * 0.03)
+	var puxado_mov := Transform3D(sobre_mov.basis, sobre_mov.origin + Vector3.BACK * 0.035)
+
+	var repouso: Transform3D = _no(c).transform
+	# a mao no cinto (fora da tela): o mesmo lugar de antes
+	var bolso := _pose(Vector3(-0.388, -0.389, -0.008), Vector3(49.079, -138.0, 136.124))
+
+	var poses := []          # [t, pose no espaco da arma]
+	var dedos_k := []        # [t, dedos, indicador, polegar]
+	var mov_k := [[0.0, Transform3D.IDENTITY], [T["ergue"], erguida]]
+	poses.append([0.0, repouso])
+	dedos_k.append([0.0, Vector3(18, 24, 16), Vector3(18, 24, 16), Vector3(20, 20, 12)])
+
+	var descarte := []       # o pente velho caindo: [t, pose no Movimento]
+	if puxa_o_velho:
+		# a mao vai ao pente velho, agarra pela base, aperta o retem e puxa
+		var chega := Transform3D(pega_mov.basis, pega_mov.origin - U * 0.05 - R * 0.03)
+		var puxa_p := Transform3D(pente_no_mov.basis, pente_no_mov.origin - U * (comp + 0.02) - R * 0.02)
+		var afasta_p := _girar_em(Transform3D(puxa_p.basis, puxa_p.origin - R * 0.07 + baixo_tela * 0.03), puxa_p.origin, F, deg_to_rad(-30.0))
+		poses.append([T["chega"], erguida * chega])
+		poses.append([T["agarra_velho"], erguida * pega_mov])
+		poses.append([T["retem"], erguida * pega_mov])
+		poses.append([T["puxa"], erguida * mao_do_pente.call(puxa_p)])
+		poses.append([T["afasta_velho"], erguida * mao_do_pente.call(afasta_p)])
+		dedos_k.append([T["chega"], DEDOS_ABERTOS, DEDOS_ABERTOS, Vector3(18, 20, 10)])
+		dedos_k.append([T["agarra_velho"], DEDOS_NO_PENTE, INDICADOR_NO_PENTE, POLEGAR_NO_PENTE])
+		dedos_k.append([T["afasta_velho"], DEDOS_NO_PENTE, INDICADOR_NO_PENTE, POLEGAR_NO_PENTE])
+		dedos_k.append([T["larga_velho"] + 0.08, DEDOS_ABERTOS, DEDOS_ABERTOS, Vector3(18, 20, 10)])
+		# solto da mao, cai pelo peso (pra baixo da TELA), girando
+		var t0: float = T["larga_velho"]
+		descarte = [[t0, afasta_p],
+			[t0 + 0.12, _girar_em(Transform3D(afasta_p.basis, afasta_p.origin + baixo_tela * 0.10 - R * 0.04), afasta_p.origin, F, deg_to_rad(-25.0))],
+			[t0 + 0.30, _girar_em(Transform3D(afasta_p.basis, afasta_p.origin + baixo_tela * 0.85 - R * 0.12), afasta_p.origin, F + R * 0.4, deg_to_rad(-110.0))]]
+		poses.append([T["bolso"], bolso])
+	else:
+		# o polegar direito aperta o retem e o pente cai sozinho: desliza pra
+		# fora do poco pelo proprio eixo e depois cai pelo peso
+		var t0: float = T["solta"]
+		var fora := Transform3D(pente_no_mov.basis, pente_no_mov.origin - U * comp * 0.45)
+		descarte = [[t0, pente_no_mov], [t0 + 0.07, fora],
+			[t0 + 0.20, _girar_em(Transform3D(fora.basis, fora.origin + baixo_tela * 0.16), fora.origin, R, deg_to_rad(12.0))],
+			[t0 + 0.38, _girar_em(Transform3D(fora.basis, fora.origin + baixo_tela * 0.90 + F * 0.05), fora.origin, (R + F * 0.5).normalized(), deg_to_rad(55.0))]]
+		# enquanto isso a mao esquerda ja' desce pro cinto
+		poses.append([T["desce"], repouso.interpolate_with(bolso, 0.35)])
+		poses.append([T["bolso"], bolso])
+		dedos_k.append([T["desce"], DEDOS_ABERTOS, DEDOS_ABERTOS, Vector3(18, 20, 10)])
+
+	# pega o pente novo no cinto e traz pro poco
+	dedos_k.append([T["bolso"] - 0.06, DEDOS_ABERTOS, DEDOS_ABERTOS, Vector3(18, 20, 10)])
+	dedos_k.append([T["bolso"], DEDOS_NO_PENTE, INDICADOR_NO_PENTE, POLEGAR_NO_PENTE])
+	poses.append([T["sobe_fora"], erguida * mao_do_pente.call(sobe_fora)])
+	poses.append([T["sobe"], erguida * mao_do_pente.call(sobe)])
+	poses.append([T["indexa"], erguida * mao_do_pente.call(indexa)])
+	poses.append([T["entra"], erguida * mao_do_pente.call(entra)])
+	poses.append([T["assenta"], erguida * pega_mov])
+	poses.append([T["tapa"], com_tapa * Transform3D(pega_mov.basis, pega_mov.origin + U * 0.004)])
+	poses.append([T["larga"], erguida * Transform3D(pega_mov.basis, pega_mov.origin - U * 0.012)])
+	poses.append([T["abaixa"], erguida * Transform3D(pega_mov.basis, pega_mov.origin - U * 0.06 - R * 0.05)])
+	mov_k.append([T["assenta"], erguida])
+	mov_k.append([T["tapa"], com_tapa])
+	mov_k.append([T["larga"], erguida])
+	dedos_k.append([T["tapa"], DEDOS_NO_PENTE, INDICADOR_NO_PENTE, POLEGAR_NO_PENTE])
+	dedos_k.append([T["larga"] + 0.04, DEDOS_ABERTOS, Vector3(14, 14, 8), Vector3(22, 20, 12)])
+
+	# o ferrolho
+	poses.append([T["sobre"], erguida * acima_mov])
+	poses.append([T["agarra"], erguida * sobre_mov])
+	poses.append([T["puxado"], empurrada * puxado_mov])
+	poses.append([T["solto_ferrolho"], empurrada * Transform3D(puxado_mov.basis, puxado_mov.origin + Vector3.LEFT * 0.015)])
+	poses.append([T["afasta"], erguida * Transform3D(acima_mov.basis, acima_mov.origin + Vector3.LEFT * 0.05 + Vector3.DOWN * 0.06)])
+	poses.append([T["fim"], repouso])
+	mov_k.append([T["agarra"], erguida])
+	mov_k.append([T["puxado"], empurrada])
+	mov_k.append([T["solto_ferrolho"] + 0.06, erguida])
+	mov_k.append([T["afasta"], erguida])
+	mov_k.append([T["fim"], Transform3D.IDENTITY])
+	dedos_k.append([T["sobre"], DEDOS_ABERTOS, DEDOS_ABERTOS, Vector3(25, 20, 12)])
+	dedos_k.append([T["agarra"], DEDOS_NO_FERROLHO, DEDOS_NO_FERROLHO, POLEGAR_NO_FERROLHO])
+	dedos_k.append([T["puxado"], DEDOS_NO_FERROLHO, DEDOS_NO_FERROLHO, POLEGAR_NO_FERROLHO])
+	dedos_k.append([T["solto_ferrolho"] + 0.04, DEDOS_ABERTOS, DEDOS_ABERTOS, Vector3(22, 20, 12)])
+	dedos_k.append([T["fim"], Vector3(18, 24, 16), Vector3(18, 24, 16), Vector3(20, 20, 12)])
+
+	_chaves(a, Animation.TYPE_POSITION_3D, c, poses.map(func(k): return [k[0], (k[1] as Transform3D).origin]))
+	_chaves(a, Animation.TYPE_ROTATION_3D, c, poses.map(func(k): return [k[0], (k[1] as Transform3D).basis.orthonormalized().get_rotation_quaternion()]))
+	_chaves(a, Animation.TYPE_POSITION_3D, arma_caminho + "/Movimento", mov_k.map(func(k): return [k[0], (k[1] as Transform3D).origin]))
+	_chaves(a, Animation.TYPE_ROTATION_3D, arma_caminho + "/Movimento", mov_k.map(func(k): return [k[0], (k[1] as Transform3D).basis.get_rotation_quaternion()]))
+	for dedo in ["medio", "anelar", "mindinho"]:
+		_chaves(a, Animation.TYPE_VALUE, c + ":" + dedo, dedos_k.map(func(k): return [k[0], k[1]]))
+	_chaves(a, Animation.TYPE_VALUE, c + ":indicador", dedos_k.map(func(k): return [k[0], k[2]]))
+	_chaves(a, Animation.TYPE_VALUE, c + ":polegar", dedos_k.map(func(k): return [k[0], k[3]]))
+	_chaves(a, Animation.TYPE_VALUE, c + ":torcao_antebraco", [[0.0, 0.0]])
+	_chaves(a, Animation.TYPE_VALUE, ".:mao_esquerda_na_recarga", [[0.0, 0.0], [0.10, 0.0],
+		[0.30, 1.0], [T["afasta"], 1.0], [T["fim"], 0.0]])
+
+	# o pente na mao (velho ate' largar, novo do cinto ao encaixe), preso a'
+	# palma na pose da pegada. A escala do no' da cena fica: a trilha so' leva
+	# a rotacao.
+	var na_mao_local := na_mao
+	_chaves(a, Animation.TYPE_POSITION_3D, c + "/CarregadorNaMao", [[0.0, na_mao_local.origin]])
+	_chaves(a, Animation.TYPE_ROTATION_3D, c + "/CarregadorNaMao", [[0.0, na_mao_local.basis.orthonormalized().get_rotation_quaternion()]])
+	var vis_mao := [[0.0, false]]
+	var vis_arma := [[0.0, true]]
+	if puxa_o_velho:
+		vis_mao += [[T["agarra_velho"], true], [T["larga_velho"], false]]
+		vis_arma += [[T["agarra_velho"], false]]
+	else:
+		vis_arma += [[T["solta"], false]]
+	vis_mao += [[T["bolso"], true], [T["assenta"], false]]
+	vis_arma += [[T["assenta"], true]]
+	_chaves(a, Animation.TYPE_VALUE, c + "/CarregadorNaMao:visible", vis_mao)
+	_chaves(a, Animation.TYPE_VALUE, pente_visivel, vis_arma)
+
+	# o pente velho caindo (filho do Movimento, que esta' parado em `erguida`)
+	var s := arma_caminho + "/Movimento/CarregadorSolto"
+	var t_ini: float = descarte[0][0]
+	var t_fim: float = descarte[-1][0]
+	_chaves(a, Animation.TYPE_VALUE, s + ":visible", [[0.0, false], [t_ini, true], [t_fim + 0.02, false]])
+	# a cena do CarregadorSolto pode ter escala (a MK3 e' 0,189): a trilha so'
+	# leva a posicao e a rotacao, a escala do no' fica
+	_chaves(a, Animation.TYPE_POSITION_3D, s, [[0.0, (descarte[0][1] as Transform3D).origin]] + descarte.map(func(k): return [k[0], (k[1] as Transform3D).origin]))
+	_chaves(a, Animation.TYPE_ROTATION_3D, s, [[0.0, (descarte[0][1] as Transform3D).basis.orthonormalized().get_rotation_quaternion()]] \
+		+ descarte.map(func(k): return [k[0], (k[1] as Transform3D).basis.orthonormalized().get_rotation_quaternion()]))
+
+	# o polegar direito no retem
+	var direita := _no(arma_caminho + "/Movimento/PegadaDireita")
+	var polegar_base: Vector3 = direita.get("polegar")
+	var t_retem: float = T["retem"] if puxa_o_velho else T["polegar"]
+	_chaves(a, Animation.TYPE_VALUE, arma_caminho + "/Movimento/PegadaDireita:polegar", [[0.0, polegar_base],
+		[t_retem - 0.08, polegar_base], [t_retem, polegar_base + Vector3(12, 18, 8)], [t_retem + 0.10, polegar_base]])
+
+	if puxa_o_velho:
+		_eventos(a, [[T["retem"], "mk3_pente_sai"], [T["cai_som"], "mk3_pente_cai"],
+			[T["assenta"], "mk3_pente"], [T["puxado"], "mk3_ferrolho"]])
+	else:
+		_eventos(a, [[T["solta"], "pistola_pente_sai"], [T["cai_som"], "pistola_pente_cai"],
+			[T["assenta"], "pente"], [T["puxado"], "pistola_ferrolho"]])
+		_chaves(a, Animation.TYPE_VALUE, arma_caminho + ":recuo_ferrolho", [[0.0, 0.0], [T["agarra"], 0.0],
+			[T["puxado"], 0.035], [T["solto_ferrolho"] + 0.03, 0.0], [T["fim"], 0.0]])
+
+
 # ------------------------------------------------------------------ MK3
 func _mk3() -> void:
 	var trocas := [["Armas/Pistola", "Armas/Mk3"], ["Movimento/Carregador:visible", "Movimento/Modelo/Pente:visible"]]
@@ -158,53 +473,8 @@ func _mk3() -> void:
 		[0.0, Vector3.ZERO], [0.03, Vector3(7, 0, -2)], [0.12, Vector3.ZERO]])
 
 	var a := _copiar("pistola_recarga", "mk3_recarga", trocas, fora)
-	a.length = 3.0
-	# a arma sobe e deita (como a pistola) e fica parada assim ate' 2,65
-	var erguida := _pose(Vector3(-0.045, 0.165, -0.015), Vector3(27, -12, -32))
-	var modelo := _no("Armas/Mk3/Movimento/Modelo")
-	var pente_na_arma := erguida * modelo.transform * (_no("Armas/Mk3/Movimento/Modelo/Pente").transform)
-	# a base do pente, no espaco da MK3 com a arma erguida, e os eixos da arma
-	var base_do_pente := erguida * modelo.transform * Vector3(-0.50, -0.55, 0.0)
-	var direita := erguida.basis * Vector3.RIGHT
-	var cima := erguida.basis * Vector3.UP
-	var frente := erguida.basis * Vector3.FORWARD
-	# a palma por baixo do pente, os dedos fechando pra direita em volta dele
-	var mk3 := _no("Armas/Mk3")
-	var pega := _desentortar(_pulso(base_do_pente - cima * 0.01, direita, cima), mk3)
-	var puxado := _desentortar(Transform3D(pega.basis, pega.origin - cima * 0.07), mk3)
-	var jogando := _desentortar(Transform3D(pega.basis.rotated(frente, 0.6), pega.origin - cima * 0.13 - direita * 0.22), mk3)
-	var bolso := _desentortar(_pose(Vector3(-0.388, -0.389, -0.008), Vector3(49.079, -138.0, 136.124)), mk3)
-	var embaixo := _desentortar(Transform3D(pega.basis, pega.origin - cima * 0.10), mk3)
-	var tapa := _desentortar(Transform3D(pega.basis, pega.origin + cima * 0.012), mk3)
-	var repouso := _no("Armas/Mk3/ControleRecargaEsquerdo").transform
-	var ferrolho := _desentortar(_pose(Vector3(-0.089, 0.223, -0.033), Vector3(49.079, -138.0, 136.124)), mk3)
-	var c := "Armas/Mk3/ControleRecargaEsquerdo"
-	var poses := [[0.0, repouso], [0.35, pega], [0.55, puxado], [0.72, jogando], [1.12, bolso],
-		[1.65, embaixo], [2.04, pega], [2.12, tapa], [2.24, pega], [2.45, ferrolho],
-		[2.6, Transform3D(ferrolho.basis, ferrolho.origin - frente * 0.03)], [2.69, ferrolho], [3.0, repouso]]
-	_chaves(a, Animation.TYPE_POSITION_3D, c, poses.map(func(k): return [k[0], (k[1] as Transform3D).origin]))
-	_chaves(a, Animation.TYPE_ROTATION_3D, c, poses.map(func(k): return [k[0], (k[1] as Transform3D).basis.get_rotation_quaternion()]))
-	# o pente na mao: preso a palma, encaixado onde o pente da arma esta' na
-	# hora da pegada e do encaixe (a mao esta' na MESMA pose nas duas)
-	var na_mao := pega.affine_inverse() * pente_na_arma
-	_chaves(a, Animation.TYPE_POSITION_3D, c + "/CarregadorNaMao", [[0.0, na_mao.origin]])
-	_chaves(a, Animation.TYPE_ROTATION_3D, c + "/CarregadorNaMao", [[0.0, na_mao.basis.orthonormalized().get_rotation_quaternion()]])
-	_chaves(a, Animation.TYPE_VALUE, c + "/CarregadorNaMao:visible", [[0.0, false], [0.35, true], [0.72, false], [1.12, true], [2.04, false]])
-	_chaves(a, Animation.TYPE_VALUE, "Armas/Mk3/Movimento/Modelo/Pente:visible", [[0.0, true], [0.35, false], [2.04, true]])
-	# o pente jogado: sai da mao na pose em que ela solta e cai pra esquerda,
-	# girando, ate' sumir embaixo da tela
-	var solto := erguida.affine_inverse() * jogando * na_mao
-	var caido := Transform3D(solto.basis.rotated(Vector3(0.3, 0.2, 1).normalized(), 2.6),
-		solto.origin + Vector3(-0.45, -0.95, 0.12))
-	var meio := Transform3D(solto.basis.rotated(Vector3(0.3, 0.2, 1).normalized(), 1.1),
-		solto.origin + Vector3(-0.22, -0.18, 0.04))
-	var s := "Armas/Mk3/Movimento/CarregadorSolto"
-	_chaves(a, Animation.TYPE_VALUE, s + ":visible", [[0.0, false], [0.72, true], [1.2, false]])
-	_chaves(a, Animation.TYPE_POSITION_3D, s, [[0.0, solto.origin], [0.72, solto.origin], [0.88, meio.origin], [1.2, caido.origin]])
-	_chaves(a, Animation.TYPE_ROTATION_3D, s, [[0.0, solto.basis.get_rotation_quaternion()], [0.72, solto.basis.get_rotation_quaternion()],
-		[0.88, meio.basis.orthonormalized().get_rotation_quaternion()], [1.2, caido.basis.orthonormalized().get_rotation_quaternion()]])
-	_eventos(a, [[0.36, "mk3_pente_sai"], [1.05, "mk3_pente_cai"], [2.04, "mk3_pente"], [2.5, "mk3_ferrolho"]])
-	_chaves(a, Animation.TYPE_VALUE, ".:mao_esquerda_na_recarga", [[0.0, 0.0], [0.12, 0.0], [0.35, 1.0], [2.69, 1.0], [3.0, 0.0]])
+	_recarga_de_pente(a, "Armas/Mk3", _no("Armas/Mk3/Movimento/Modelo/Pente"),
+		_no("Armas/Mk3/Movimento/Modelo/Corpo"), "Armas/Mk3/Movimento/Modelo/Pente:visible", true)
 
 
 # ------------------------------------------------------------------ Granola

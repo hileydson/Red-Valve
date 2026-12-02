@@ -31,10 +31,22 @@ const OSSO_MAO := "LeftHand"
 const OSSO_CABECA := "Head"
 ## Até onde ele anda: a chama a esta distância (no chão) da frente dele.
 const PERTO := 0.9
-## Tamanho do amuleto na mão (o maior lado, em metros).
-const TAMANHO_AMULETO := 0.075
+## Tamanho do amuleto na mão (o maior lado, em metros). Com 7,5 cm ele sumia
+## dentro da mão.
+const TAMANHO_AMULETO := 0.12
 ## Da ponta do braço (o pulso) até o meio da mão.
 const PALMA := 0.07
+## Onde o amuleto fica, no espaço da MÃO: ao longo dos dedos (do pulso) e
+## afastado da palma — a meia espessura dele vai por cima, pra ele encostar na
+## palma em vez de atravessar a carne.
+const AMULETO_NOS_DEDOS := 0.10
+const AMULETO_FORA_DA_PALMA := 0.024
+## Quanto a face do amuleto se inclina da palma pros olhos dele (0 = deitado na
+## palma, 1 = de frente pros olhos). De frente, as pontas dele furavam a mão.
+const AMULETO_PROS_OLHOS := 0.3
+## Quanto os dedos fecham em volta dele (o morph `punho_e`, só o Maycow normal
+## tem). Fechada de vez, a mão engolia o amuleto.
+const PUNHO_NO_AMULETO := 0.15
 
 var chama: Node3D
 ## O evento que a chama conclui (e que libera o poder).
@@ -52,6 +64,12 @@ var _cabeca_ponta := ""
 var _peso_cabeca := 0.0
 var _frente := Vector3.FORWARD
 var _esquerda := Vector3.LEFT
+var _sk: Skeleton3D
+var _i_mao := -1
+## A espessura do amuleto na mão (o lado mais fino da caixa dele, em metros).
+var _espessura := 0.0
+var _malha_corpo: MeshInstance3D
+var _morfo_punho := -1
 
 
 func rodar(dono: Node3D, jogador: CharacterBody3D, a_chama: Node3D) -> void:
@@ -128,6 +146,16 @@ func _gesto() -> void:
 		_pose = PoseApontada.new()
 		_pose.name = "pose_aura"
 		sk.add_child(_pose)
+		_sk = sk
+		_i_mao = sk.find_bone(OSSO_MAO)
+		for filho in sk.get_children():
+			if filho is MeshInstance3D:
+				_malha_corpo = filho
+				_morfo_punho = _malha_corpo.find_blend_shape_by_name("punho_e")
+				break
+		# o amuleto segue a pose FINAL da mão (depois da mira do braço): o
+		# esqueleto avisa quando os modificadores terminam
+		sk.skeleton_updated.connect(_colar_amuleto)
 		var i_cabeca := sk.find_bone(OSSO_CABECA)
 		if i_cabeca >= 0 and sk.get_bone_children(i_cabeca).size() > 0:
 			_cabeca_ponta = sk.get_bone_name(sk.get_bone_children(i_cabeca)[0])
@@ -135,7 +163,9 @@ func _gesto() -> void:
 
 	var pe := _pe()
 	var bolso := pe + Vector3.UP * 0.95 + _esquerda * 0.2 + _frente * 0.05
-	var rosto := pe + Vector3.UP * 1.5 + _frente * 0.3 + _esquerda * 0.02
+	# o pulso aqui e o amuleto ~10 cm acima, na altura dos olhos e a um palmo e
+	# meio deles: com 30 cm o amuleto encostava na testa
+	var rosto := pe + Vector3.UP * 1.42 + _frente * 0.42 + _esquerda * 0.04
 	var c0 := chama.global_position
 	# o encontro: a chama vem até onde a mão alcança (ela é atraída pelo amuleto)
 	_mirar(bolso)
@@ -222,8 +252,6 @@ func _gesto() -> void:
 		return
 	await fase(1.8, func(k: float) -> void:
 		_mirar(rosto + Vector3.UP * sin(k * PI) * 0.015)
-		if is_instance_valid(_amuleto):
-			_amuleto.rotate_y(get_process_delta_time() * 1.2)
 		plantar(cam_perto + lado * k * 0.08, rosto.lerp(olho, 0.35)))
 	if not vale():
 		return
@@ -260,7 +288,7 @@ func _mirar(alvo: Vector3) -> void:
 		var objeto := _amuleto.global_position if is_instance_valid(_amuleto) else alvo
 		var olhar := cabeca + Vector3.UP * 0.5 + (objeto - cabeca).normalized() * 0.2
 		_pose.mirar("cabeca", [OSSO_CABECA], _cabeca_ponta, olhar, _peso_cabeca)
-	if is_instance_valid(_amuleto):
+	if is_instance_valid(_amuleto) and _i_mao < 0:
 		var ponta: Vector3 = _pose.ponta_mirada("braco")
 		var ombro: Vector3 = _pose.osso_no_mundo(OSSOS_BRACO[0])
 		var dir := (ponta - ombro).normalized() if ponta.distance_to(ombro) > 0.01 else _frente
@@ -282,15 +310,67 @@ func _montar_amuleto() -> void:
 	var caixa: AABB = AuraDoAmuleto._caixa(modelo, Transform3D.IDENTITY)
 	var maior := maxf(maxf(caixa.size.x, caixa.size.y), caixa.size.z)
 	var fator := TAMANHO_AMULETO / maior if maior > 0.0 else 0.24
-	modelo.scale = Vector3.ONE * fator
-	modelo.position = -caixa.get_center() * fator
+	# deitado na palma: o lado fino do amuleto no X do pivô (a normal da
+	# palma, ver `pose_na_mao`) e o comprido no Y (os dedos)
+	var lados := [caixa.size.x, caixa.size.y, caixa.size.z]
+	var fino := lados.find(lados.min())
+	var comprido := lados.find(lados.max())
+	if comprido == fino:
+		comprido = (fino + 1) % 3
+	var meio := 3 - fino - comprido
+	var colunas := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	colunas[fino] = Vector3.RIGHT
+	colunas[comprido] = Vector3.UP
+	colunas[meio] = Vector3.BACK
+	var giro := Basis(colunas[0], colunas[1], colunas[2])
+	if giro.determinant() < 0.0:
+		colunas[meio] = Vector3.FORWARD
+		giro = Basis(colunas[0], colunas[1], colunas[2])
+	modelo.transform = Transform3D(giro.scaled(Vector3.ONE * fator), -(giro * caixa.get_center()) * fator)
+	_espessura = float(lados[fino]) * fator
 	# a chama de outro poder: o amuleto já sai do bolso com a aura de antes
 	if evento != Eventos.CAP1_AURA_AMULETO and Eventos.amuleto_com_aura():
 		AuraDoAmuleto.vestir(_amuleto, true)
 	_amuleto.visible = false
 
 
+## O amuleto na mão, a cada atualização do esqueleto (já com a mira do braço).
+func _colar_amuleto() -> void:
+	if not is_instance_valid(_amuleto) or not is_instance_valid(_sk) or not is_instance_valid(_pose):
+		return
+	var mao: Transform3D = _pose._espaco(_sk) * _sk.get_bone_global_pose(_i_mao)
+	var olhos: Vector3 = _pose.osso_no_mundo(OSSO_CABECA) + Vector3.UP * 0.08 + _frente * 0.08
+	_amuleto.global_transform = pose_na_mao(mao, _espessura, olhos)
+	if _morfo_punho >= 0 and is_instance_valid(_malha_corpo):
+		_malha_corpo.set_blend_shape_value(_morfo_punho, PUNHO_NO_AMULETO if _amuleto.visible else 0.0)
+
+
+## Onde o amuleto fica na mão ESQUERDA, dada a pose do osso dela no mundo. No
+## espaço do osso da mão destes rigs +Y vai pras pontas dos dedos e X é a
+## normal da palma (+X na direita, -X na esquerda; ver
+## [[project_rig_maycow_normal]]): o pivô tem X = normal da palma, Y = dedos.
+## Com `olhar` a face do amuleto se inclina um pouco pra esse ponto (os olhos
+## dele), como quem mostra a medalha pra si mesmo: o lugar continua na palma.
+static func pose_na_mao(mao: Transform3D, espessura: float, olhar := Vector3.INF) -> Transform3D:
+	var dedos := mao.basis.y.normalized()
+	var palma := -mao.basis.x.normalized()
+	palma = (palma - dedos * palma.dot(dedos)).normalized()
+	var lugar := mao.origin + dedos * AMULETO_NOS_DEDOS + palma * (AMULETO_FORA_DA_PALMA + espessura * 0.5)
+	var face := palma
+	if olhar != Vector3.INF and lugar.distance_to(olhar) > 0.05:
+		face = palma.slerp((olhar - lugar).normalized(), AMULETO_PROS_OLHOS).normalized()
+	var alto := (dedos - face * dedos.dot(face))
+	if alto.length_squared() < 0.0001:
+		alto = Vector3.UP - face * face.y
+	alto = alto.normalized()
+	return Transform3D(Basis(face, alto, face.cross(alto).normalized()), lugar)
+
+
 func _soltar() -> void:
+	if is_instance_valid(_sk) and _sk.skeleton_updated.is_connected(_colar_amuleto):
+		_sk.skeleton_updated.disconnect(_colar_amuleto)
+	if _morfo_punho >= 0 and is_instance_valid(_malha_corpo):
+		_malha_corpo.set_blend_shape_value(_morfo_punho, 0.0)
 	if is_instance_valid(_pose):
 		_pose.queue_free()
 	if is_instance_valid(_amuleto):

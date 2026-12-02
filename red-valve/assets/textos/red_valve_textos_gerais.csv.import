@@ -6,10 +6,10 @@ uid="uid://c06k30q5atgt8"
 
 [deps]
 
-files=["res://assets/textos/red_valve_textos_gerais.en.translation", "res://assets/textos/red_valve_textos_gerais.pt.translation"]
+files=["res://assets/textos/red_valve_textos_gerais.en.translation", "res://assets/textos/red_valve_textos_gerais.pt.translation", "res://assets/textos/red_valve_textos_gerais.es.translation", "res://assets/textos/red_valve_textos_gerais.zh_CN.translation", "res://assets/textos/red_valve_textos_gerais.ja.translation", "res://assets/textos/red_valve_textos_gerais.it.translation"]
 
 source_file="res://assets/textos/red_valve_textos_gerais.csv"
-dest_files=["res://assets/textos/red_valve_textos_gerais.en.translation", "res://assets/textos/red_valve_textos_gerais.pt.translation"]
+dest_files=["res://assets/textos/red_valve_textos_gerais.en.translation", "res://assets/textos/red_valve_textos_gerais.pt.translation", "res://assets/textos/red_valve_textos_gerais.es.translation", "res://assets/textos/red_valve_textos_gerais.zh_CN.translation", "res://assets/textos/red_valve_textos_gerais.ja.translation", "res://assets/textos/red_valve_textos_gerais.it.translation"]
 
 [params]
 

@@ -36,14 +36,21 @@ const DIRECOES := {
 	"ui_atalho_baixo": "baixo",
 }
 
-## Tempo que a mensagem de "Equipado: X" fica na tela.
-const TEMPO_AVISO := 1.6
+const HudAtalhos := preload("res://scripts/ui/hud_atalhos.gd")
 
 var player: CharacterBody3D
+## A cruz do direcional no canto inferior esquerdo (`hud_atalhos.gd`): mostra
+## por um instante o que está em cada direção e acende a apertada. Ela é que
+## diz o que foi equipado (antes era um "Equipado: X" no meio da tela).
+var _hud: CanvasLayer
 
 
 func _ready() -> void:
 	player = get_parent()
+	_hud = HudAtalhos.new()
+	_hud.name = "HudAtalhos"
+	_hud.player = player
+	add_child(_hud)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,6 +78,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _equipar_do_atalho(direcao: String) -> void:
 	var item_id := SaveManager.item_do_atalho(direcao)
+	# a cruz aparece em todo aperto, até no direcional vazio: é ela que mostra
+	# o que mora em cada direção
+	if is_instance_valid(_hud):
+		_hud.mostrar(direcao)
 	if item_id == "":
 		return
 	# Atalho para item que ele não tem (ou perdeu) não faz nada — nem barulho de
@@ -90,6 +101,6 @@ func _equipar_do_atalho(direcao: String) -> void:
 		player.update_equipment_visuals()
 
 	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item.mp3")
-	var nome := tr(String(SaveManager.item_db.get(item_id, {}).get("name_key", "")))
-	GlobalUtils.show_center_message("atalho_equipado",
-		tr("SHORTCUT_EQUIPPED") % nome, 18, TEMPO_AVISO)
+	# depois de equipar: o pente e a caixa da arma nova já valem
+	if is_instance_valid(_hud):
+		_hud.mostrar(direcao)

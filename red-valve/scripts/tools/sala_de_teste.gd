@@ -7,6 +7,10 @@ extends Node3D
 ## entra com a pistola equipada, a cacadeira e a MK3 no inventario, municao das
 ## tres e seringas. A pausa (Start/Esc) e o inventario funcionam como numa fase.
 ##
+## O AMULETO vale sempre aqui (`SaveManager.amuleto_disponivel`): segure LB/V,
+## marque o inimigo e solte pra leva-lo pra arena; a volta cai de novo na sala.
+## A magia fica cheia o tempo todo, pra nunca faltar pra visao do amuleto.
+##
 ## O MENU DE TESTE abre com L3 + R3 juntos no controle, ou F4 no teclado (e
 ## fecha com B/Esc ou com o mesmo atalho). Nele:
 ##   - a lista de TODOS os inimigos do jogo: escolheu, ele cai na sala;
@@ -88,11 +92,22 @@ func _ready() -> void:
 
 
 func _armar() -> void:
-	for item in [["pistol", 1], ["pistol_ammo", 150], ["shotgun", 1], ["shotgun_ammo", 60],
+	# o amuleto (e o que ele pede: Capitulo 1 em diante e no pescoco)
+	SaveManager.prolog_finished = true
+	SaveManager.amuleto_equipado = true
+	for item in [["amuleto", 1], ["pistol", 1], ["pistol_ammo", 150], ["shotgun", 1], ["shotgun_ammo", 60],
 			["mk3", 1], ["mk3_ammo", 120], ["seringa_adrenalina", 5], ["seringa_magia", 3]]:
 		if not SaveManager.tem_item(item[0]):
 			SaveManager.add_item(item[0], item[1])
 	SaveManager.equip_item("pistol")
+
+
+## A magia cheia sempre: a visao do amuleto so' abre com magia, e no jogo so'
+## a seringa de magia a devolve. Durante a arena a sala esta' parada, entao
+## la' a magia gasta de verdade.
+func _process(_delta: float) -> void:
+	if SaveManager.current_mp < SaveManager.max_mp:
+		SaveManager.current_mp = SaveManager.max_mp
 
 
 func _repor_municao() -> void:

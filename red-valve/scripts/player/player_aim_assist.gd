@@ -11,15 +11,18 @@ extends Node
 #   - Maycow normal: só enquanto está mirando (is_aiming).
 #
 # Liga/desliga e intensidade em Configurações > Gameplay:
-# SaveManager.config["aim_assist"] e ["aim_assist_strength"] (0.5 a 2.0).
-# A intensidade escala as duas coisas ao mesmo tempo: o tamanho do cone que
-# procura alvos E a força do puxão - por isso a diferença é bem perceptível.
+# SaveManager.config["aim_assist"] e ["aim_assist_strength"] (0.1 a 2.0; o
+# padrão é o mínimo). A intensidade escala o puxão inteiro; o cone que procura
+# alvos escala junto só de 0.5 pra cima: abaixo disso ele ficaria menor que a
+# STICKY_ZONE_DEG e o assist sumiria de vez em vez de ficar fraco.
 
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 
 const MAX_DISTANCE := 45.0          # Alcance máximo pra considerar um alvo
 const BASE_ANGLE_DEG := 7.0         # Cone ao redor do centro da tela (x intensidade)
 const MAX_PULL_DEG_PER_SEC := 110.0 # Teto da correção (x intensidade)
+const MIN_STRENGTH := 0.1           # O nível mais fraco do menu (10%) — e o padrão
+const MIN_CONE_STRENGTH := 0.5      # Abaixo disto só o puxão enfraquece
 const FALLBACK_HEIGHT := 1.8        # Altura assumida quando não dá pra medir o modelo
 const STICKY_ZONE_DEG := 1.2        # Perto demais do centro: o assist para de puxar
 const BREAK_FREE_FACTOR := 0.65     # O quanto o assist enfraquece quando o jogador está girando a câmera
@@ -50,10 +53,10 @@ func get_current_target() -> Node3D:
 	return _target
 
 func _strength() -> float:
-	return clampf(float(SaveManager.config.get("aim_assist_strength", 1.0)), 0.5, 2.0)
+	return clampf(float(SaveManager.config.get("aim_assist_strength", MIN_STRENGTH)), MIN_STRENGTH, 2.0)
 
 func _cone_deg() -> float:
-	return BASE_ANGLE_DEG * _strength()
+	return BASE_ANGLE_DEG * maxf(_strength(), MIN_CONE_STRENGTH)
 
 func _is_active() -> bool:
 	if not SaveManager.config.get("aim_assist", true): return false

@@ -2229,264 +2229,288 @@ tracks/8/keys = {
 "update": 1,
 "values": [false]
 }
-tracks/9/type = "position_3d"
+tracks/9/type = "value"
 tracks/9/imported = false
 tracks/9/enabled = true
-tracks/9/path = NodePath("Armas/Mk3/Movimento")
+tracks/9/path = NodePath("AjusteEsquerdo/ControleEsquerdo:indicador")
 tracks/9/interp = 1
 tracks/9/loop_wrap = true
-tracks/9/keys = PackedFloat32Array(0, -1.8, 0, 0, 0, 0.35, -1.8, -0.045, 0.165, -0.015, 2.05, -1.8, -0.045, 0.165, -0.015, 2.14, -1.8, -0.045, 0.177, -0.019, 2.28, -1.8, -0.045, 0.165, -0.015, 2.65, -1.8, -0.045, 0.165, -0.015, 3, -1.8, 0, 0, 0)
-tracks/10/type = "rotation_3d"
+tracks/9/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(18, 24, 16)]
+}
+tracks/10/type = "value"
 tracks/10/imported = false
 tracks/10/enabled = true
-tracks/10/path = NodePath("Armas/Mk3/Movimento")
+tracks/10/path = NodePath("AjusteEsquerdo/ControleEsquerdo:medio")
 tracks/10/interp = 1
 tracks/10/loop_wrap = true
-tracks/10/keys = PackedFloat32Array(0, -1.8, 0, 0, 0, 1, 0.35, -1.8, 0.25118867, -0.033709183, -0.24309681, 0.93630755, 2.3, -1.8, 0.25118867, -0.033709183, -0.24309681, 0.93630755, 2.56, -1.8, 0.2597887, 0.009398434, -0.25040352, 0.9325875, 3, -1.8, 0, 0, 0, 1)
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(18, 24, 16)]
+}
 tracks/11/type = "value"
 tracks/11/imported = false
 tracks/11/enabled = true
-tracks/11/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:indicador")
+tracks/11/path = NodePath("AjusteEsquerdo/ControleEsquerdo:anelar")
 tracks/11/interp = 1
 tracks/11/loop_wrap = true
 tracks/11/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector3(18, 24, 16), Vector3(40, 60, 38), Vector3(12, 20, 10), Vector3(40, 60, 38), Vector3(40, 60, 38), Vector3(18, 20, 10), Vector3(40, 60, 38), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+"values": [Vector3(18, 24, 16)]
 }
 tracks/12/type = "value"
 tracks/12/imported = false
 tracks/12/enabled = true
-tracks/12/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:medio")
+tracks/12/path = NodePath("AjusteEsquerdo/ControleEsquerdo:mindinho")
 tracks/12/interp = 1
 tracks/12/loop_wrap = true
 tracks/12/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector3(18, 24, 16), Vector3(40, 60, 38), Vector3(12, 20, 10), Vector3(40, 60, 38), Vector3(40, 60, 38), Vector3(18, 20, 10), Vector3(40, 60, 38), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+"values": [Vector3(18, 24, 16)]
 }
 tracks/13/type = "value"
 tracks/13/imported = false
 tracks/13/enabled = true
-tracks/13/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:anelar")
+tracks/13/path = NodePath("AjusteEsquerdo/ControleEsquerdo:polegar")
 tracks/13/interp = 1
 tracks/13/loop_wrap = true
 tracks/13/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(18, 24, 16), Vector3(40, 60, 38), Vector3(12, 20, 10), Vector3(40, 60, 38), Vector3(40, 60, 38), Vector3(18, 20, 10), Vector3(40, 60, 38), Vector3(12, 15, 8), Vector3(18, 24, 16)]
-}
-tracks/14/type = "value"
-tracks/14/imported = false
-tracks/14/enabled = true
-tracks/14/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:mindinho")
-tracks/14/interp = 1
-tracks/14/loop_wrap = true
-tracks/14/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(18, 24, 16), Vector3(40, 60, 38), Vector3(12, 20, 10), Vector3(40, 60, 38), Vector3(40, 60, 38), Vector3(18, 20, 10), Vector3(40, 60, 38), Vector3(12, 15, 8), Vector3(18, 24, 16)]
-}
-tracks/15/type = "value"
-tracks/15/imported = false
-tracks/15/enabled = true
-tracks/15/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:polegar")
-tracks/15/interp = 1
-tracks/15/loop_wrap = true
-tracks/15/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(20, 20, 12), Vector3(35, 30, 18), Vector3(12, 20, 10), Vector3(35, 30, 18), Vector3(35, 30, 18), Vector3(18, 20, 10), Vector3(35, 30, 18), Vector3(12, 15, 8), Vector3(20, 20, 12)]
-}
-tracks/16/type = "value"
-tracks/16/imported = false
-tracks/16/enabled = true
-tracks/16/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:torcao_antebraco")
-tracks/16/interp = 1
-tracks/16/loop_wrap = true
-tracks/16/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [0.0]
-}
-tracks/17/type = "value"
-tracks/17/imported = false
-tracks/17/enabled = true
-tracks/17/path = NodePath("AjusteEsquerdo/ControleEsquerdo:indicador")
-tracks/17/interp = 1
-tracks/17/loop_wrap = true
-tracks/17/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(18, 24, 16)]
-}
-tracks/18/type = "value"
-tracks/18/imported = false
-tracks/18/enabled = true
-tracks/18/path = NodePath("AjusteEsquerdo/ControleEsquerdo:medio")
-tracks/18/interp = 1
-tracks/18/loop_wrap = true
-tracks/18/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(18, 24, 16)]
-}
-tracks/19/type = "value"
-tracks/19/imported = false
-tracks/19/enabled = true
-tracks/19/path = NodePath("AjusteEsquerdo/ControleEsquerdo:anelar")
-tracks/19/interp = 1
-tracks/19/loop_wrap = true
-tracks/19/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(18, 24, 16)]
-}
-tracks/20/type = "value"
-tracks/20/imported = false
-tracks/20/enabled = true
-tracks/20/path = NodePath("AjusteEsquerdo/ControleEsquerdo:mindinho")
-tracks/20/interp = 1
-tracks/20/loop_wrap = true
-tracks/20/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(18, 24, 16)]
-}
-tracks/21/type = "value"
-tracks/21/imported = false
-tracks/21/enabled = true
-tracks/21/path = NodePath("AjusteEsquerdo/ControleEsquerdo:polegar")
-tracks/21/interp = 1
-tracks/21/loop_wrap = true
-tracks/21/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [Vector3(20, 20, 12)]
 }
-tracks/22/type = "value"
-tracks/22/imported = false
-tracks/22/enabled = true
-tracks/22/path = NodePath("AjusteEsquerdo/ControleEsquerdo:torcao_antebraco")
-tracks/22/interp = 1
-tracks/22/loop_wrap = true
-tracks/22/keys = {
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("AjusteEsquerdo/ControleEsquerdo:torcao_antebraco")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
 }
-tracks/23/type = "position_3d"
+tracks/15/type = "position_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("AjusteEsquerdo/ControleEsquerdo")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, -0.25, -0.27, -0.265)
+tracks/16/type = "rotation_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("AjusteEsquerdo/ControleEsquerdo")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, 0.18439776, 0.07872088, -0.6765328, 0.7085929)
+tracks/17/type = "position_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, -0.3997826, -0.14189841, -0.088099554, 0.3, 1, -0.1627084, 0.12462471, -0.2928359, 0.42, 1, -0.11830607, 0.13972864, -0.25819048, 0.48, 1, -0.11830607, 0.13972864, -0.25819048, 0.62, 1, -0.20424625, 0.038144156, -0.39525768, 0.7, 1, -0.14094298, -0.032903776, -0.40734124, 0.98, 1, -0.388, -0.389, -0.008, 1.18, 1, -0.16876873, -0.2471195, -0.36225814, 1.36, 1, -0.13367976, -0.056059018, -0.3676929, 1.58, 1, -0.15438312, 0.07464055, -0.2783705, 1.7, 1, -0.12808749, 0.12383991, -0.27797785, 1.78, 1, -0.11830607, 0.13972864, -0.25819048, 1.84, 1, -0.11291127, 0.14849183, -0.2472771, 1.94, 1, -0.12262191, 0.13271809, -0.26692122, 2.06, 1, -0.18391804, 0.12818706, -0.29895642, 2.2, 1, -0.12322181, 0.21471414, 0.042364538, 2.32, 1, -0.07489163, 0.21849617, 0.054607525, 2.44, 1, -0.07705815, 0.21186754, 0.07554077, 2.5, 1, -0.09025118, 0.21894996, 0.076425806, 2.66, 1, -0.1934961, 0.19298525, 0.016108505, 3, 1, -0.3997826, -0.14189841, -0.088099554)
+tracks/18/type = "rotation_3d"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = PackedFloat32Array(0, 1, 0.14736332, -0.087257944, -0.6124381, 0.7717446, 0.3, 1, 0.5568459, -0.43650404, -0.20986706, 0.67479086, 0.42, 1, 0.5568459, -0.43650404, -0.20986706, 0.67479086, 0.48, 1, 0.5568459, -0.43650404, -0.20986706, 0.67479086, 0.62, 1, 0.5568459, -0.43650404, -0.20986708, 0.67479086, 0.7, 1, 0.5971766, -0.45538807, 0.046851367, 0.6586401, 0.98, 1, 0.7321531, 0.45534423, -0.4472514, 0.2378646, 1.18, 1, 0.5193942, -0.4089052, 0.014710141, 0.7502065, 1.36, 1, 0.5193942, -0.4089052, 0.014710141, 0.7502065, 1.58, 1, 0.5027396, -0.42224064, -0.19654588, 0.7282413, 1.7, 1, 0.5568459, -0.43650404, -0.20986708, 0.67479086, 1.78, 1, 0.5568459, -0.43650404, -0.20986706, 0.67479086, 1.84, 1, 0.5568459, -0.43650404, -0.20986706, 0.67479086, 1.94, 1, 0.5568459, -0.43650404, -0.20986706, 0.67479086, 2.06, 1, 0.5568459, -0.43650404, -0.20986706, 0.67479086, 2.2, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 2.32, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 2.44, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 2.5, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 2.66, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 3, 1, 0.14736332, -0.087257944, -0.6124381, 0.7717446)
+tracks/19/type = "position_3d"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Armas/Mk3/Movimento")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = PackedFloat32Array(0, 1, 0, 0, 0, 0.3, 1, -0.045, 0.165, -0.015, 1.78, 1, -0.045, 0.165, -0.015, 1.84, 1, -0.041043814, 0.17142636, -0.00699683, 1.94, 1, -0.045, 0.165, -0.015, 2.32, 1, -0.045, 0.165, -0.015, 2.44, 1, -0.040682744, 0.17426103, -0.02457051, 2.56, 1, -0.045, 0.165, -0.015, 2.66, 1, -0.045, 0.165, -0.015, 3, 1, 0, 0, 0)
+tracks/20/type = "rotation_3d"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Armas/Mk3/Movimento")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.3, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 1.78, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 1.84, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 1.94, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 2.32, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 2.44, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 2.56, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 2.66, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 3, 1, 0, 0, 0, 1)
+tracks/21/type = "value"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:medio")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.42, 0.7, 0.8, 0.92, 0.98, 1.84, 1.98, 2.2, 2.32, 2.44, 2.54, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(18, 24, 16), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(48, 58, 36), Vector3(48, 58, 36), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+}
+tracks/22/type = "value"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:anelar")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.42, 0.7, 0.8, 0.92, 0.98, 1.84, 1.98, 2.2, 2.32, 2.44, 2.54, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(18, 24, 16), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(48, 58, 36), Vector3(48, 58, 36), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+}
+tracks/23/type = "value"
 tracks/23/imported = false
 tracks/23/enabled = true
-tracks/23/path = NodePath("AjusteEsquerdo/ControleEsquerdo")
+tracks/23/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:mindinho")
 tracks/23/interp = 1
 tracks/23/loop_wrap = true
-tracks/23/keys = PackedFloat32Array(0, 1, -0.25, -0.27, -0.265)
-tracks/24/type = "rotation_3d"
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.42, 0.7, 0.8, 0.92, 0.98, 1.84, 1.98, 2.2, 2.32, 2.44, 2.54, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(18, 24, 16), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(48, 58, 36), Vector3(48, 58, 36), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+}
+tracks/24/type = "value"
 tracks/24/imported = false
 tracks/24/enabled = true
-tracks/24/path = NodePath("AjusteEsquerdo/ControleEsquerdo")
+tracks/24/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:indicador")
 tracks/24/interp = 1
 tracks/24/loop_wrap = true
-tracks/24/keys = PackedFloat32Array(0, 1, 0.18439776, 0.07872088, -0.6765328, 0.7085929)
-tracks/25/type = "position_3d"
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.42, 0.7, 0.8, 0.92, 0.98, 1.84, 1.98, 2.2, 2.32, 2.44, 2.54, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(18, 24, 16), Vector3(12, 15, 8), Vector3(8, 10, 6), Vector3(8, 10, 6), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(8, 10, 6), Vector3(8, 10, 6), Vector3(14, 14, 8), Vector3(12, 15, 8), Vector3(48, 58, 36), Vector3(48, 58, 36), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+}
+tracks/25/type = "value"
 tracks/25/imported = false
 tracks/25/enabled = true
-tracks/25/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo")
+tracks/25/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:polegar")
 tracks/25/interp = 1
 tracks/25/loop_wrap = true
-tracks/25/keys = PackedFloat32Array(0, 1, -0.3997826, -0.14189841, -0.088099554, 0.35, 1, -0.13070121, 0.18873447, -0.21908686, 0.55, 1, -0.16138168, 0.13584135, -0.2531607, 0.72, 1, -0.37686297, 0.17432906, -0.25627533, 1.12, 1, -0.39595646, -0.35710993, 0.08692476, 1.65, 1, -0.17453043, 0.11317286, -0.26776376, 2.04, 1, -0.13070121, 0.18873447, -0.21908686, 2.12, 1, -0.12544173, 0.19780189, -0.21324566, 2.24, 1, -0.13070121, 0.18873447, -0.21908686, 2.45, 1, -0.092986256, 0.21905454, -0.018550515, 2.6, 1, -0.09854378, 0.20543481, 0.0075955614, 2.69, 1, -0.092986256, 0.21905454, -0.018550515, 3, 1, -0.3997826, -0.14189841, -0.088099554)
-tracks/26/type = "rotation_3d"
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.42, 0.7, 0.8, 0.92, 0.98, 1.84, 1.98, 2.2, 2.32, 2.44, 2.54, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(20, 20, 12), Vector3(18, 20, 10), Vector3(30, 22, 14), Vector3(30, 22, 14), Vector3(18, 20, 10), Vector3(18, 20, 10), Vector3(30, 22, 14), Vector3(30, 22, 14), Vector3(22, 20, 12), Vector3(25, 20, 12), Vector3(35, 30, 18), Vector3(35, 30, 18), Vector3(22, 20, 12), Vector3(20, 20, 12)]
+}
+tracks/26/type = "value"
 tracks/26/imported = false
 tracks/26/enabled = true
-tracks/26/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo")
+tracks/26/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo:torcao_antebraco")
 tracks/26/interp = 1
 tracks/26/loop_wrap = true
-tracks/26/keys = PackedFloat32Array(0, 1, 0.14736332, -0.087257944, -0.6124381, 0.7717446, 0.35, 1, 0.12892388, -0.5276658, -0.29637164, 0.78556436, 0.55, 1, 0.1289239, -0.5276658, -0.2963716, 0.78556436, 0.72, 1, 0.0611703, -0.31114283, -0.5287854, 0.7872956, 1.12, 1, -0.4290732, -0.16631648, 0.84152216, -0.28297612, 1.65, 1, 0.1289239, -0.5276658, -0.2963716, 0.78556436, 2.04, 1, 0.12892388, -0.5276658, -0.29637164, 0.78556436, 2.12, 1, 0.1289239, -0.5276658, -0.2963716, 0.78556436, 2.24, 1, 0.12892388, -0.5276658, -0.29637164, 0.78556436, 2.45, 1, 0.69484985, 0.42723262, -0.51404846, 0.26534912, 2.6, 1, 0.69484985, 0.42723262, -0.51404846, 0.26534912, 2.69, 1, 0.69484985, 0.42723262, -0.51404846, 0.26534912, 3, 1, 0.14736332, -0.087257944, -0.6124381, 0.7717446)
-tracks/27/type = "position_3d"
+tracks/26/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/27/type = "value"
 tracks/27/imported = false
 tracks/27/enabled = true
-tracks/27/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo/CarregadorNaMao")
+tracks/27/path = NodePath(".:mao_esquerda_na_recarga")
 tracks/27/interp = 1
 tracks/27/loop_wrap = true
-tracks/27/keys = PackedFloat32Array(0, 1, 0.0330469, 0.19599381, -0.09297437)
-tracks/28/type = "rotation_3d"
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.3, 2.66, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
+tracks/28/type = "position_3d"
 tracks/28/imported = false
 tracks/28/enabled = true
 tracks/28/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo/CarregadorNaMao")
 tracks/28/interp = 1
 tracks/28/loop_wrap = true
-tracks/28/keys = PackedFloat32Array(0, 1, -0.05893162, -0.2454137, -2.2618337e-08, 0.96762556)
-tracks/29/type = "value"
+tracks/28/keys = PackedFloat32Array(0, 1, -0.011634745, 0.13986252, -0.21848774)
+tracks/29/type = "rotation_3d"
 tracks/29/imported = false
 tracks/29/enabled = true
-tracks/29/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo/CarregadorNaMao:visible")
+tracks/29/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo/CarregadorNaMao")
 tracks/29/interp = 1
 tracks/29/loop_wrap = true
-tracks/29/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.72, 1.12, 2.04),
+tracks/29/keys = PackedFloat32Array(0, 1, -0.36015135, -0.37767518, 0.2775423, 0.8066119)
+tracks/30/type = "value"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Armas/Mk3/ControleRecargaEsquerdo/CarregadorNaMao:visible")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 0.42, 0.72, 0.98, 1.78),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 1,
 "values": [false, true, false, true, false]
 }
-tracks/30/type = "value"
-tracks/30/imported = false
-tracks/30/enabled = true
-tracks/30/path = NodePath("Armas/Mk3/Movimento/Modelo/Pente:visible")
-tracks/30/interp = 1
-tracks/30/loop_wrap = true
-tracks/30/keys = {
-"times": PackedFloat32Array(0, 0.35, 2.04),
+tracks/31/type = "value"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Armas/Mk3/Movimento/Modelo/Pente:visible")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 0.42, 1.78),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [true, false, true]
 }
-tracks/31/type = "value"
-tracks/31/imported = false
-tracks/31/enabled = true
-tracks/31/path = NodePath("Armas/Mk3/Movimento/CarregadorSolto:visible")
-tracks/31/interp = 1
-tracks/31/loop_wrap = true
-tracks/31/keys = {
-"times": PackedFloat32Array(0, 0.72, 1.2),
+tracks/32/type = "value"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Armas/Mk3/Movimento/CarregadorSolto:visible")
+tracks/32/interp = 1
+tracks/32/loop_wrap = true
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 0.72, 1.04),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [false, true, false]
 }
-tracks/32/type = "position_3d"
-tracks/32/imported = false
-tracks/32/enabled = true
-tracks/32/path = NodePath("Armas/Mk3/Movimento/CarregadorSolto")
-tracks/32/interp = 1
-tracks/32/loop_wrap = true
-tracks/32/keys = PackedFloat32Array(0, 1, -0.110209, -0.12407139, -0.18844606, 0.72, 1, -0.110209, -0.12407139, -0.18844606, 0.88, 1, -0.33020902, -0.3040714, -0.14844605, 1.2, 1, -0.560209, -1.0740714, -0.06844606)
-tracks/33/type = "rotation_3d"
+tracks/33/type = "position_3d"
 tracks/33/imported = false
 tracks/33/enabled = true
 tracks/33/path = NodePath("Armas/Mk3/Movimento/CarregadorSolto")
 tracks/33/interp = 1
 tracks/33/loop_wrap = true
-tracks/33/keys = PackedFloat32Array(0, 1, -0.18839854, -0.5757344, -0.22252055, 0.7638852, 0.72, 1, -0.18839854, -0.5757344, -0.22252055, 0.7638852, 0.88, 1, 0.2132744, -0.47551864, 0.119500436, 0.8450537, 1.2, 1, 0.6388563, -0.12578657, 0.5104855, 0.5616449)
-tracks/34/type = "method"
+tracks/33/keys = PackedFloat32Array(0, 1, -0.05790217, -0.13902548, -0.233719, 0.72, 1, -0.05790217, -0.13902548, -0.233719, 0.84, 1, -0.022022571, -0.19992119, -0.1858578, 1.02, 1, 0.041297752, 0.33945584, 0.38927078)
+tracks/34/type = "rotation_3d"
 tracks/34/imported = false
 tracks/34/enabled = true
-tracks/34/path = NodePath(".")
+tracks/34/path = NodePath("Armas/Mk3/Movimento/CarregadorSolto")
 tracks/34/interp = 1
 tracks/34/loop_wrap = true
-tracks/34/keys = {
-"times": PackedFloat32Array(0.36, 1.05, 2.04, 2.5),
+tracks/34/keys = PackedFloat32Array(0, 1, 0.17459516, -0.73832667, 0.17431167, 0.6276987, 0.72, 1, 0.17459516, -0.73832667, 0.17431167, 0.6276987, 0.84, 1, 0.31148818, -0.72589487, 0.31098247, 0.52852786, 1.02, 1, 0.40462822, -0.3887602, 0.8195112, 0.116374254)
+tracks/35/type = "value"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Armas/Mk3/Movimento/PegadaDireita:polegar")
+tracks/35/interp = 1
+tracks/35/loop_wrap = true
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 0.4, 0.48, 0.58),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(65, 5, 5), Vector3(65, 5, 5), Vector3(77, 23, 13), Vector3(65, 5, 5)]
+}
+tracks/36/type = "method"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath(".")
+tracks/36/interp = 1
+tracks/36/loop_wrap = true
+tracks/36/keys = {
+"times": PackedFloat32Array(0.48, 1.1, 1.78, 2.44),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "values": [{
 "args": ["mk3_pente_sai"],
@@ -2502,25 +2526,13 @@ tracks/34/keys = {
 "method": &"evento_recarga"
 }]
 }
-tracks/35/type = "value"
-tracks/35/imported = false
-tracks/35/enabled = true
-tracks/35/path = NodePath(".:mao_esquerda_na_recarga")
-tracks/35/interp = 1
-tracks/35/loop_wrap = true
-tracks/35/keys = {
-"times": PackedFloat32Array(0, 0.12, 0.35, 2.69, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [0.0, 0.0, 1.0, 1.0, 0.0]
-}
-tracks/36/type = "value"
-tracks/36/imported = false
-tracks/36/enabled = true
-tracks/36/path = NodePath("AjusteEsquerdo/ControleEsquerdo/FogueteNaMao:visible")
-tracks/36/interp = 1
-tracks/36/loop_wrap = true
-tracks/36/keys = {
+tracks/37/type = "value"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("AjusteEsquerdo/ControleEsquerdo/FogueteNaMao:visible")
+tracks/37/interp = 1
+tracks/37/loop_wrap = true
+tracks/37/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
@@ -3652,286 +3664,314 @@ tracks/8/keys = {
 "update": 1,
 "values": [false]
 }
-tracks/9/type = "method"
+tracks/9/type = "value"
 tracks/9/imported = false
 tracks/9/enabled = true
-tracks/9/path = NodePath(".")
+tracks/9/path = NodePath("AjusteEsquerdo/ControleEsquerdo:indicador")
 tracks/9/interp = 1
 tracks/9/loop_wrap = true
 tracks/9/keys = {
-"times": PackedFloat32Array(2.04),
+"times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
-"values": [{
-"args": ["pente"],
-"method": &"evento_recarga"
-}]
+"update": 0,
+"values": [Vector3(18, 24, 16)]
 }
-tracks/10/type = "position_3d"
+tracks/10/type = "value"
 tracks/10/imported = false
 tracks/10/enabled = true
-tracks/10/path = NodePath("Armas/Pistola/Movimento")
+tracks/10/path = NodePath("AjusteEsquerdo/ControleEsquerdo:medio")
 tracks/10/interp = 1
 tracks/10/loop_wrap = true
-tracks/10/keys = PackedFloat32Array(0, -1.8, 0, 0, 0, 0.35, -1.8, -0.045, 0.165, -0.015, 2.05, -1.8, -0.045, 0.165, -0.015, 2.14, -1.8, -0.045, 0.177, -0.019, 2.28, -1.8, -0.045, 0.165, -0.015, 2.65, -1.8, -0.045, 0.165, -0.015, 3, -1.8, 0, 0, 0)
-tracks/11/type = "rotation_3d"
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(18, 24, 16)]
+}
+tracks/11/type = "value"
 tracks/11/imported = false
 tracks/11/enabled = true
-tracks/11/path = NodePath("Armas/Pistola/Movimento")
+tracks/11/path = NodePath("AjusteEsquerdo/ControleEsquerdo:anelar")
 tracks/11/interp = 1
 tracks/11/loop_wrap = true
-tracks/11/keys = PackedFloat32Array(0, -1.8, 0, 0, 0, 1, 0.35, -1.8, 0.25118867, -0.033709183, -0.24309681, 0.93630755, 2.3, -1.8, 0.25118867, -0.033709183, -0.24309681, 0.93630755, 2.56, -1.8, 0.2597887, 0.009398434, -0.25040352, 0.9325875, 3, -1.8, 0, 0, 0, 1)
+tracks/11/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(18, 24, 16)]
+}
 tracks/12/type = "value"
 tracks/12/imported = false
 tracks/12/enabled = true
-tracks/12/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:indicador")
+tracks/12/path = NodePath("AjusteEsquerdo/ControleEsquerdo:mindinho")
 tracks/12/interp = 1
 tracks/12/loop_wrap = true
 tracks/12/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector3(18, 24, 16), Vector3(40, 60, 38), Vector3(12, 20, 10), Vector3(40, 60, 38), Vector3(40, 60, 38), Vector3(18, 20, 10), Vector3(40, 60, 38), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+"values": [Vector3(18, 24, 16)]
 }
 tracks/13/type = "value"
 tracks/13/imported = false
 tracks/13/enabled = true
-tracks/13/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:medio")
+tracks/13/path = NodePath("AjusteEsquerdo/ControleEsquerdo:polegar")
 tracks/13/interp = 1
 tracks/13/loop_wrap = true
 tracks/13/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(18, 24, 16), Vector3(40, 60, 38), Vector3(12, 20, 10), Vector3(40, 60, 38), Vector3(40, 60, 38), Vector3(18, 20, 10), Vector3(40, 60, 38), Vector3(12, 15, 8), Vector3(18, 24, 16)]
-}
-tracks/14/type = "value"
-tracks/14/imported = false
-tracks/14/enabled = true
-tracks/14/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:anelar")
-tracks/14/interp = 1
-tracks/14/loop_wrap = true
-tracks/14/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(18, 24, 16), Vector3(40, 60, 38), Vector3(12, 20, 10), Vector3(40, 60, 38), Vector3(40, 60, 38), Vector3(18, 20, 10), Vector3(40, 60, 38), Vector3(12, 15, 8), Vector3(18, 24, 16)]
-}
-tracks/15/type = "value"
-tracks/15/imported = false
-tracks/15/enabled = true
-tracks/15/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:mindinho")
-tracks/15/interp = 1
-tracks/15/loop_wrap = true
-tracks/15/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(18, 24, 16), Vector3(40, 60, 38), Vector3(12, 20, 10), Vector3(40, 60, 38), Vector3(40, 60, 38), Vector3(18, 20, 10), Vector3(40, 60, 38), Vector3(12, 15, 8), Vector3(18, 24, 16)]
-}
-tracks/16/type = "value"
-tracks/16/imported = false
-tracks/16/enabled = true
-tracks/16/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:polegar")
-tracks/16/interp = 1
-tracks/16/loop_wrap = true
-tracks/16/keys = {
-"times": PackedFloat32Array(0, 0.35, 0.68, 1.12, 2.18, 2.3, 2.45, 2.7, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(20, 20, 12), Vector3(35, 30, 18), Vector3(12, 20, 10), Vector3(35, 30, 18), Vector3(35, 30, 18), Vector3(18, 20, 10), Vector3(35, 30, 18), Vector3(12, 15, 8), Vector3(20, 20, 12)]
-}
-tracks/17/type = "value"
-tracks/17/imported = false
-tracks/17/enabled = true
-tracks/17/path = NodePath("Armas/Pistola/Movimento/Carregador:visible")
-tracks/17/interp = 1
-tracks/17/loop_wrap = true
-tracks/17/keys = {
-"times": PackedFloat32Array(0, 0.42, 2.04),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [true, false, true]
-}
-tracks/18/type = "value"
-tracks/18/imported = false
-tracks/18/enabled = true
-tracks/18/path = NodePath("Armas/Pistola/Movimento/CarregadorSolto:visible")
-tracks/18/interp = 1
-tracks/18/loop_wrap = true
-tracks/18/keys = {
-"times": PackedFloat32Array(0, 0.42, 0.9),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [false, true, false]
-}
-tracks/19/type = "position_3d"
-tracks/19/imported = false
-tracks/19/enabled = true
-tracks/19/path = NodePath("Armas/Pistola/Movimento/CarregadorSolto")
-tracks/19/interp = 1
-tracks/19/loop_wrap = true
-tracks/19/keys = PackedFloat32Array(0, -1.8, 0, -0.057, 0.014, 0.42, -1.8, 0, -0.057, 0.014, 0.6, -1.8, -0.02, -0.21700001, 0.029, 0.9, -1.8, -0.09, -0.75699997, 0.09900001)
-tracks/20/type = "rotation_3d"
-tracks/20/imported = false
-tracks/20/enabled = true
-tracks/20/path = NodePath("Armas/Pistola/Movimento/CarregadorSolto")
-tracks/20/interp = 1
-tracks/20/loop_wrap = true
-tracks/20/keys = PackedFloat32Array(0, -1.8, -0.15643448, 0, 0, 0.98768836, 0.9, -1.8, 0.013144195, 0.19806665, -0.27958828, 0.9393761)
-tracks/21/type = "value"
-tracks/21/imported = false
-tracks/21/enabled = true
-tracks/21/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo/CarregadorNaMao:visible")
-tracks/21/interp = 1
-tracks/21/loop_wrap = true
-tracks/21/keys = {
-"times": PackedFloat32Array(0, 1.12, 2.04),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [false, true, false]
-}
-tracks/22/type = "value"
-tracks/22/imported = false
-tracks/22/enabled = true
-tracks/22/path = NodePath("Armas/Pistola:recuo_ferrolho")
-tracks/22/interp = 1
-tracks/22/loop_wrap = true
-tracks/22/keys = {
-"times": PackedFloat32Array(0, 2.45, 2.6, 2.67, 3),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
-"update": 0,
-"values": [0.0, 0.0, 0.035, 0.0, 0.0]
-}
-tracks/23/type = "value"
-tracks/23/imported = false
-tracks/23/enabled = true
-tracks/23/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:torcao_antebraco")
-tracks/23/interp = 1
-tracks/23/loop_wrap = true
-tracks/23/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [0.0]
-}
-tracks/24/type = "position_3d"
-tracks/24/imported = false
-tracks/24/enabled = true
-tracks/24/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo")
-tracks/24/interp = 2
-tracks/24/loop_wrap = true
-tracks/24/keys = PackedFloat32Array(0, 1, -0.3997826, -0.14189841, -0.088099554, 0.35, 1, -0.16603224, 0.045385312, -0.043404512, 0.65, 1, -0.40961432, -0.35131115, 0.01855234, 1.12, 1, -0.3880311, -0.38919097, -0.0078917, 1.65, 1, -0.1690742, -0.0010767328, -0.11181999, 2.04, 1, -0.12524498, 0.0744849, -0.06314311, 2.18, 1, -0.11998546, 0.083552286, -0.05730187, 2.28, 1, -0.14277667, 0.04426026, -0.08261383, 2.45, 1, -0.08873184, 0.22260588, -0.032928944, 2.6, 1, -0.093612164, 0.20593561, -0.002543345, 2.69, 1, -0.088731855, 0.21769299, -0.03292893, 3, 1, -0.3997826, -0.14189841, -0.088099554)
-tracks/25/type = "rotation_3d"
-tracks/25/imported = false
-tracks/25/enabled = true
-tracks/25/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo")
-tracks/25/interp = 1
-tracks/25/loop_wrap = true
-tracks/25/keys = PackedFloat32Array(0, -1.35, 0.14736329, -0.08725798, -0.6124381, 0.7717446, 0.35, -1.35, 0.7321511, 0.45534515, -0.4472533, 0.23786572, 2.69, -1.35, 0.7321511, 0.45534515, -0.4472533, 0.23786572, 3, -1.35, 0.14736329, -0.08725798, -0.6124381, 0.7717446)
-tracks/26/type = "rotation_3d"
-tracks/26/imported = false
-tracks/26/enabled = true
-tracks/26/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo/CarregadorNaMao")
-tracks/26/interp = 1
-tracks/26/loop_wrap = true
-tracks/26/keys = PackedFloat32Array(0, 1, -0.5720614, -0.5720615, 0.41562694, 0.41562694)
-tracks/27/type = "value"
-tracks/27/imported = false
-tracks/27/enabled = true
-tracks/27/path = NodePath("AjusteEsquerdo/ControleEsquerdo:indicador")
-tracks/27/interp = 1
-tracks/27/loop_wrap = true
-tracks/27/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(18, 24, 16)]
-}
-tracks/28/type = "value"
-tracks/28/imported = false
-tracks/28/enabled = true
-tracks/28/path = NodePath("AjusteEsquerdo/ControleEsquerdo:medio")
-tracks/28/interp = 1
-tracks/28/loop_wrap = true
-tracks/28/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(18, 24, 16)]
-}
-tracks/29/type = "value"
-tracks/29/imported = false
-tracks/29/enabled = true
-tracks/29/path = NodePath("AjusteEsquerdo/ControleEsquerdo:anelar")
-tracks/29/interp = 1
-tracks/29/loop_wrap = true
-tracks/29/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(18, 24, 16)]
-}
-tracks/30/type = "value"
-tracks/30/imported = false
-tracks/30/enabled = true
-tracks/30/path = NodePath("AjusteEsquerdo/ControleEsquerdo:mindinho")
-tracks/30/interp = 1
-tracks/30/loop_wrap = true
-tracks/30/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector3(18, 24, 16)]
-}
-tracks/31/type = "value"
-tracks/31/imported = false
-tracks/31/enabled = true
-tracks/31/path = NodePath("AjusteEsquerdo/ControleEsquerdo:polegar")
-tracks/31/interp = 1
-tracks/31/loop_wrap = true
-tracks/31/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [Vector3(20, 20, 12)]
 }
-tracks/32/type = "value"
-tracks/32/imported = false
-tracks/32/enabled = true
-tracks/32/path = NodePath("AjusteEsquerdo/ControleEsquerdo:torcao_antebraco")
-tracks/32/interp = 1
-tracks/32/loop_wrap = true
-tracks/32/keys = {
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("AjusteEsquerdo/ControleEsquerdo:torcao_antebraco")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [0.0]
 }
-tracks/33/type = "position_3d"
-tracks/33/imported = false
-tracks/33/enabled = true
-tracks/33/path = NodePath("AjusteEsquerdo/ControleEsquerdo")
-tracks/33/interp = 1
-tracks/33/loop_wrap = true
-tracks/33/keys = PackedFloat32Array(0, 1, -0.25, -0.27, -0.265)
-tracks/34/type = "rotation_3d"
-tracks/34/imported = false
-tracks/34/enabled = true
-tracks/34/path = NodePath("AjusteEsquerdo/ControleEsquerdo")
-tracks/34/interp = 1
-tracks/34/loop_wrap = true
-tracks/34/keys = PackedFloat32Array(0, 1, 0.18439776, 0.07872088, -0.6765328, 0.7085929)
-tracks/35/type = "value"
-tracks/35/imported = false
-tracks/35/enabled = true
-tracks/35/path = NodePath(".:mao_esquerda_na_recarga")
-tracks/35/interp = 1
-tracks/35/loop_wrap = true
-tracks/35/keys = {
-"times": PackedFloat32Array(0, 0.15, 0.35, 2.69, 3),
+tracks/15/type = "position_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("AjusteEsquerdo/ControleEsquerdo")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, -0.25, -0.27, -0.265)
+tracks/16/type = "rotation_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("AjusteEsquerdo/ControleEsquerdo")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, 0.18439776, 0.07872088, -0.6765328, 0.7085929)
+tracks/17/type = "position_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, -0.3997826, -0.14189841, -0.088099554, 0.3, 1, -0.3956587, -0.22838396, -0.06006471, 0.62, 1, -0.388, -0.389, -0.008, 0.95, 1, -0.21024945, -0.36449027, 0.016420975, 1.22, 1, -0.17524463, -0.17357521, 0.010892645, 1.46, 1, -0.17460735, 0.0013618171, 0.020248562, 1.58, 1, -0.1603517, 0.031377926, -0.007614403, 1.68, 1, -0.15069291, 0.048868015, -0.0038061878, 1.74, 1, -0.14356977, 0.061766602, -0.0009976942, 1.84, 1, -0.15639141, 0.03854917, -0.0060529774, 1.96, 1, -0.22314818, 0.020906061, -0.012074425, 2.14, 1, -0.13222851, 0.21180075, 0.027527858, 2.26, 1, -0.083898336, 0.21558279, 0.039770845, 2.38, 1, -0.08985725, 0.20239222, 0.056547277, 2.44, 1, -0.10305028, 0.20947465, 0.05743231, 2.62, 1, -0.2025028, 0.19007185, 0.0012718262, 3, 1, -0.3997826, -0.14189841, -0.088099554)
+tracks/18/type = "rotation_3d"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = PackedFloat32Array(0, 1, 0.14736332, -0.087257944, -0.6124381, 0.7717446, 0.3, 1, 0.40638888, 0.12359286, -0.62537795, 0.65458024, 0.62, 1, 0.7321531, 0.45534423, -0.4472514, 0.2378646, 0.95, 1, 0.2994323, -0.26653874, 0.06156647, 0.9140607, 1.22, 1, 0.2994323, -0.26653874, 0.06156647, 0.9140607, 1.46, 1, 0.25888264, -0.3400434, -0.13368358, 0.8941359, 1.58, 1, 0.32314196, -0.36413535, -0.15129031, 0.8602883, 1.68, 1, 0.32314196, -0.36413527, -0.15129031, 0.8602883, 1.74, 1, 0.32314196, -0.36413527, -0.15129031, 0.8602883, 1.84, 1, 0.32314196, -0.36413527, -0.15129031, 0.8602883, 1.96, 1, 0.32314196, -0.36413527, -0.15129031, 0.8602883, 2.14, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 2.26, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 2.38, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 2.44, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 2.62, 1, 0.67965364, 0.42704043, -0.523595, 0.28557965, 3, 1, 0.14736332, -0.087257944, -0.6124381, 0.7717446)
+tracks/19/type = "position_3d"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Armas/Pistola/Movimento")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = PackedFloat32Array(0, 1, 0, 0, 0, 0.3, 1, -0.045, 0.165, -0.015, 1.68, 1, -0.045, 0.165, -0.015, 1.74, 1, -0.039776362, 0.17445897, -0.012940438, 1.84, 1, -0.045, 0.165, -0.015, 2.26, 1, -0.045, 0.165, -0.015, 2.38, 1, -0.044475142, 0.1676991, -0.028727323, 2.5, 1, -0.045, 0.165, -0.015, 2.62, 1, -0.045, 0.165, -0.015, 3, 1, 0, 0, 0)
+tracks/20/type = "rotation_3d"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Armas/Pistola/Movimento")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.3, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 1.68, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 1.74, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 1.84, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 2.26, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 2.38, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 2.5, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 2.62, 1, 0.25118867, -0.033709183, -0.24309683, 0.9363076, 3, 1, 0, 0, 0, 1)
+tracks/21/type = "value"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:medio")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.56, 0.62, 1.74, 1.88, 2.14, 2.26, 2.38, 2.48, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(18, 24, 16), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(48, 58, 36), Vector3(48, 58, 36), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+}
+tracks/22/type = "value"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:anelar")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.56, 0.62, 1.74, 1.88, 2.14, 2.26, 2.38, 2.48, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(18, 24, 16), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(48, 58, 36), Vector3(48, 58, 36), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+}
+tracks/23/type = "value"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:mindinho")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.56, 0.62, 1.74, 1.88, 2.14, 2.26, 2.38, 2.48, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(18, 24, 16), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(58, 62, 34), Vector3(58, 62, 34), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(48, 58, 36), Vector3(48, 58, 36), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+}
+tracks/24/type = "value"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:indicador")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.56, 0.62, 1.74, 1.88, 2.14, 2.26, 2.38, 2.48, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(18, 24, 16), Vector3(12, 15, 8), Vector3(12, 15, 8), Vector3(8, 10, 6), Vector3(8, 10, 6), Vector3(14, 14, 8), Vector3(12, 15, 8), Vector3(48, 58, 36), Vector3(48, 58, 36), Vector3(12, 15, 8), Vector3(18, 24, 16)]
+}
+tracks/25/type = "value"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:polegar")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.56, 0.62, 1.74, 1.88, 2.14, 2.26, 2.38, 2.48, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(20, 20, 12), Vector3(18, 20, 10), Vector3(18, 20, 10), Vector3(30, 22, 14), Vector3(30, 22, 14), Vector3(22, 20, 12), Vector3(25, 20, 12), Vector3(35, 30, 18), Vector3(35, 30, 18), Vector3(22, 20, 12), Vector3(20, 20, 12)]
+}
+tracks/26/type = "value"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo:torcao_antebraco")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/27/type = "value"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath(".:mao_esquerda_na_recarga")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.3, 2.62, 3),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
 "values": [0.0, 0.0, 1.0, 1.0, 0.0]
+}
+tracks/28/type = "position_3d"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo/CarregadorNaMao")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = PackedFloat32Array(0, 1, 0.0066251075, 0.03385992, -0.10038155)
+tracks/29/type = "rotation_3d"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo/CarregadorNaMao")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = PackedFloat32Array(0, 1, -0.31417263, 0.29120997, -0.10377526, 0.89762074)
+tracks/30/type = "value"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Armas/Pistola/ControleRecargaEsquerdo/CarregadorNaMao:visible")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 0.62, 1.68),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/31/type = "value"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Armas/Pistola/Movimento/Carregador:visible")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 0.4, 1.68),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/32/type = "value"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Armas/Pistola/Movimento/CarregadorSolto:visible")
+tracks/32/interp = 1
+tracks/32/loop_wrap = true
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 0.4, 0.8),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/33/type = "position_3d"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Armas/Pistola/Movimento/CarregadorSolto")
+tracks/33/interp = 1
+tracks/33/loop_wrap = true
+tracks/33/keys = PackedFloat32Array(0, 1, 0, -0.05700001, 0.013999999, 0.4, 1, 0, -0.05700001, 0.013999999, 0.47, 1, -3.486716e-05, -0.11128931, 0.032029826, 0.6, 1, 0.08652346, -0.23775537, 0.07800795, 0.78, 1, 0.15397242, -0.9396066, -0.25927833)
+tracks/34/type = "rotation_3d"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Armas/Pistola/Movimento/CarregadorSolto")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = PackedFloat32Array(0, 1, -0.15643446, 3.7333306e-10, -2.357132e-09, 0.98768836, 0.4, 1, -0.15643446, 3.7333306e-10, -2.357132e-09, 0.98768836, 0.47, 1, -0.15643446, 3.7333306e-10, -2.357132e-09, 0.98768836, 0.6, 1, -0.05233595, -6.630598e-05, -1.0504227e-05, 0.9986295, 0.78, 1, 0.26911545, -0.03388805, -0.20378554, 0.94069123)
+tracks/35/type = "value"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Armas/Pistola/Movimento/PegadaDireita:polegar")
+tracks/35/interp = 1
+tracks/35/loop_wrap = true
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 0.28, 0.36, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(65, 5, 5), Vector3(65, 5, 5), Vector3(77, 23, 13), Vector3(65, 5, 5)]
+}
+tracks/36/type = "method"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath(".")
+tracks/36/interp = 1
+tracks/36/loop_wrap = true
+tracks/36/keys = {
+"times": PackedFloat32Array(0.4, 0.92, 1.68, 2.38),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"values": [{
+"args": ["pistola_pente_sai"],
+"method": &"evento_recarga"
+}, {
+"args": ["pistola_pente_cai"],
+"method": &"evento_recarga"
+}, {
+"args": ["pente"],
+"method": &"evento_recarga"
+}, {
+"args": ["pistola_ferrolho"],
+"method": &"evento_recarga"
+}]
+}
+tracks/37/type = "value"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Armas/Pistola:recuo_ferrolho")
+tracks/37/interp = 1
+tracks/37/loop_wrap = true
+tracks/37/keys = {
+"times": PackedFloat32Array(0, 2.26, 2.38, 2.47, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.035, 0.0, 0.0]
 }
 
 [sub_resource type="Animation" id="Animation_o7bt6"]

@@ -295,7 +295,7 @@ ui_realidade={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://assets/textos/cutscene_prologo_textos.en.translation", "res://assets/textos/cutscene_prologo_textos.pt.translation", "res://assets/textos/red_valve_textos_gerais.en.translation", "res://assets/textos/red_valve_textos_gerais.pt.translation")
+locale/translations=PackedStringArray("res://assets/textos/cutscene_prologo_textos.en.translation", "res://assets/textos/cutscene_prologo_textos.pt.translation", "res://assets/textos/cutscene_prologo_textos.es.translation", "res://assets/textos/cutscene_prologo_textos.zh_CN.translation", "res://assets/textos/cutscene_prologo_textos.ja.translation", "res://assets/textos/cutscene_prologo_textos.it.translation", "res://assets/textos/red_valve_textos_gerais.en.translation", "res://assets/textos/red_valve_textos_gerais.pt.translation", "res://assets/textos/red_valve_textos_gerais.es.translation", "res://assets/textos/red_valve_textos_gerais.zh_CN.translation", "res://assets/textos/red_valve_textos_gerais.ja.translation", "res://assets/textos/red_valve_textos_gerais.it.translation")
 locale/test="pt_BR"
 locale/fallback="pt_BR"
 

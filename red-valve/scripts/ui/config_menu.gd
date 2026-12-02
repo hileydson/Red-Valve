@@ -6,6 +6,31 @@ extends CanvasLayer
 ## testes acabarem.
 const PlayerScript := preload("res://scripts/player/player.gd")
 const DebugQuantidade := preload("res://scripts/ui/debug_quantidade.gd")
+## O nome de cada idioma no menu, na ordem de `SaveManager.IDIOMAS`.
+const CHAVES_IDIOMA := ["CONFIG_LANG_EN", "CONFIG_LANG_PT", "CONFIG_LANG_ES", "CONFIG_LANG_ZH", "CONFIG_LANG_JA", "CONFIG_LANG_IT"]
+## A aba de controles: [título, no controle, no teclado/mouse]; com o segundo
+## vazio a linha é um cabeçalho.
+const LINHAS_DOS_CONTROLES := [
+	["CTRL_HEAD_NORMAL", "", ""],
+	["CTRL_MOVE", "CTRL_MOVE_PAD", "CTRL_MOVE_KB"],
+	["CTRL_CAMERA", "CTRL_CAMERA_PAD", "CTRL_CAMERA_KB"],
+	["CTRL_RUN", "CTRL_RUN_PAD", "CTRL_RUN_KB"],
+	["CTRL_JUMP", "CTRL_JUMP_PAD", "CTRL_JUMP_KB"],
+	["CTRL_DODGE", "CTRL_DODGE_PAD", "CTRL_DODGE_KB"],
+	["CTRL_FLASHLIGHT", "CTRL_FLASHLIGHT_PAD", "CTRL_FLASHLIGHT_KB"],
+	["CTRL_AMULET", "CTRL_AMULET_PAD", "CTRL_AMULET_KB"],
+	["CTRL_GAME_MENU", "CTRL_GAME_MENU_PAD", "CTRL_GAME_MENU_KB"],
+	["CTRL_MAP", "CTRL_MAP_PAD", "CTRL_MAP_KB"],
+	["CTRL_MENU_TAB", "CTRL_MENU_TAB_PAD", "CTRL_MENU_TAB_KB"],
+	["CTRL_BACK", "CTRL_BACK_PAD", "CTRL_BACK_KB"],
+	["CTRL_PAUSE", "CTRL_PAUSE_PAD", "CTRL_PAUSE_KB"],
+	["CTRL_HEAD_COMBAT", "", ""],
+	["CTRL_AIM", "CTRL_AIM_PAD", "CTRL_AIM_KB"],
+	["CTRL_SHOOT", "CTRL_SHOOT_PAD", "CTRL_SHOOT_KB"],
+	["CTRL_RELOAD", "CTRL_RELOAD_PAD", "CTRL_RELOAD_KB"],
+	["CTRL_COGBLADE", "CTRL_COGBLADE_PAD", "CTRL_COGBLADE_KB"],
+	["CTRL_POWERS", "CTRL_POWERS_PAD", "CTRL_POWERS_KB"],
+]
 
 var bg: ColorRect
 var title_label: Label
@@ -338,10 +363,9 @@ func _build_gameplay_tab():
 	
 	lang_option = OptionButton.new()
 	lang_option.add_theme_font_size_override("font_size", 20)
-	lang_option.add_item(tr("CONFIG_LANG_EN"), 0)
-	lang_option.add_item(tr("CONFIG_LANG_PT"), 1)
-	if SaveManager.config["language"] == "en": lang_option.select(0)
-	else: lang_option.select(1)
+	for i in SaveManager.IDIOMAS.size():
+		lang_option.add_item(tr(CHAVES_IDIOMA[i]), i)
+	lang_option.select(maxi(0, SaveManager.IDIOMAS.find(SaveManager.idioma_atual())))
 	_wire_option_popup(lang_option)
 	lang_option.item_selected.connect(_on_lang_selected)
 	vbox.add_child(lang_option)
@@ -380,10 +404,10 @@ func _build_gameplay_tab():
 	vbox.add_child(aim_strength_label)
 
 	aim_strength_slider = HSlider.new()
-	aim_strength_slider.min_value = 50
+	aim_strength_slider.min_value = 10
 	aim_strength_slider.max_value = 200
 	aim_strength_slider.step = 5
-	aim_strength_slider.value = round(SaveManager.config.get("aim_assist_strength", 1.0) * 100.0)
+	aim_strength_slider.value = round(SaveManager.config.get("aim_assist_strength", 0.1) * 100.0)
 	aim_strength_slider.value_changed.connect(_on_aim_strength_changed)
 	vbox.add_child(aim_strength_slider)
 
@@ -396,7 +420,7 @@ func _on_aim_assist_toggled(pressed: bool) -> void:
 	_update_aim_assist_ui()
 
 func _on_aim_strength_changed(value: float) -> void:
-	# O slider trabalha em 50-200% pra ficar legível; o componente usa 0.5-2.0.
+	# O slider trabalha em 10-200% pra ficar legível; o componente usa 0.1-2.0.
 	SaveManager.config["aim_assist_strength"] = value / 100.0
 	_update_aim_assist_ui()
 
@@ -487,51 +511,16 @@ func _build_controls_tab():
 	tab_container.add_child(tab_controls)
 
 func _update_controls_text():
-	var is_pt = (SaveManager.config["language"] == "pt")
 	# só o dispositivo em uso: quem está no controle não lê tecla nenhuma
 	_controls_text_controle = GlobalEvents.usando_controle
 	var pad = _controls_text_controle
 	var txt = ""
-	if is_pt:
-		txt += "[b]Maycow Normal[/b]\n"
-		txt += "- Movimento: " + ("Analógico Esquerdo" if pad else "WASD") + "\n"
-		txt += "- Câmera: " + ("Analógico Direito" if pad else "Mouse") + "\n"
-		txt += "- Correr: " + ("RB" if pad else "Shift") + "\n"
-		txt += "- Pular, Interagir e Confirmar: " + ("A" if pad else "Espaço") + "\n"
-		txt += "- Esquiva (Dash): " + ("B" if pad else "Botão do Meio do Mouse") + "\n"
-		txt += "- Lanterna: " + ("LS (clique do analógico esquerdo)" if pad else "tecla Y") + "\n"
-		txt += "- Visão do Amuleto (só na cidade): " + ("SEGURE LB" if pad else "SEGURE a tecla V") + "\n"
-		txt += "- Menu do Jogo (itens, arquivos, mapa): " + ("Y" if pad else "tecla T") + "\n"
-		txt += "- Mapa: " + ("Back (Select)" if pad else "tecla M") + "\n"
-		txt += "- Trocar de aba no Menu: " + ("LB e RB" if pad else "teclas 2 e 1") + "\n"
-		txt += "- Voltar / Fechar: " + ("B" if pad else "Esc") + "\n"
-		txt += "- Pausar: " + ("Start" if pad else "Esc") + "\n"
-		txt += "\n[b]Maycow Combate (Adicionais)[/b]\n"
-		txt += "- Mirar: " + ("LT" if pad else "Botão Direito do Mouse") + "\n"
-		txt += "- Atirar: " + ("RT" if pad else "Botão Esquerdo do Mouse") + "\n"
-		txt += "- Recarregar: " + ("X" if pad else "tecla R") + "\n"
-		txt += "- Empunhar a Cogblade: " + ("aperte LB" if pad else "tecla C") + "\n"
-		txt += "- Poderes da Cogblade: " + ("SEGURE LB e escolha com o Analógico Esquerdo" if pad else "SEGURE a tecla C e escolha com o Mouse") + "\n"
-	else:
-		txt += "[b]Normal Maycow[/b]\n"
-		txt += "- Movement: " + ("Left Stick" if pad else "WASD") + "\n"
-		txt += "- Camera: " + ("Right Stick" if pad else "Mouse") + "\n"
-		txt += "- Run: " + ("RB" if pad else "Shift") + "\n"
-		txt += "- Jump, Interact and Confirm: " + ("A" if pad else "Space") + "\n"
-		txt += "- Dodge (Dash): " + ("B" if pad else "Middle Mouse Button") + "\n"
-		txt += "- Flashlight: " + ("LS (left stick click)" if pad else "Y key") + "\n"
-		txt += "- Amulet Vision (city only): " + ("HOLD LB" if pad else "HOLD the V key") + "\n"
-		txt += "- Game Menu (items, files, map): " + ("Y" if pad else "T key") + "\n"
-		txt += "- Map: " + ("Back (Select)" if pad else "M key") + "\n"
-		txt += "- Switch Menu Tab: " + ("LB and RB" if pad else "keys 2 and 1") + "\n"
-		txt += "- Back / Close: " + ("B" if pad else "Esc") + "\n"
-		txt += "- Pause: " + ("Start" if pad else "Esc") + "\n"
-		txt += "\n[b]Combat Maycow (Additional)[/b]\n"
-		txt += "- Aim: " + ("LT" if pad else "Right Mouse Button") + "\n"
-		txt += "- Shoot: " + ("RT" if pad else "Left Mouse Button") + "\n"
-		txt += "- Reload: " + ("X" if pad else "R key") + "\n"
-		txt += "- Wield the Cogblade: " + ("tap LB" if pad else "C key") + "\n"
-		txt += "- Cogblade Powers: " + ("HOLD LB and pick with the Left Stick" if pad else "HOLD the C key and pick with the Mouse") + "\n"
+	# cada linha: [título, no controle, no teclado/mouse]; "" = cabeçalho
+	for linha in LINHAS_DOS_CONTROLES:
+		if linha[1] == "":
+			txt += ("\n" if txt != "" else "") + "[b]" + tr(linha[0]) + "[/b]\n"
+		else:
+			txt += "- " + tr(linha[0]) + ": " + tr(linha[1] if pad else linha[2]) + "\n"
 	controls_text.text = txt
 
 func _build_video_tab():
@@ -1106,16 +1095,16 @@ func _on_resolution_selected(index: int):
 	SaveManager.apply_configs()
 
 func _on_lang_selected(index: int) -> void:
-	if index == 0: SaveManager.config["language"] = "en"
-	else: SaveManager.config["language"] = "pt"
+	# o idioma vale pro jogo todo e grava na hora (nao espera o slot)
+	SaveManager.gravar_idioma(SaveManager.IDIOMAS[index])
 	SaveManager.apply_configs()
 	
 	title_label.text = tr("MENU_CONFIG")
 	_update_tab_titles()
 	
 	if is_instance_valid(lang_label): lang_label.text = tr("CONFIG_LANGUAGE")
-	lang_option.set_item_text(0, tr("CONFIG_LANG_EN"))
-	lang_option.set_item_text(1, tr("CONFIG_LANG_PT"))
+	for i in SaveManager.IDIOMAS.size():
+		lang_option.set_item_text(i, tr(CHAVES_IDIOMA[i]))
 	
 	if is_instance_valid(run_label): run_label.text = tr("CONFIG_RUN_MODE")
 	run_option.set_item_text(0, tr("CONFIG_RUN_HOLD"))

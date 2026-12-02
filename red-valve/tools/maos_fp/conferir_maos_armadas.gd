@@ -124,7 +124,8 @@ func _conferir_encaixes() -> void:
 		var na_mao: Node3D = rig.get_node("AjusteEsquerdo/ControleEsquerdo/CartuchoNaMao")
 		var na_camara: Node3D = rig.get_node("Armas/Shotgun/Movimento/Articulacao/Camara%d/Cartucho"%par[1])
 		_ok(na_mao.global_position.distance_to(na_camara.global_position)<0.001,"cartucho %d chega a camara sem salto"%par[1])
-	_pose("pistol","pistola_recarga",2.04-0.00001)
+	# o instante do encaixe e' o do evento "pente" do clipe (o gerador manda)
+	_pose("pistol","pistola_recarga",_instante_do_evento("pistola_recarga","pente")-0.00001)
 	var na_mao: Node3D = rig.get_node("Armas/Pistola/ControleRecargaEsquerdo/CarregadorNaMao")
 	var na_arma: Node3D = rig.get_node("Armas/Pistola/Movimento/Carregador")
 	_ok(na_mao.global_position.distance_to(na_arma.global_position)<0.001,"carregador encaixa sem salto")
@@ -147,3 +148,13 @@ func _recarga(item: String, esperado: int) -> void:
 	_ok(not jogador.is_reloading,"%s libera o controle ao concluir"%item)
 	if item == "shotgun":
 		_ok(eventos.count("cartucho")==esperado,"somente os cartuchos disponiveis sao inseridos")
+
+func _instante_do_evento(clipe: String, evento: String) -> float:
+	var a: Animation = ap.get_animation(clipe)
+	for t in a.get_track_count():
+		if a.track_get_type(t) != Animation.TYPE_METHOD:
+			continue
+		for k in a.track_get_key_count(t):
+			if evento in a.method_track_get_params(t, k):
+				return a.track_get_key_time(t, k)
+	return 0.0

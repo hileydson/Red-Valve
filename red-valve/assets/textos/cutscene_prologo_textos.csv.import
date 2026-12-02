@@ -6,10 +6,10 @@ uid="uid://faebc2nljuq3"
 
 [deps]
 
-files=["res://assets/textos/cutscene_prologo_textos.en.translation", "res://assets/textos/cutscene_prologo_textos.pt.translation"]
+files=["res://assets/textos/cutscene_prologo_textos.en.translation", "res://assets/textos/cutscene_prologo_textos.pt.translation", "res://assets/textos/cutscene_prologo_textos.es.translation", "res://assets/textos/cutscene_prologo_textos.zh_CN.translation", "res://assets/textos/cutscene_prologo_textos.ja.translation", "res://assets/textos/cutscene_prologo_textos.it.translation"]
 
 source_file="res://assets/textos/cutscene_prologo_textos.csv"
-dest_files=["res://assets/textos/cutscene_prologo_textos.en.translation", "res://assets/textos/cutscene_prologo_textos.pt.translation"]
+dest_files=["res://assets/textos/cutscene_prologo_textos.en.translation", "res://assets/textos/cutscene_prologo_textos.pt.translation", "res://assets/textos/cutscene_prologo_textos.es.translation", "res://assets/textos/cutscene_prologo_textos.zh_CN.translation", "res://assets/textos/cutscene_prologo_textos.ja.translation", "res://assets/textos/cutscene_prologo_textos.it.translation"]
 
 [params]
 

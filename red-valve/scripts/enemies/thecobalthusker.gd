@@ -100,7 +100,10 @@ func take_damage(amount):
 	current_health -= amount
 	current_health = clamp(current_health, 0, max_health)
 	
-	health_bar_sprite.show()
+	# a barra de vida do inimigo só aparece com o Maycow parasita
+	# (a mesma regra da `global_enemy_health.gd`)
+	if not GlobalEvents.is_maycow_normal:
+		health_bar_sprite.show()
 	
 	# Animação suave da barra diminuindo
 	var tween = create_tween()

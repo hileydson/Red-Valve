@@ -115,6 +115,11 @@ func _evento_recarga_fp(evento: String) -> void:
 			player.clip_pistol_ammo += quantidade
 			player.update_ammo_ui()
 			player.gun_load.play()
+		# a pistola em 1ª pessoa: o pente vazio cai sozinho e o ferrolho é puxado
+		# (os mesmos sons da recarga em 3ª pessoa)
+		"pistola_pente_sai": _tocar_solto(SOM_PENTE_PISTOLA_SAI, -6.0, 1.15)
+		"pistola_pente_cai": _tocar_solto(SOM_PENTE_MK3_CAI, -8.0, 1.1)
+		"pistola_ferrolho": _tocar_solto(SOM_FERROLHO_PISTOLA, -3.0, 1.2)
 		"fecha": player.shotgun_close.play()
 		"mk3_pente_sai": player.mk3_mag_out.play()
 		"mk3_pente_cai": _tocar_solto(SOM_PENTE_MK3_CAI, -6.0)
@@ -369,6 +374,7 @@ const PISTOLA_MOMENTO_SAI := 0.10
 const RECARGA_MOMENTO_ENCAIXE := 0.62
 const PISTOLA_MOMENTO_FERROLHO := 0.80
 const SOM_FERROLHO_PISTOLA := "res://assets/sounds/player/guns/mk3/mk3_ferrolho.ogg"
+const SOM_PENTE_PISTOLA_SAI := "res://assets/sounds/player/guns/mk3/mk3_pente_sai.ogg"
 
 ## Até onde a bala vai, em metros. É irmão do `ALCANCE_MIRA_ARMA` do player.gd,
 ## mas não é o mesmo número por acaso: lá é a distância em que o BRAÇO aponta,

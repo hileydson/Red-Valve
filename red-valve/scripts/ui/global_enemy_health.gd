@@ -85,6 +85,14 @@ func hide_if_showing(enemy: Node) -> void:
 
 
 func show_health(enemy: Node3D, enemy_name: String, current_hp: int, max_hp: int) -> void:
+	# A barra de sangue do inimigo só aparece com o Maycow PARASITA (primeira
+	# pessoa). Com o Maycow normal, em terceira pessoa, ela não aparece.
+	if GlobalEvents.is_maycow_normal:
+		current_enemy = null
+		if hide_tween:
+			hide_tween.kill()
+		container.modulate.a = 0.0
+		return
 	# Se for um inimigo novo sendo atacado, atualiza nome e máximo de vida
 	if current_enemy != enemy:
 		current_enemy = enemy
