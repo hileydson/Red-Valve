@@ -589,6 +589,10 @@ func hide_cutscene_bars() -> void:
 				_cutscene_bars_node = null
 		)
 
+## Tempo entre uma letra e a seguinte no texto cinemático (era 0,05: lento
+## demais pra conversa do telefone).
+const INTERVALO_DA_LETRA := 0.018
+
 func start_cinematic_text_cutscene(texts: Array) -> void:
 	in_cinematic_cutscene = true
 	_cutscene_texts = texts
@@ -631,13 +635,14 @@ func start_cinematic_text_cutscene(texts: Array) -> void:
 		_cutscene_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_cutscene_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_cutscene_label.add_theme_font_override("font", load("res://assets/fonts/Montserrat-ExtraBold.ttf"))
-		_cutscene_label.add_theme_font_size_override("font_size", 28)
+		# 21 (era 28): a fala do telefone ocupava a faixa inteira
+		_cutscene_label.add_theme_font_size_override("font_size", 21)
 		
 		_cutscene_label.add_theme_color_override("font_color", Color.WHITE)
 		_cutscene_label.add_theme_color_override("font_shadow_color", Color.BLACK)
 		_cutscene_label.add_theme_constant_override("shadow_outline_size", 4)
 		_cutscene_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_cutscene_label.custom_minimum_size = Vector2(800, 0)
+		_cutscene_label.custom_minimum_size = Vector2(720, 0)
 		_cutscene_label.modulate.a = 0.0
 		message_canvas_layer.add_child(_cutscene_label)
 		
@@ -690,11 +695,12 @@ func _show_next_cinematic_text() -> void:
 			_cutscene_label.visible_characters += 1
 			if full_text[i] != " " and is_instance_valid(_cutscene_audio) and _cutscene_audio.stream != null:
 				# Variação sutil no som para aumentar a imersão
-				_cutscene_audio.pitch_scale = randf_range(0.85, 1.15)
+				# mais agudo = clique mais curto, no ritmo das letras rápidas
+				_cutscene_audio.pitch_scale = randf_range(1.2, 1.5)
 				_cutscene_audio.volume_db = randf_range(-22.0, -16.0)
 				_cutscene_audio.play()
 				
-			await get_tree().create_timer(0.05).timeout
+			await get_tree().create_timer(INTERVALO_DA_LETRA).timeout
 			
 		_cutscene_text_transitioning = false
 	else:

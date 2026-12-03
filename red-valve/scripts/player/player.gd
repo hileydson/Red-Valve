@@ -558,6 +558,14 @@ var last_camera_rot_x: float = 0.0
 @export var GIRO_ANIM_MINIMO: float = 0.30
 ## Quantos dB a pisada do pivô fica abaixo da pisada do andar.
 @export var GIRO_PASSO_ATENUACAO: float = 7.0
+## Câmera ainda girando (graus/s) pro lado do pivô: o pivô NÃO termina, o corpo
+## segue a câmera num passo contínuo. Sem isto, girando devagar pra direita
+## (gatilho de 6°, soltura de 3°) o pivô acendia e apagava a cada poucos graus
+## e a animação de passo reiniciava sem parar — a "tremedeira".
+@export var GIRO_CAMERA_SEGUE: float = 4.0
+var _yaw_camera_anterior: float = 0.0
+## Giro da câmera suavizado (rad/s), pra uma folga de um quadro não soltar o pivô.
+var _giro_camera: float = 0.0
 
 ## Yaw do CORPO, em coordenadas de MUNDO. É ele que manda no modelo; o
 ## `rotation.y` do jogador continua sendo o da câmera e o do movimento.
@@ -580,6 +588,19 @@ var _atraso_pivo: float = 0.0
 var _inclinacao_strafe: float = 0.0
 ## Quanto ainda falta do tempo mínimo da animação de passinho (ver GIRO_ANIM_MINIMO).
 var _pivo_anim: float = 0.0
+## ANDANDO DE CARA NA PAREDE: depois de uns 2-3 passos ele para (animação de
+## parado, sem passo nenhum) em vez de ficar correndo no lugar. O teste é o
+## caminho à frente (move_and_collide de teste), não a velocidade: parado, a
+## velocidade é zero e a parede continuaria lá.
+## Cadência do andar de ré (a caminhada ao contrário): ele anda a 65% da
+## velocidade pra trás; 0,78 encurta o passo sem deixar o pé patinando.
+const ANIM_ANDAR_DE_RE := 0.78
+const PAREDE_TEMPO_ANDANDO := 0.9
+const PAREDE_TEMPO_CORRENDO := 0.6
+## Quão de frente tem de ser (cosseno entre o andar e a normal da parede):
+## raspando de lado ele continua deslizando e andando normal.
+const PAREDE_DE_FRENTE := 0.72
+var _tempo_na_parede: float = 0.0
 ## RITMO DO ENQUADRAMENTO — O DESLOCAMENTO NÃO PODE DAR TRANCO.
 ##
 ## Parar de correr troca o alvo do deslocamento de 85 cm para 40 cm de uma vez
@@ -2045,7 +2066,13 @@ func _physics_process(delta: float) -> void:
 			var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 			var velocity_Y_zero: bool = velocity.y <= 0
 
-			if direction and !transition_camera:
+			var na_parede := _parado_na_parede(direction, correndo_agora, delta) and not GlobalEvents.in_cutscene
+			if na_parede and !transition_camera:
+				# de cara na parede: para (ver `_parado_na_parede`)
+				if is_on_floor() and velocity_Y_zero: playback.travel("idle")
+				velocity.x = 0.0
+				velocity.z = 0.0
+			elif direction and !transition_camera:
 				var is_actually_running = _run_toggle_active and (current_stamina > 0 or _stamina_infinita()) and not is_exhausted and not is_aiming
 
 				# Animações e Sons
@@ -2321,7 +2348,16 @@ func _physics_process(delta: float) -> void:
 			else:
 				target_fov = 40.0 # Zoom IN pesado na terceira pessoa (alvo)
 
-		if direction:
+		var na_parede := _parado_na_parede(direction, is_running, delta) \
+			and not are_cutscene_inputs_blocked() and not _cutscene_auto_walk and not _cutscene_auto_run
+		if na_parede:
+			# de cara na parede: para (ver `_parado_na_parede`)
+			_set_anim_time_scale(1.0)
+			if is_on_floor():
+				playback.travel("idle")
+			velocity.x = 0.0
+			velocity.z = 0.0
+		elif direction:
 			# Andando de verdade a animação roda na velocidade dela — só a
 			# corrida em interior fica um tiquinho abaixo (`_fator_anim_corrida`).
 			_set_anim_time_scale(_fator_anim_corrida(is_running))
@@ -2334,8 +2370,12 @@ func _physics_process(delta: float) -> void:
 					playback.travel("walk_back")
 				# Calcula se a direção do movimento é paralela ou oposta à frente do personagem
 				elif alinhamento < -0.2:
-					# Movimento para trás
-					playback.travel("walk_back")
+					# Movimento para trás: a propria caminhada pra frente tocada
+					# ao contrario (estado `walk_re`, Walking em PLAY_MODE_BACKWARD).
+					# O Walk_Backward_inplace da captura tinha outro gingado e lia
+					# como outro boneco; o `walk_back` continua so' pra mira.
+					_set_anim_time_scale(ANIM_ANDAR_DE_RE)
+					playback.travel("walk_re")
 					if not is_aiming:
 						target_fov = 73.0 if is_first_person else 70.0
 				else:
@@ -2470,6 +2510,11 @@ func _physics_process(delta: float) -> void:
 					_yaw_corpo = rotation.y
 					_yaw_corpo_pronto = true
 				var falta := wrapf(rotation.y - _yaw_corpo, -PI, PI)
+				_giro_camera = lerpf(_giro_camera,
+					wrapf(rotation.y - _yaw_camera_anterior, -PI, PI) / maxf(delta, 0.0001),
+					clampf(delta * 10.0, 0.0, 1.0))
+				var camera_segue := absf(_giro_camera) > deg_to_rad(GIRO_CAMERA_SEGUE) \
+					and signf(_giro_camera) == signf(falta if absf(falta) > 0.0001 else _giro_camera)
 				# `falta` negativo = a câmera foi pra DIREITA dele, e esse lado
 				# tem gatilho mais curto (ver GIRO_LIMITE_DIREITA).
 				var limite := deg_to_rad(GIRO_LIMITE_DIREITA if falta < 0.0 \
@@ -2487,13 +2532,17 @@ func _physics_process(delta: float) -> void:
 					# O `minf` é o que impede ele de passar do alvo e ficar
 					# indo e voltando em cima dele.
 					_yaw_corpo += signf(falta) * minf(vel * delta, absf(falta))
-					if absf(wrapf(rotation.y - _yaw_corpo, -PI, PI)) <= soltura:
+					if camera_segue:
+						# seguindo a camera: o passo nao para no meio
+						_pivo_anim = maxf(_pivo_anim, GIRO_ANIM_MINIMO * 0.5)
+					elif absf(wrapf(rotation.y - _yaw_corpo, -PI, PI)) <= soltura:
 						_pivotando = false
 				_atraso_pivo = wrapf(_yaw_corpo - rotation.y, -PI, PI)
 
 			# O que se ve' e' o pivo MAIS a inclinacao do strafe; o que gira o
 			# deslocamento, la' embaixo, e' so' o pivo.
 			modelo.rotation.y = _atraso_pivo + _inclinacao_strafe
+			_yaw_camera_anterior = rotation.y
 			
 			var is_walking_back = direction and direction.dot(-global_transform.basis.z) < -0.2
 			var target_pos_x = 0.0
@@ -2556,6 +2605,26 @@ func _physics_process(delta: float) -> void:
 	# cutscenes, bullet time) ele continua visível normalmente.
 	if is_instance_valid(modelo_visual):
 		modelo_visual.visible = (not camera.current) and not _modelo_escondido_por_cena
+
+
+## Ele está andando de cara numa parede há tempo bastante pra parar? Atualiza o
+## contador e responde. Corpo físico (cadeira, caixa) não conta: aquilo se
+## empurra. Chamar uma vez por quadro, com a direção do input já no mundo.
+func _parado_na_parede(direction: Vector3, correndo: bool, delta: float) -> bool:
+	var contra := false
+	if direction != Vector3.ZERO and is_on_floor():
+		var teste := move_and_collide(direction * 0.12, true)
+		if teste != null:
+			var n := teste.get_normal()
+			var horizontal := Vector3(n.x, 0.0, n.z)
+			if absf(n.y) < 0.5 and horizontal.length() > 0.01 \
+					and not (teste.get_collider() is RigidBody3D):
+				contra = horizontal.normalized().dot(direction) < -PAREDE_DE_FRENTE
+	if contra:
+		_tempo_na_parede += delta
+	else:
+		_tempo_na_parede = 0.0
+	return _tempo_na_parede >= (PAREDE_TEMPO_CORRENDO if correndo else PAREDE_TEMPO_ANDANDO)
 
 
 ## `move_and_slide()` so' faz o player deslizar contra um RigidBody3D como se
@@ -2832,10 +2901,13 @@ func _trigger_fall_death() -> void:
 
 func _play_death_sound() -> void:
 	var death_audio = AudioStreamPlayer.new()
-	var sound_path = "res://assets/sounds/player/player_death_groan.wav"
+	# Glitch digital (picote, buffer travando, bipe de dado e o "desligar"
+	# grave) no lugar do gemido — gerado por código, ver o game_over.gd, que
+	# faz o mesmo glitch na imagem.
+	var sound_path = "res://assets/sounds/player/player_death_glitch.wav"
 	if ResourceLoader.exists(sound_path):
 		death_audio.stream = load(sound_path)
-		death_audio.volume_db = 2.0
+		death_audio.volume_db = -2.0
 		death_audio.process_mode = Node.PROCESS_MODE_ALWAYS 
 		get_tree().root.add_child(death_audio)
 		death_audio.play()

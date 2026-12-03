@@ -5,8 +5,16 @@ extends CanvasLayer
 
 ## A cena onde salvar a posicao exata faz sentido: so o mapa da cidade.
 const CENA_STAGE_1 := "res://scenes/stages/stage_1/stage_1.tscn"
+const MenuAnima := preload("res://scripts/ui/menu_anima.gd")
 
 var _aviso_salvo: Label
+## Faixa escura atrás da opção em foco (sobre a mancha de sangue); desliza de uma opção pra outra.
+var _barra: ColorRect
+var _barra_tween: Tween
+var _anim_tween: Tween
+var _abrindo := false
+## Entre o despausar e o fim do fade: o B de novo nao pode reabrir o menu.
+var _fechando := false
 
 func _ready() -> void:
 	self.visible = false
@@ -15,7 +23,82 @@ func _ready() -> void:
 	for btn in $Control/VSplitContainer.get_children():
 		if btn is Button:
 			btn.focus_entered.connect(func(): GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/mudar_selecao.mp3"))
+			btn.focus_entered.connect(_foco_em.bind(btn))
 			btn.mouse_entered.connect(func(): btn.grab_focus())
+
+	_barra = ColorRect.new()
+	_barra.name = "BarraSelecao"
+	_barra.color = Color(0.03, 0.0, 0.0, 0.62)
+	_barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Control.add_child(_barra)
+	$Control.move_child(_barra, $Control/VSplitContainer.get_index())
+
+
+## Retângulo da opção, no espaço do $Control, com folga pros lados.
+func _retangulo_da_opcao(btn: Control) -> Rect2:
+	var caixa := $Control/VSplitContainer as Control
+	return Rect2(caixa.position + btn.position - Vector2(26, 2), btn.size + Vector2(52, 4))
+
+
+func _foco_em(btn: Button) -> void:
+	if not visible or not is_instance_valid(_barra):
+		return
+	var r := _retangulo_da_opcao(btn)
+	if _barra_tween:
+		_barra_tween.kill()
+	if _abrindo:
+		# na abertura a faixa ja' nasce na opcao, abrindo da esquerda
+		_barra.position = r.position
+		_barra.size = Vector2(0, r.size.y)
+		_barra_tween = create_tween()
+		_barra_tween.tween_property(_barra, "size:x", r.size.x, 0.26).set_delay(0.12) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	else:
+		_barra.size = r.size
+		_barra_tween = create_tween().set_parallel(true)
+		_barra_tween.tween_property(_barra, "position", r.position, 0.13) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		MenuAnima.pulso(self, btn, 1.08)
+
+
+## Abertura: fundo escurece, o bloco cresce com repique, as opções entram em
+## cascata da esquerda e a mancha de sangue cresce atrás delas.
+func _animar_abertura() -> void:
+	if _anim_tween:
+		_anim_tween.kill()
+	_fechando = false
+	var fundo := $ColorRect as ColorRect
+	var bloco := $Control as Control
+	var mancha := $Control/BloodMark as Sprite2D
+	bloco.modulate.a = 1.0
+	var opcoes: Array = []
+	for b in $Control/VSplitContainer.get_children():
+		if b is Control:
+			opcoes.append(b)
+	# as opções são filhas de Container: entram por escala, não por posição
+	_anim_tween = MenuAnima.entrar(self, fundo, [])
+	MenuAnima.pipocar(self, opcoes, 0.06, 0.05)
+	MenuAnima.crescer(self, bloco, 0.9)
+	if mancha:
+		var escala_final := Vector2(0.72603834, 0.6565496)
+		mancha.scale = escala_final * 0.6
+		mancha.modulate.a = 0.0
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(mancha, "scale", escala_final, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(mancha, "modulate:a", 1.0, 0.2)
+
+
+## Fechamento: tudo some rápido e so' depois o CanvasLayer esconde.
+func _animar_fechamento() -> void:
+	if _anim_tween:
+		_anim_tween.kill()
+	_fechando = true
+	_anim_tween = MenuAnima.sair(self, [$ColorRect, $Control])
+	_anim_tween.chain().tween_callback(func():
+		_fechando = false
+		if not get_tree().paused:
+			visible = false
+	)
 
 var _debug_seq_expected := ["R", "R", "L", "L", "U", "U", "D", "D"]
 var _debug_seq_index: int = 0
@@ -37,7 +120,7 @@ func _input(event: InputEvent) -> void:
 			return # Não abre se já estiver pausado (ex: Inventário aberto) ou em cutscene
 		toogle_pause()
 		get_viewport().set_input_as_handled()
-	elif self.visible:
+	elif self.visible and not _fechando:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B and event.pressed):
 			toogle_pause()
 			get_viewport().set_input_as_handled()
@@ -74,7 +157,7 @@ func toogle_pause():
 	if get_tree().paused:
 		GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/sair_menu.mp3")
 		get_tree().paused = false
-		self.visible = false
+		_animar_fechamento()
 		# O B que fechou o menu é o mesmo botão do dash: sem isto o Maycow sai
 		# em disparada ao despausar.
 		GlobalEvents.bloquear_dash_por()
@@ -85,12 +168,17 @@ func toogle_pause():
 		self.visible = true
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		_atualiza_botao_salvar()
+		_abrindo = true
+		_animar_abertura()
+		if resume.has_focus():
+			_foco_em(resume)
 		resume.grab_focus()
+		_abrindo = false
 
 func _on_resume_pressed() -> void:
 	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item_voltar.mp3")
 	get_tree().paused = false
-	self.visible = false
+	_animar_fechamento()
 	GlobalEvents.bloquear_dash_por()
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 

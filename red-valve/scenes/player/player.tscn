@@ -1,4 +1,4 @@
-[gd_scene load_steps=274 format=4 uid="uid://cluvbknxfjx2k"]
+[gd_scene load_steps=281 format=4 uid="uid://cluvbknxfjx2k"]
 
 [ext_resource type="Script" uid="uid://deirdushqeh74" path="res://scripts/player/player.gd" id="1_uniwh"]
 [ext_resource type="PackedScene" uid="uid://hqa6gm8vhbtr" path="res://shaders/post_process/shader_ps1_ps2_graphics.tscn" id="2_cnsyf"]
@@ -53,6 +53,10 @@ animation = &"Walking"
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_28m0y"]
 animation = &"Walk_Backward_inplace"
 
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_walkre"]
+animation = &"Walking"
+play_mode = 1
+
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_28m0y"]
 xfade_time = 0.2
 advance_mode = 2
@@ -81,6 +85,24 @@ xfade_time = 0.2
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_niom3"]
 xfade_time = 0.2
 
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_walkre0"]
+xfade_time = 0.2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_walkre1"]
+xfade_time = 0.2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_walkre2"]
+xfade_time = 0.2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_walkre3"]
+xfade_time = 0.2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_walkre4"]
+xfade_time = 0.2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_walkre5"]
+xfade_time = 0.2
+
 [sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_tffgl"]
 states/Start/position = Vector2(117, 147)
 states/idle/node = SubResource("AnimationNodeAnimation_6cv16")
@@ -91,7 +113,9 @@ states/walk/node = SubResource("AnimationNodeAnimation_j4nxn")
 states/walk/position = Vector2(436, 24)
 states/walk_back/node = SubResource("AnimationNodeAnimation_28m0y")
 states/walk_back/position = Vector2(556, 147)
-transitions = ["Start", "idle", SubResource("AnimationNodeStateMachineTransition_28m0y"), "idle", "walk", SubResource("AnimationNodeStateMachineTransition_uniwh"), "walk", "idle", SubResource("AnimationNodeStateMachineTransition_iqsei"), "idle", "walk_back", SubResource("AnimationNodeStateMachineTransition_tffgl"), "walk_back", "idle", SubResource("AnimationNodeStateMachineTransition_pk8ii"), "walk", "walk_back", SubResource("AnimationNodeStateMachineTransition_5mf0n"), "walk_back", "walk", SubResource("AnimationNodeStateMachineTransition_4hvnv"), "idle", "run", SubResource("AnimationNodeStateMachineTransition_genst"), "run", "idle", SubResource("AnimationNodeStateMachineTransition_niom3")]
+states/walk_re/node = SubResource("AnimationNodeAnimation_walkre")
+states/walk_re/position = Vector2(556, 260)
+transitions = ["Start", "idle", SubResource("AnimationNodeStateMachineTransition_28m0y"), "idle", "walk", SubResource("AnimationNodeStateMachineTransition_uniwh"), "walk", "idle", SubResource("AnimationNodeStateMachineTransition_iqsei"), "idle", "walk_back", SubResource("AnimationNodeStateMachineTransition_tffgl"), "walk_back", "idle", SubResource("AnimationNodeStateMachineTransition_pk8ii"), "walk", "walk_back", SubResource("AnimationNodeStateMachineTransition_5mf0n"), "walk_back", "walk", SubResource("AnimationNodeStateMachineTransition_4hvnv"), "idle", "run", SubResource("AnimationNodeStateMachineTransition_genst"), "run", "idle", SubResource("AnimationNodeStateMachineTransition_niom3"), "idle", "walk_re", SubResource("AnimationNodeStateMachineTransition_walkre0"), "walk_re", "idle", SubResource("AnimationNodeStateMachineTransition_walkre1"), "walk", "walk_re", SubResource("AnimationNodeStateMachineTransition_walkre2"), "walk_re", "walk", SubResource("AnimationNodeStateMachineTransition_walkre3"), "walk_back", "walk_re", SubResource("AnimationNodeStateMachineTransition_walkre4"), "walk_re", "walk_back", SubResource("AnimationNodeStateMachineTransition_walkre5")]
 graph_offset = Vector2(-3, -14)
 
 [sub_resource type="Animation" id="Animation_fcs02"]

@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/begin.mp3-fe415955e04f868d386c8c01e11aa10b.mp
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

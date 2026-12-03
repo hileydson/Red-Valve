@@ -4,8 +4,24 @@ var shake_intensity: float = 0.0
 var noise = FastNoiseLite.new()
 var noise_time: float = 0.0
 var bg_material: ShaderMaterial
+## GLITCH DA MORTE: forte no instante em que ele morre, decaindo até um resto
+## que fica tremendo, com picos de vez em quando. O mesmo vale pro texto.
+var _glitch_t: float = 0.0
+var _glitch_pico: float = 0.0
+var _rotulo: Label
 
 func _process(delta: float) -> void:
+	_glitch_t += delta
+	if _glitch_pico > 0.0:
+		_glitch_pico = maxf(_glitch_pico - delta * 6.0, 0.0)
+	elif randf() < delta * (3.5 if _glitch_t < 3.0 else 1.6):
+		_glitch_pico = randf_range(0.5, 1.0)
+	var glitch := maxf(1.0 - _glitch_t * 0.9, 0.18) + _glitch_pico * 0.8
+	if bg_material:
+		bg_material.set_shader_parameter("glitch_amount", clampf(glitch, 0.0, 1.0))
+	if is_instance_valid(_rotulo):
+		_rotulo.position.x = randf_range(-16.0, 16.0) * _glitch_pico
+		_rotulo.position.y = randf_range(-4.0, 4.0) * _glitch_pico
 	if shake_intensity > 0:
 		noise_time += delta * 30.0 # Velocidade do tremor
 		var shake_vec = Vector2(
@@ -50,10 +66,25 @@ shader_type canvas_item;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_nearest;
 uniform float melt_amount : hint_range(0.0, 2.0) = 0.0;
 uniform vec2 shake_offset = vec2(0.0);
+uniform float glitch_amount : hint_range(0.0, 1.0) = 0.0;
+
+float h(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
 
 void fragment() {
 	vec2 uv = SCREEN_UV + shake_offset;
-	
+
+	// GLITCH: faixas da tela pulando de lado, linha a linha tremendo e o
+	// RGB se separando. O tempo e' embrulhado (mod): hash de seno com TIME
+	// grande perde a precisao e vira listra larga.
+	float t = mod(TIME, 31.415927);
+	float tique = floor(t * 18.0);
+	float faixa = floor(uv.y * 28.0);
+	float pula = step(1.0 - glitch_amount * 0.5, h(vec2(faixa, tique)));
+	uv.x += pula * (h(vec2(faixa, tique + 3.1)) - 0.5) * 0.2 * glitch_amount;
+	uv.x += (h(vec2(floor(uv.y * 270.0), tique)) - 0.5) * 0.006 * glitch_amount;
+
 	// Ruído simples para colunas escorrendo
 	float col_id = floor(uv.x * 80.0) / 80.0;
 	float noise = fract(sin(dot(vec2(col_id, 1.0), vec2(12.9898, 78.233))) * 43758.5453);
@@ -65,9 +96,23 @@ void fragment() {
 	if (distorted_uv.y < 0.0) {
 		COLOR = vec4(0.2, 0.0, 0.0, 1.0); // Sangue escuro no topo que derreteu
 	} else {
+		float separa = 0.011 * glitch_amount * (0.4 + pula);
 		COLOR = texture(screen_texture, distorted_uv);
+		COLOR.r = texture(screen_texture, distorted_uv + vec2(separa, 0.0)).r;
+		COLOR.b = texture(screen_texture, distorted_uv - vec2(separa, 0.0)).b;
 		COLOR.rgb = mix(COLOR.rgb, vec3(0.5, 0.0, 0.0), melt_amount * 0.7); // Escurece e avermelha
 	}
+
+	// blocos corrompidos (vermelho, ciano ou branco) piscando
+	vec2 bloco = floor(SCREEN_UV * vec2(24.0, 14.0));
+	float sorte = h(bloco + vec2(tique * 0.37, tique * 0.11));
+	if (sorte > 1.0 - glitch_amount * 0.05) {
+		float qual = h(bloco + 7.0);
+		vec3 cor = qual < 0.5 ? vec3(0.85, 0.05, 0.05) : (qual < 0.8 ? vec3(0.1, 0.9, 0.9) : vec3(1.0));
+		COLOR.rgb = mix(COLOR.rgb, cor, 0.75);
+	}
+	// linhas de varredura escurecendo
+	COLOR.rgb *= 1.0 - glitch_amount * 0.18 * step(0.5, fract(SCREEN_UV.y * 270.0));
 }
 """
 	bg_material = ShaderMaterial.new()
@@ -92,6 +137,7 @@ void fragment() {
 	label.add_theme_constant_override("outline_size", 15)
 	label.modulate.a = 0.0
 	add_child(label)
+	_rotulo = label
 	
 	# 4. Partículas (Gotas de Sangue caindo do texto)
 	var particles = CPUParticles2D.new()

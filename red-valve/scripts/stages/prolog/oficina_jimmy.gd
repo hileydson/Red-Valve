@@ -143,6 +143,36 @@ func _finalizar_cutscene_tudo() -> void:
 	if is_instance_valid(camera_oficina):
 		camera_oficina.queue_free()
 
+	_ligar_aura_da_oficina()
+
+
+## A AURA DA LUTA: uma pele de brasa correndo por todas as paredes da oficina
+## por dentro (ver shaders/environment/aura_oficina.gdshader). Entra quando a
+## luta com o Husk começa. Vai no `material_overlay`, que nenhuma das malhas
+## da oficina usa — o material de cada uma continua o mesmo.
+const AURA_SHADER := preload("res://shaders/environment/aura_oficina.gdshader")
+var _aura_material: ShaderMaterial
+
+func _ligar_aura_da_oficina() -> void:
+	if _aura_material != null:
+		return
+	var oficina := get_node_or_null("auto_pecas_jimmy")
+	if oficina == null:
+		return
+	_aura_material = ShaderMaterial.new()
+	_aura_material.shader = AURA_SHADER
+	_aura_material.set_shader_parameter("forca", 0.0)
+	var vortice := oficina.get_node_or_null("VortexMagico")
+	for no in oficina.find_children("*", "MeshInstance3D", true, false):
+		var mi := no as MeshInstance3D
+		if vortice and vortice.is_ancestor_of(mi):
+			continue
+		if mi.material_overlay == null:
+			mi.material_overlay = _aura_material
+	var t := create_tween()
+	t.tween_method(func(v: float): _aura_material.set_shader_parameter("forca", v), 0.0, 1.0, 2.5) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 func _ready() -> void:
 	if Capitulo5Oficina.assumir(self):
 		return

@@ -310,3 +310,4 @@ locale/fallback="pt_BR"
 renderer/rendering_method="mobile"
 scaling_3d/scale=0.8
 occlusion_culling/use_occlusion_culling=true
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

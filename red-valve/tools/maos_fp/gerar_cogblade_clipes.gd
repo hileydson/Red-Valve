@@ -18,9 +18,14 @@ func _pose(posicao: Vector3, rotacao_graus: Vector3) -> Transform3D:
 
 func _gerar() -> void:
 	base = _pose(base_pos, base_rot).basis
-	_clipe("idle", 2.8, [0.0, 1.4, 2.8], [
+	# Parado com a lamina: respiracao (~1 cm), um balanco de lado e o punho
+	# ajeitando a pegada. O de antes (3 mm, 0,2 grau em 2,8 s) parecia
+	# congelado (2026-12-03).
+	_clipe("idle", 4.6, [0.0, 1.15, 2.3, 3.45, 4.6], [
 		_pose(base_pos, base_rot),
-		_pose(base_pos + Vector3(0, 0.003, 0), base_rot + Vector3(0.2, 0, 0.2)),
+		_pose(base_pos + Vector3(0.004, 0.011, -0.004), base_rot + Vector3(1.5, -1.0, 2.2)),
+		_pose(base_pos + Vector3(-0.002, 0.004, 0.003), base_rot + Vector3(0.3, 1.2, -1.0)),
+		_pose(base_pos + Vector3(-0.006, 0.010, 0.0), base_rot + Vector3(1.0, 1.8, 1.6)),
 		_pose(base_pos, base_rot),
 	], true)
 	_clipe("sacar", 0.52, [0.0, 0.36, 0.52], [

@@ -72,6 +72,14 @@ var arquivos_painel: ArquivosPainel
 ## (-1: a última em que o jogador estava).
 var aba_inicial := -1
 
+const MenuAnima := preload("res://scripts/ui/menu_anima.gd")
+var _left_vbox: VBoxContainer
+## Para animar só o que MUDOU: o slot e a aba da última vez que a tela foi
+## desenhada (-1 = ainda não desenhou; a abertura tem animação própria).
+var _slot_desenhado := -1
+var _aba_desenhada := -1
+var _fechando := false
+
 func _ready() -> void:
 	self.layer = 150 # Acima das mensagens do jogo e no mesmo nível do Pause
 	self.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -138,6 +146,7 @@ func _ready() -> void:
 	left_vbox.offset_right = 750
 	left_vbox.offset_bottom = -100
 	add_child(left_vbox)
+	_left_vbox = left_vbox
 	
 	item_icon_preview = TextureRect.new()
 	item_icon_preview.custom_minimum_size = Vector2(300, 300)
@@ -275,6 +284,28 @@ func _ready() -> void:
 	_create_action_menu()
 	_create_atalho_menu()
 	update_ui()
+	_animar_abertura()
+
+
+## Abertura: o fundo escurece, o carrossel desce, o painel do item vem da
+## esquerda, a grade da direita e os quadradinhos pipocam em sequência. Um
+## quadro de espera: antes dele os containers ainda não mediram nada.
+func _animar_abertura() -> void:
+	for c in [carousel_container, _left_vbox, grid_container, mapa_painel, arquivos_painel, barra_magia]:
+		if c is CanvasItem:
+			(c as CanvasItem).modulate.a = 0.0
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var blocos: Array = [carousel_container, _left_vbox, grid_container]
+	var de: Array = [Vector2(0, -30), Vector2(-50, 0), Vector2(50, 0)]
+	for extra in [mapa_painel, arquivos_painel, barra_magia]:
+		if extra != null:
+			blocos.append(extra)
+			de.append(Vector2(0, 24))
+	MenuAnima.entrar(self, bg, blocos, de)
+	if current_tab == 0:
+		MenuAnima.pipocar(self, slot_panels, 0.12)
 
 func _create_action_menu() -> void:
 	action_menu_panel = PanelContainer.new()
@@ -407,9 +438,14 @@ func update_ui() -> void:
 		barra_magia.max_value = SaveManager.max_mp
 		barra_magia.value = SaveManager.current_mp
 
+	var aba_mudou := _aba_desenhada != -1 and _aba_desenhada != current_tab
+	_aba_desenhada = current_tab
 	if current_tab == 0:
 		grid_container.visible = true
 		_render_inventory()
+		if aba_mudou:
+			MenuAnima.entrar(self, null, [grid_container, _left_vbox], [Vector2(40, 0), Vector2(-40, 0)])
+			MenuAnima.pipocar(self, slot_panels, 0.05, 0.012)
 	else:
 		grid_container.visible = false
 		item_name_label.text = ""
@@ -421,6 +457,8 @@ func update_ui() -> void:
 		mapa_painel.visible = no_mapa
 		if no_mapa:
 			mapa_painel.ativar()
+			if aba_mudou:
+				MenuAnima.entrar(self, null, [mapa_painel], [Vector2(0, 24)])
 		else:
 			mapa_painel.desativar()
 
@@ -429,6 +467,8 @@ func update_ui() -> void:
 		arquivos_painel.visible = nos_arquivos
 		if nos_arquivos:
 			arquivos_painel.ativar()
+			if aba_mudou:
+				MenuAnima.entrar(self, null, [arquivos_painel], [Vector2(0, 24)])
 		else:
 			arquivos_painel.desativar()
 		
@@ -517,6 +557,18 @@ func _render_inventory() -> void:
 				current_item_selected = item_data
 				item_icon_preview.texture = tex
 				
+	# troca de seleção: o quadradinho novo pulsa e a prévia do item cresce
+	if _slot_desenhado != -1 and _slot_desenhado != current_slot and current_slot < slot_panels.size():
+		MenuAnima.pulso(self, slot_panels[current_slot], 1.12)
+		if item_icon_preview.texture != null:
+			item_icon_preview.pivot_offset = item_icon_preview.size * 0.5
+			item_icon_preview.scale = Vector2(0.86, 0.86)
+			item_icon_preview.modulate.a = 0.35
+			var tw := create_tween().set_parallel(true)
+			tw.tween_property(item_icon_preview, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(item_icon_preview, "modulate:a", 1.0, 0.15)
+	_slot_desenhado = current_slot
+
 	if item_to_show:
 		item_name_label.text = tr(item_to_show["name_key"])
 		item_desc_label.text = tr(item_to_show["desc_key"])
@@ -870,7 +922,18 @@ func execute_action() -> void:
 		open_atalho_menu()
 
 func close_menu() -> void:
+	if _fechando:
+		return
+	_fechando = true
 	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/sair_menu.mp3")
+	# some rápido antes de despausar (o fade dura mais que os dois quadros
+	# abaixo, então a proteção deles continua valendo)
+	var itens_visiveis: Array = []
+	for c in get_children():
+		if c is CanvasItem and (c as CanvasItem).visible:
+			itens_visiveis.append(c)
+	if not itens_visiveis.is_empty():
+		await MenuAnima.sair(self, itens_visiveis).finished
 	# DOIS quadros: o primeiro `process_frame` sai no MESMO quadro do aperto
 	# (o sinal vem antes dos `_process`), e o jogo despausado lia a tecla que
 	# fechou o menu como "acabou de apertar" — o B largava o Jonny no chão.

@@ -247,6 +247,10 @@ func _on_button_focus(btn: Button) -> void:
 
 func _ready() -> void:
 	get_tree().paused = false
+	# Entre a cena que sai e a que entra o Godot desenha UM quadro sem cena
+	# nenhuma, na cor de fundo padrão. O trailer deixa essa cor no cinza de
+	# fábrica (0,3) e era esse o cinza piscando no New Game / Carregar.
+	RenderingServer.set_default_clear_color(Color.BLACK)
 	var version_label := get_node_or_null("UI/VersionLabel") as Label
 	if version_label:
 		version_label.text = "v" + str(ProjectSettings.get_setting("application/config/version", "0.0"))

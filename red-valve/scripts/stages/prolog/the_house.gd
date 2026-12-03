@@ -284,9 +284,11 @@ func _cinema_do_telefone(cam: Camera3D) -> Dictionary:
 	var original := {"pos": cam.global_position, "fov": cam.fov}
 	var frente := -cam.global_basis.z.normalized()
 	var t := create_tween().set_parallel(true)
-	t.tween_property(cam, "global_position", cam.global_position + frente * 0.35, 40.0)\
+	# Aproximação curta: com 0,35 m e -7° de FOV a câmera terminava DENTRO do
+	# aparelho. 10 cm e -2,5° ainda dão o respiro sem chegar perto dele.
+	t.tween_property(cam, "global_position", cam.global_position + frente * 0.10, 40.0)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	t.tween_property(cam, "fov", cam.fov - 7.0, 40.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.tween_property(cam, "fov", cam.fov - 2.5, 40.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	original["tween"] = t
 	return original
 
