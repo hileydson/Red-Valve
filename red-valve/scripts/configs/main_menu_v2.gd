@@ -69,9 +69,14 @@ func _setup_old_film_filter() -> void:
 	}
 
 	void fragment() {
+		// O TIME conta desde que o jogo abriu (ate' 3600 s). Voltando ao menu
+		// depois de jogar, rand() recebia argumento na casa dos milhoes, o
+		// float perdia a precisao e o grao virava faixas largas. 8*PI fecha um
+		// numero inteiro de ciclos do sin(TIME * 35.0) da cintilacao.
+		float t = mod(TIME, 25.132741);
 		vec2 uv = SCREEN_UV;
 		vec4 color = texture(screen_texture, uv);
-		
+
 		vec3 sepia = vec3(
 			dot(color.rgb, vec3(0.393, 0.769, 0.189)),
 			dot(color.rgb, vec3(0.349, 0.686, 0.168)),
@@ -79,12 +84,12 @@ func _setup_old_film_filter() -> void:
 		);
 		color.rgb = mix(color.rgb, sepia, sepia_amount);
 		
-		float noise = rand(uv + vec2(TIME * 18.0, TIME * 33.0));
+		float noise = rand(uv + vec2(t * 18.0, t * 33.0));
 		color.rgb += (noise - 0.5) * grain_amount;
 		
-		float scratch_rand = rand(vec2(floor(uv.x * 250.0), floor(TIME * 12.0)));
+		float scratch_rand = rand(vec2(floor(uv.x * 250.0), floor(t * 12.0)));
 		if (scratch_rand > (1.0 - scratch_amount * 0.04)) {
-			float scratch_int = rand(vec2(uv.x, TIME * 5.0));
+			float scratch_int = rand(vec2(uv.x, t * 5.0));
 			color.rgb -= vec3(scratch_int * 0.35);
 		}
 		
@@ -92,7 +97,7 @@ func _setup_old_film_filter() -> void:
 		float vignette = smoothstep(0.85, 0.25, dist * vignette_amount);
 		color.rgb *= mix(1.0, vignette, vignette_amount);
 		
-		float flicker = sin(TIME * 35.0) * 0.5 + 0.5;
+		float flicker = sin(t * 35.0) * 0.5 + 0.5;
 		color.rgb *= (1.0 - flicker * flicker_amount);
 		
 		COLOR = color;

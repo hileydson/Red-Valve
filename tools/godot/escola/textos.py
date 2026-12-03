@@ -135,34 +135,56 @@ TEXTOS = {
 }
 
 
-def _linha(chave, en, pt):
+def _linha(campos):
     buf = io.StringIO()
-    csv.writer(buf, lineterminator="").writerow([chave, en, pt])
+    csv.writer(buf, lineterminator="").writerow(campos)
     return buf.getvalue()
 
 
 def sincronizar(caminho=CSV):
-    """Escreve as chaves no CSV. Devolve (novas, atualizadas)."""
+    """Escreve as chaves no CSV. Devolve (novas, atualizadas).
+
+    So' as colunas `en` e `pt` sao desta casa. As outras linguas (es, zh_CN,
+    ja, it) sao traduzidas a parte, direto no CSV: a versao antiga regravava a
+    linha inteira com duas colunas e apagava as quatro (2026-12-03). Agora a
+    linha existente e' lida, so' en/pt mudam, e ela so' e' reescrita se um dos
+    dois mudou de verdade.
+    """
     with open(caminho, encoding="utf-8", newline="") as fp:
         linhas = fp.read().split("\n")
     fim_com_quebra = linhas and linhas[-1] == ""
     if fim_com_quebra:
         linhas = linhas[:-1]
 
+    def campos_de(linha):
+        return next(csv.reader([linha]))
+
     def chave_de(linha):
         return linha.split(",", 1)[0].strip('"')
 
+    cabecalho = campos_de(linhas[0])
+    col_en = cabecalho.index("en")
+    col_pt = cabecalho.index("pt")
     pos = {chave_de(l): i for (i, l) in enumerate(linhas) if l}
     novas = atualizadas = 0
     pendentes = []
+    sem_traducao = []
     for chave, (en, pt) in TEXTOS.items():
-        nova = _linha(chave, en, pt)
         if chave in pos:
-            if linhas[pos[chave]] != nova:
-                linhas[pos[chave]] = nova
+            campos = campos_de(linhas[pos[chave]])
+            campos += [""] * (len(cabecalho) - len(campos))
+            if campos[col_en] != en or campos[col_pt] != pt:
+                campos[col_en] = en
+                campos[col_pt] = pt
+                linhas[pos[chave]] = _linha(campos)
                 atualizadas += 1
         else:
-            pendentes.append(nova)
+            campos = [""] * len(cabecalho)
+            campos[0] = chave
+            campos[col_en] = en
+            campos[col_pt] = pt
+            pendentes.append(_linha(campos))
+            sem_traducao.append(chave)
     if pendentes:
         # logo depois da ultima linha ESC_ que ja' existe
         ultima = max((i for (i, l) in enumerate(linhas) if chave_de(l).startswith("ESC_")),
@@ -172,6 +194,9 @@ def sincronizar(caminho=CSV):
     if novas or atualizadas:
         with open(caminho, "w", encoding="utf-8", newline="") as fp:
             fp.write("\n".join(linhas) + ("\n" if fim_com_quebra else ""))
+    for chave in sem_traducao:
+        print("  AVISO: %s entrou so' com en/pt — falta %s" % (
+            chave, ", ".join(c for c in cabecalho[1:] if c not in ("en", "pt"))))
     return novas, atualizadas
 
 

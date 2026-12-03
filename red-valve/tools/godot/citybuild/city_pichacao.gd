@@ -36,6 +36,7 @@ extends Node3D
 ## calculada como vetor, e nao como angulo.
 
 const CityMapa := preload("res://tools/godot/citybuild/city_mapa.gd")
+const Ajuste := preload("res://tools/godot/citybuild/city_pichacao_ajuste.gd")
 const SHADER := "res://shaders/environment/pichacao.gdshader"
 const MANIFESTO := "res://assets/images/textures/pichacao/pichacao.json"
 
@@ -201,6 +202,7 @@ func _construir() -> void:
 			"mancha_rua":
 				contagem[papel] = _espalhar_chao(lista, saida, true)
 
+	var resumo_ajuste := _ajustar_paredes(saida)
 	var nos := _emitir(saida)
 	var total := 0
 	for k in contagem.keys():
@@ -215,7 +217,26 @@ func _construir() -> void:
 		contagem.get("cartaz_parede", 0),
 		contagem.get("mancha_chao", 0), contagem.get("mancha_rua", 0),
 		nos, _mapa.resumo(), Time.get_ticks_msec() - t0]
+	last_result += " | " + resumo_ajuste
 	print("CityPichacao: ", last_result)
+
+
+## Confere cada rabisco de parede contra os triangulos da cidade (ver
+## city_pichacao_ajuste.gd): nada passando da quina, nada boiando na frente da
+## casa.
+func _ajustar_paredes(saida: Dictionary) -> String:
+	var aj = Ajuste.new()
+	aj.juntar(get_parent(), self, self)
+	for atlas in saida.keys():
+		var caminho: String = _atlas_por_nome.get(atlas, "")
+		if caminho.is_empty() or caminho.contains("chao") or not ResourceLoader.exists(caminho):
+			continue
+		var img: Image = (load(caminho) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		for b in (saida[atlas] as Dictionary).keys():
+			saida[atlas][b] = aj.ajustar(saida[atlas][b], img)
+	return aj.resumo()
 
 
 # --------------------------------------------------------------------------

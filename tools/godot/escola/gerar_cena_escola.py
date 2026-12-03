@@ -118,6 +118,11 @@ def emitir_paredes(setores):
         for (a, b, y0, y1) in pedacos_do_muro(m):
             ya, yb = base + y0, base + y1
             colisoes.append(_caixa_colisao(m, a, b, ya, yb, esp))
+            # So' a malha recua; a colisao fica onde estava.
+            if abs(a - m["a"]) < 1e-4:
+                a += _recuo_da_ponta(m, a, -1, y1)
+            if abs(b - m["b"]) < 1e-4:
+                b -= _recuo_da_ponta(m, b, 1, y1)
 
             for lado in (-1, 1):
                 tipo = _tipo_do_lado(m, a, b, lado) or "corredor"
@@ -153,6 +158,37 @@ def emitir_paredes(setores):
                         setores.caixa("friso", s0, s1, corte - 0.05,
                                       corte + 0.02, a, b, 1.0)
     return colisoes
+
+
+RECUO_DA_PONTA = 0.02
+
+
+def _recuo_da_ponta(m, ponta, sinal, topo):
+    """Quanto a ponta do muro entra no muro de travessa onde ela termina.
+
+    Divisoria de sala que vai ate' a face do corredor do outro muro deixa a
+    tampa dela no MESMO plano daquela face, e as duas brigam pela
+    profundidade: uma faixa de 35 cm piscando em toda quina em T (2026-12-03).
+    Recuar a tampa 2 cm esconde ela dentro do outro muro. So' recua se o outro
+    muro cobre a ponta inteira (altura e sem vao ali), senao abriria fresta.
+    """
+    for o in P.muros():
+        if o is m or o["eixo"] == m["eixo"]:
+            continue
+        face = o["coord"] + sinal * o["esp"] * 0.5
+        if abs(ponta - face) > 1e-3:
+            continue
+        if not (o["a"] - 1e-3 <= m["coord"] <= o["b"] + 1e-3):
+            continue
+        if o["alto"] < topo - 1e-3:
+            continue
+        no_vao = False
+        for v in o["vaos"]:
+            if abs(v["c"] - m["coord"]) < v["l"] * 0.5 + m["esp"] * 0.5:
+                no_vao = True
+        if not no_vao:
+            return RECUO_DA_PONTA
+    return 0.0
 
 
 def _caixa_colisao(m, a, b, y0, y1, esp):
