@@ -153,6 +153,12 @@ const CATALOGO := [
 		"imagem": "res://assets/images/arquivos/inimigos/chefe_drizzi.png",
 		"paragrafos": [["FILE_DRIZZI_1"], ["FILE_DRIZZI_2"], ["FILE_DRIZZI_3"]],
 	},
+	{
+		"id": "chefe_pastor",
+		"titulo": "FILE_PASTOR_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/chefe_pastor.png",
+		"paragrafos": [["FILE_PASTOR_1"], ["FILE_PASTOR_2"], ["FILE_PASTOR_3"]],
+	},
 ]
 
 

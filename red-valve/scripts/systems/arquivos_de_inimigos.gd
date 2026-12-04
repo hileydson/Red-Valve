@@ -29,6 +29,7 @@ const ARQUIVO_DO_TIPO := {
 	"dona_nice": "chefe_dona_nice",
 	"grizzolito": "chefe_grizzolito",
 	"drizzi": "chefe_drizzi",
+	"pastor": "chefe_pastor",
 }
 
 var _relogio := 0.0
@@ -72,6 +73,8 @@ static func tipo_do_inimigo(corpo: Node) -> String:
 		return "grizzolito"
 	if caminho.contains("drizzi_monstro"):
 		return "drizzi"
+	if caminho.contains("/pastor/"):
+		return "pastor"
 	if caminho.contains("boss_dona_nice"):
 		return "dona_nice"
 	if caminho.ends_with("folded_neighbor.gd"):
@@ -96,6 +99,10 @@ static func tipo_do_inimigo(corpo: Node) -> String:
 
 func _visto(corpo: CharacterBody3D, tipo: String, cam: Camera3D) -> bool:
 	if corpo.get("dead") == true:
+		return false
+	# no meio de uma cutscene (o Pastor no trono) ainda não conta: o aviso de
+	# arquivo novo apareceria por cima dela
+	if corpo.get("cutscene_mode") == true:
 		return false
 	# disfarçados: só depois de se revelar
 	if tipo == "vizinho" and int(corpo.get("forma")) == 0:

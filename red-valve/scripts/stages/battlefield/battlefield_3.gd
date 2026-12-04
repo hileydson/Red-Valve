@@ -19,11 +19,12 @@ extends "res://scripts/stages/cenario_aberto.gd"
 ##  - REDEMOINHOS de poeira que passeiam pela praça, empurrados pelo vento.
 ##
 ## CAPÍTULO 5: quem chega pelo portal do fim do inferno 2
-## (`Eventos.luta_arena_3`) luta aqui no lugar do Pastor, que ainda não
-## existe: os mesmos dois zumbis e o Husk da arena 2 surgem queimando. No alto
-## do pilar partido da esquerda de quem chega, o Jimmy, numa jaula
-## (`jaula_do_jimmy.gd`), sacode a grade e grita a luta inteira. Mortos os
-## três, a cena do resgate (`cutscene_resgate_jimmy.gd`) e a oficina.
+## (`Eventos.luta_arena_3`) enfrenta o PASTOR SECO, o último chefe
+## (`batalha_do_pastor.gd`): a arena vazia, ele sentado no trono, a cutscene
+## no pé da escadaria e a luta. No alto do pilar partido da esquerda de quem
+## chega, o Jimmy, numa jaula (`jaula_do_jimmy.gd`), sacode a grade e grita a
+## luta inteira. Morto o Pastor, a cena do resgate (`cutscene_resgate_jimmy.gd`)
+## e a oficina.
 
 @export_group("Chuva de fogo")
 @export var chuva_ativa: bool = true
@@ -99,7 +100,7 @@ func _preparar() -> void:
 				_redemoinhos.append({"no": r, "alvo": _ponto_redemoinho(), "giro": randf() * TAU})
 	if Eventos.luta_arena_3():
 		_por_jaula()
-		_luta_do_capitulo_5()
+		_batalha_do_pastor()
 
 
 func _passo(delta: float) -> void:
@@ -308,25 +309,17 @@ func _mover_redemoinhos(delta: float) -> void:
 
 
 # ==============================================================================
-# CAPÍTULO 5 — A LUTA NO LUGAR DO PASTOR
+# CAPÍTULO 5 — O PASTOR SECO
 #
-# O chefe desta arena ainda não foi feito. Até ele existir a luta é a mesma da
-# arena 2 no Capítulo 4: dois zumbis e um Husk, que surgem queimando (o
-# teleporte da Dona Nice) nos marcadores do nó `enemies`. O jogador nasce na
-# ponte (z 84) olhando pro -Z; os marcadores ficam a uns 30 m do meio da praça.
+# A luta inteira mora em `batalha_do_pastor.gd` (o trono, a cutscene, os
+# inimigos que surgem, a munição); daqui ela só pede o resgate no fim. O
+# jogador nasce na ponte (z 84) olhando pro -Z.
 # ==============================================================================
-const CENA_ZUMBI := "res://scenes/enemies/zombie_1.tscn"
-const CENA_HUSK := "res://scenes/enemies/the_cobalt_husker.tscn"
+const BatalhaDoPastor := preload("res://scripts/stages/battlefield/batalha_do_pastor.gd")
 const CENA_OFICINA := "res://scenes/stages/prolog/oficina_jimmy.tscn"
-const TELEPORTE := preload("res://scripts/effects/teleporte_dona_nice.gd")
 const JaulaDoJimmy := preload("res://scripts/stages/battlefield/jaula_do_jimmy.gd")
 const CutsceneResgate := preload("res://scripts/stages/battlefield/cutscene_resgate_jimmy.gd")
 const FiltroCinema := preload("res://scripts/cutscenes/filtro_cinema.gd")
-## [cena, marcador] de cada um.
-const LUTADORES := [[CENA_ZUMBI, "enemy_1"], [CENA_ZUMBI, "enemy_12"], [CENA_HUSK, "enemy_6"]]
-## Respiro entre chegar (cuspido pelo portal) e eles surgirem.
-const LUTA_ESPERA := 2.4
-const LUTA_ALCANCE := 200.0
 ## O pilar da jaula: o partido da esquerda de quem chega pela ponte (o
 ## `pilar_10` de `gerar_arena_3.py`) — o centro no chão e a altura onde o
 ## fuste quebra; o entulho do topo sobe até uns 2 m acima disso.
@@ -336,7 +329,7 @@ const MALHA_DO_PILAR := "SM_ar3_pilar_10_pedra_esc"
 const CAPITEL_ACIMA := 2.0
 
 var jaula: Node3D
-var _lutadores: Array[Node] = []
+var batalha: Node
 var _luta_acabou := false
 
 
@@ -375,55 +368,11 @@ func _por_jaula() -> void:
 	jaula.agitar()
 
 
-func _luta_do_capitulo_5() -> void:
-	await get_tree().create_timer(LUTA_ESPERA, false).timeout
-	if not is_inside_tree():
-		return
-	var raiz := get_node_or_null("enemies")
-	if raiz == null:
-		push_warning("arena 3: sem o nó `enemies` — cena regerada sem os marcadores?")
-		return
-	for par in LUTADORES:
-		var marca := raiz.get_node_or_null(String(par[1])) as Node3D
-		if marca == null:
-			continue
-		var casca := (load(String(par[0])) as PackedScene).instantiate() as Node3D
-		raiz.add_child(casca)
-		casca.global_position = marca.global_position + Vector3.UP * 0.3
-		casca.global_rotation = marca.global_rotation
-		TELEPORTE.criar(self, marca.global_position, 1.0, true)
-		# a raiz das cenas de inimigo é uma casca sem script: quem tem `dead`
-		# e `died` é o filho "enemy"
-		var corpo := _corpo_do_inimigo(casca)
-		if corpo == null:
-			continue
-		if not corpo.is_in_group("enemies"):
-			corpo.add_to_group("enemies")
-		corpo.set("distance_to_aproach", LUTA_ALCANCE)
-		corpo.set("activation_distance", LUTA_ALCANCE)
-		corpo.died.connect(_ao_morrer_lutador)
-		_lutadores.append(corpo)
-		await get_tree().create_timer(0.45, false).timeout
-
-
-func _corpo_do_inimigo(no: Node) -> Node:
-	if "dead" in no and no.has_signal("died"):
-		return no
-	for filho in no.get_children():
-		var c := _corpo_do_inimigo(filho)
-		if c:
-			return c
-	return null
-
-
-func _ao_morrer_lutador() -> void:
-	if _luta_acabou or _lutadores.size() < LUTADORES.size():
-		return
-	for corpo in _lutadores:
-		if is_instance_valid(corpo) and not corpo.dead:
-			return
-	_luta_acabou = true
-	_fim_da_luta()
+func _batalha_do_pastor() -> void:
+	batalha = BatalhaDoPastor.new()
+	batalha.name = "batalha_do_pastor"
+	add_child(batalha)
+	batalha.montar(self)
 
 
 ## O último caiu: câmera lenta no golpe, a tela vai ao preto e o resgate
