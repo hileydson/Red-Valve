@@ -15,6 +15,39 @@ extends RefCounted
 
 const PASTA := "res://scenes/enemies/lekrosos/"
 
+## O rodizio: a vez do ultimo lekroso que saiu (-1 = ninguem ainda).
+static var _vez := -1
+static var _modelos: Array = []
+
+
+## Todos os lekrosos que existem: lekroso_1, lekroso_2, ... ate' o primeiro
+## numero sem cena. Lekroso novo (construir.sh lekroso_N) entra sozinho.
+static func modelos() -> Array:
+	if _modelos.is_empty():
+		var n := 1
+		while ResourceLoader.exists(PASTA + "lekroso_%d.tscn" % n):
+			_modelos.append("lekroso_%d" % n)
+			n += 1
+	return _modelos
+
+
+## O PROXIMO do rodizio, nunca o mesmo da vez anterior (pedido de 2026-12-04):
+## quem faz nascer lekroso sem lista fixa (o spawner da cidade, a batalha do
+## Pastor) pede aqui. O rodizio comeca num sorteado.
+static func proximo() -> String:
+	var todos := modelos()
+	if todos.is_empty():
+		return "lekroso_1"
+	if _vez < 0:
+		_vez = randi() % todos.size()
+	else:
+		_vez = (_vez + 1) % todos.size()
+	return String(todos[_vez])
+
+
+static func cena_do_proximo() -> String:
+	return PASTA + proximo() + ".tscn"
+
 
 ## `lista`: [[id do save, "lekroso_N", Vector3 (x, altura de onde o raio desce, z)], ...]
 static func espalhar(cena: Node3D, lista: Array) -> void:

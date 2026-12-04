@@ -105,9 +105,9 @@ const LEKROSOS_ESCOLA := [
 	["escola_lekroso_102", "lekroso_1", Vector3(25.5, 2.0, 8.9)],
 	["escola_lekroso_refeitorio", "lekroso_2", Vector3(61.5, 2.0, 28.6)],
 	["escola_lekroso_biblioteca", "lekroso_3", Vector3(52.2, 2.0, 43.4)],
-	["escola_lekroso_107", "lekroso_1", Vector3(52.5, 2.0, 66.6)],
-	["escola_lekroso_deposito", "lekroso_2", Vector3(61.0, 2.0, 62.0)],
-	["escola_lekroso_105", "lekroso_3", Vector3(19.4, 2.0, 66.6)],
+	["escola_lekroso_107", "lekroso_4", Vector3(52.5, 2.0, 66.6)],
+	["escola_lekroso_deposito", "lekroso_5", Vector3(61.0, 2.0, 62.0)],
+	["escola_lekroso_105", "lekroso_6", Vector3(19.4, 2.0, 66.6)],
 ]
 
 var escola: Node3D

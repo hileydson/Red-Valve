@@ -189,25 +189,25 @@ func _ready() -> void:
 ## Shadow Rock e o 5 o Shadow Seraph. O zumbi saiu da rua. Todo intervalo e'
 ## dividido por FREQUENCIA (30% mais encontros), com o teto de 2 vivos.
 const FREQUENCIA := 1.3
-const LEKROSOS := ["res://scenes/enemies/lekrosos/lekroso_1.tscn",
-	"res://scenes/enemies/lekrosos/lekroso_2.tscn", "res://scenes/enemies/lekrosos/lekroso_3.tscn"]
+## Os lekrosos saem de `lekrosos_postos.gd` (todos os que existem, em rodizio).
+const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
 @export var lekroso_max_active: int = 2
 @export var lekroso_min_interval: float = 4.0
 @export var lekroso_max_interval: float = 9.0
 
 func _monta_tipos() -> void:
 	var cap := Eventos.capitulo_atual()
-	_registra_tipo("lekroso", null, LEKROSOS[0],
+	_registra_tipo("lekroso", null, LekrososPostos.PASTA + "lekroso_1.tscn",
 		lekroso_max_active, lekroso_min_interval, lekroso_max_interval)
 	if not _tipos.is_empty():
-		# um lekroso diferente a cada vez: os tres modelos em rodizio
+		# um lekroso diferente a cada vez: todos os modelos em rodizio, comecando
+		# num sorteado — o proximo nunca repete o anterior
 		var cenas: Array = []
-		for c in LEKROSOS:
-			var pc := load(c) as PackedScene
+		for m in LekrososPostos.modelos():
+			var pc := load(LekrososPostos.PASTA + String(m) + ".tscn") as PackedScene
 			if pc: cenas.append(pc)
-		cenas.shuffle()
 		_tipos[0]["cenas"] = cenas
-		_tipos[0]["indice"] = 0
+		_tipos[0]["indice"] = _rng.randi() % maxi(cenas.size(), 1)
 	if cap >= Eventos.CAPITULO_2:
 		_registra_tipo("vizinho", vizinho_scene, "res://scenes/enemies/folded_neighbor.tscn",
 			vizinho_max_active, vizinho_min_interval, vizinho_max_interval, vizinho_aproximacao)

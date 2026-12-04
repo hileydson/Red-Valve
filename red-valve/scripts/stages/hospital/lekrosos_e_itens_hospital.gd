@@ -57,21 +57,21 @@ const SERINGAS := [
 ## modelos diferentes.
 const LEKROSOS := [
 	# 1º andar
-	["hospital_lekroso_101", "lekroso_1", Vector3(5.5, 2.0, 7.0)],
-	["hospital_lekroso_radiologia", "lekroso_2", Vector3(41.5, 2.0, 7.5)],
-	["hospital_lekroso_laboratorio", "lekroso_3", Vector3(51.0, 2.0, 6.5)],
-	["hospital_lekroso_corredor_leste", "lekroso_1", Vector3(53.1, 2.0, 22.5)],   # 6-L
-	["hospital_lekroso_cirurgia", "lekroso_3", Vector3(27.5, 2.0, 18.0)],
+	["hospital_lekroso_101", "lekroso_4", Vector3(5.5, 2.0, 7.0)],
+	["hospital_lekroso_radiologia", "lekroso_5", Vector3(41.5, 2.0, 7.5)],
+	["hospital_lekroso_laboratorio", "lekroso_6", Vector3(51.0, 2.0, 6.5)],
+	["hospital_lekroso_corredor_leste", "lekroso_7", Vector3(53.1, 2.0, 22.5)],   # 6-L
+	["hospital_lekroso_cirurgia", "lekroso_1", Vector3(27.5, 2.0, 18.0)],
 	["hospital_lekroso_pronto_socorro", "lekroso_2", Vector3(40.0, 2.0, 31.5)],
-	["hospital_lekroso_109", "lekroso_1", Vector3(16.5, 2.0, 61.5)],
-	["hospital_lekroso_corredor_sul", "lekroso_2", Vector3(2.5, 2.0, 55.5)],      # 13-B
-	["hospital_lekroso_esterilizacao", "lekroso_3", Vector3(38.5, 2.0, 62.5)],
+	["hospital_lekroso_109", "lekroso_3", Vector3(16.5, 2.0, 61.5)],
+	["hospital_lekroso_corredor_sul", "lekroso_4", Vector3(2.5, 2.0, 55.5)],      # 13-B
+	["hospital_lekroso_esterilizacao", "lekroso_5", Vector3(38.5, 2.0, 62.5)],
 	# 2º andar
-	["hospital_lekroso_arquivo", "lekroso_2", Vector3(14.3, 6.0, 7.5)],
-	["hospital_lekroso_corredor2_norte", "lekroso_3", Vector3(52.5, 6.0, 13.5)],  # 4-L
+	["hospital_lekroso_arquivo", "lekroso_6", Vector3(14.3, 6.0, 7.5)],
+	["hospital_lekroso_corredor2_norte", "lekroso_7", Vector3(52.5, 6.0, 13.5)],  # 4-L
 	["hospital_lekroso_psiquiatria", "lekroso_1", Vector3(8.0, 6.0, 39.0)],
-	["hospital_lekroso_saguao_sul", "lekroso_3", Vector3(2.5, 6.0, 47.5)],        # 11-B
-	["hospital_lekroso_205", "lekroso_2", Vector3(17.0, 6.0, 58.5)],
+	["hospital_lekroso_saguao_sul", "lekroso_2", Vector3(2.5, 6.0, 47.5)],        # 11-B
+	["hospital_lekroso_205", "lekroso_3", Vector3(17.0, 6.0, 58.5)],
 ]
 
 

@@ -98,11 +98,11 @@ const MK3_NO_CONTORNO := Vector2(0.27, -0.75)
 ## do caminho do F ao C, fração da meia-largura (+ é o lado esquerdo)]. Longe
 ## das duas pontas (quem volta do cemitério chega no C) e da Granola.
 const LEKROSOS_DA_FLORESTA := [
-	["floresta_lekroso_1", "lekroso_1", 0.15, -0.45],
-	["floresta_lekroso_2", "lekroso_2", 0.32, 0.5],
-	["floresta_lekroso_3", "lekroso_3", 0.48, -0.35],
-	["floresta_lekroso_4", "lekroso_1", 0.66, 0.4],
-	["floresta_lekroso_5", "lekroso_2", 0.8, -0.3],
+	["floresta_lekroso_1", "lekroso_3", 0.15, -0.45],
+	["floresta_lekroso_2", "lekroso_4", 0.32, 0.5],
+	["floresta_lekroso_3", "lekroso_5", 0.48, -0.35],
+	["floresta_lekroso_4", "lekroso_6", 0.66, 0.4],
+	["floresta_lekroso_5", "lekroso_7", 0.8, -0.3],
 ]
 ## O chão da mata é o Terrain3D, e a colisão dele só existe perto da câmera:
 ## um lekroso posto a 300 m caía pelo mundo. Cada um nasce quando o Maycow

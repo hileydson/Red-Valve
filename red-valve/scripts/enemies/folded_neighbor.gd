@@ -93,6 +93,7 @@ class_name FoldedNeighbor
 
 const FX := preload("res://scripts/effects/seraph_fx.gd")
 const NFX := preload("res://scripts/effects/neighbor_fx.gd")
+const GrabDoPlayer := preload("res://scripts/player/player_grab.gd")
 const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 
@@ -2995,6 +2996,10 @@ func _no_toque(corpo: Node3D) -> void:
 	# cinematica cobra o dano. Se isso valeu, acabou aqui.
 	if _tenta_agarrao(corpo):
 		return
+	# Fora da arena chegar perto nao machuca (pedido de 2026-12-04): sem
+	# agarrao agora (o respiro entre dois), nada acontece.
+	if not GrabDoPlayer.na_arena(get_tree()):
+		return
 
 	# Na arena e' corpo a corpo comum. E a unica coisa que a PRIMEIRA forma
 	# sabe fazer — um vizinho de maos vazias vindo pra cima.
@@ -3013,8 +3018,8 @@ func _no_toque(corpo: Node3D) -> void:
 ## Quem monta tudo e' o `player_grab.gd`.
 ##
 ## DENTRO da arena isto nao vale: la' o encostao continua sendo a pancada de
-## sempre. `is_maycow_normal` e' exatamente essa pergunta — a arena e' a unica
-## coisa no jogo que liga o Maycow de combate.
+## sempre. Quem responde "estou na arena?" e' o `player_grab.na_arena` — o
+## parasita do Cap. 5 fora dela tambem e' agarrado.
 ##
 ## true = o toque foi consumido; quem chamou nao aplica mais dano nenhum.
 func _tenta_agarrao(corpo: Node3D) -> bool:
@@ -3022,8 +3027,8 @@ func _tenta_agarrao(corpo: Node3D) -> bool:
 		return false
 	if Realidade.oculto():
 		return false
-	if not GlobalEvents.is_maycow_normal:
-		return false
+	# a arena quem decide e' o player_grab (`na_arena`): o parasita do Cap. 5
+	# fora dela tambem e' agarrado
 	if not corpo.has_method("grab_from_touch"):
 		return false
 	if not is_inside_tree() or get_tree() == null:

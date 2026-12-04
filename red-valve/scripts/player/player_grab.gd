@@ -128,6 +128,14 @@ func grab_from_touch(inimigo: Node3D) -> bool:
 	return true
 
 
+## Esta' numa arena (battlefield, battlefield_2, battlefield_3)? La' o
+## encostao e' a pancada de combate; fora dela, chegar perto so' agarra.
+static func na_arena(arvore: SceneTree) -> bool:
+	if arvore == null or arvore.current_scene == null:
+		return false
+	return arvore.current_scene.scene_file_path.contains("battlefield")
+
+
 func _pode_agarrar(inimigo: Node3D) -> bool:
 	if not is_instance_valid(player) or not is_instance_valid(inimigo):
 		return false
@@ -135,13 +143,11 @@ func _pode_agarrar(inimigo: Node3D) -> bool:
 		return false
 	if ("dead" in inimigo) and inimigo.dead:
 		return false
-	# FORA DA ARENA, e so'. `is_maycow_normal` e' exatamente esta pergunta: a
-	# arena (battlefield e battlefield_2) e a unica coisa no jogo que liga o
-	# Maycow de combate.
-	if not GlobalEvents.is_maycow_normal:
-		return false
-	var cena := get_tree().current_scene
-	if cena != null and cena.scene_file_path.contains("battlefield"):
+	# FORA DA ARENA, e so'. Ja' foi `is_maycow_normal`, mas no Capitulo 5 o
+	# parasita anda pela cidade, pelos infernos e por dentro das casas — e la'
+	# o encostao tem de agarrar do mesmo jeito (pedido de 2026-12-04). A arena
+	# e' a cena "battlefield".
+	if na_arena(get_tree()):
 		return false
 	if Time.get_ticks_msec() / 1000.0 < _liberado_em:
 		return false
@@ -536,6 +542,11 @@ func _entrar_em_cena() -> void:
 		modelo.visible = false
 	if player.has_method("cutscene_set_model_hidden"):
 		player.cutscene_set_model_hidden(true)
+	# as maos e a arma de primeira pessoa do PARASITA sao filhas da camera dele:
+	# sem apagar, a pistola boiava na frente da camera do agarrao
+	var cam_j = player.get("camera")
+	if cam_j is Node3D:
+		(cam_j as Node3D).visible = false
 
 
 func _sair(fp: Node3D, inimigo: Node3D) -> void:
@@ -589,6 +600,9 @@ func _restaurar() -> void:
 
 	if not is_instance_valid(player):
 		return
+	var cam_j = player.get("camera")
+	if cam_j is Node3D:
+		(cam_j as Node3D).visible = true
 	if player.has_method("cutscene_set_model_hidden"):
 		player.cutscene_set_model_hidden(false)
 	var modelo = player.get("modelo_visual")

@@ -74,6 +74,7 @@ const CaixaMembro := preload("res://scripts/enemies/folded_neighbor_limb.gd")
 const Ossos := preload("res://scripts/enemies/lekrosos/lekroso_ossos.gd")
 const Sangue := preload("res://scripts/enemies/lekrosos/lekroso_sangue.gd")
 const Peca := preload("res://scripts/enemies/lekrosos/lekroso_peca.gd")
+const GrabDoPlayer := preload("res://scripts/player/player_grab.gd")
 const SANGUE_TIRO := preload("res://scenes/effects/sangue_tiro.tscn")
 
 const SOM_OSSO := "res://assets/sounds/igreja/transformacao_ossos.ogg"
@@ -718,11 +719,19 @@ func _passo_tranco(delta: float, agora: float) -> void:
 ## Encostou no Maycow: fora da arena, AGARRA (a cena e' do player_grab.gd);
 ## dentro dela, o encostao comum.
 func _pegar(_agora: float) -> void:
+	# so' quem agarrou DE VERDADE fica preso no agarrao: com outro inimigo ja'
+	# agarrando, o toque e' consumido mas ninguem chama o `agarrao_soltou` deste
+	var outro_agarrando: bool = GlobalEvents.agarrao_rodando
 	if _tenta_agarrao(player):
-		_estado = Estado.AGARRANDO
-		som_passos.stop()
+		if not outro_agarrando:
+			_estado = Estado.AGARRANDO
+			som_passos.stop()
 		return
-	# sem agarrao: o bote vira um tapa com empurrao
+	# Fora da arena, chegar perto nao machuca (pedido de 2026-12-04): sem
+	# agarrao agora (o respiro entre dois, Maycow invulneravel), nada acontece.
+	if not GrabDoPlayer.na_arena(get_tree()):
+		return
+	# na arena o bote vira um tapa com empurrao
 	_tranco(&"agarrar", 0.3, 0.1)
 	get_tree().create_timer(0.35, false).timeout.connect(func():
 		if dead or not is_instance_valid(player):
@@ -738,8 +747,8 @@ func _tenta_agarrao(body: Node3D) -> bool:
 		return false
 	if Realidade.oculto():
 		return false
-	if not GlobalEvents.is_maycow_normal:
-		return false
+	# a arena quem decide e' o player_grab (`na_arena`): o parasita do Cap. 5
+	# fora dela tambem e' agarrado
 	if not is_instance_valid(body) or not body.has_method("grab_from_touch"):
 		return false
 	if not is_inside_tree() or get_tree() == null:

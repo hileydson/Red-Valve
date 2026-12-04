@@ -22,6 +22,7 @@ extends CharacterBody3D
 
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
+const GrabDoPlayer := preload("res://scripts/player/player_grab.gd")
 
 @onready var player = get_tree().get_first_node_in_group("player")
 
@@ -570,6 +571,11 @@ func _acertar_player(body: Node3D) -> void:
 	# ANTES do empurrão de propósito — quem agarra não empurra.
 	if _tenta_agarrao(body):
 		return
+	# Fora da arena o corpo a corpo E' o agarrao (pedido de 2026-12-04): sem
+	# agarrao agora (o respiro de 5 s entre dois, Maycow com o Jonny no colo),
+	# nada de pancada com empurrao — o golpe passa no vazio.
+	if not GrabDoPlayer.na_arena(get_tree()):
+		return
 
 	# 1. Calcula a direção oposta ao impacto
 	var direcao = (body.global_position - global_position).normalized()
@@ -613,8 +619,8 @@ func _acertar_player(body: Node3D) -> void:
 ## sai de lá. Quem monta tudo é o `player_grab.gd`.
 ##
 ## DENTRO da arena isto não vale: lá o encostão continua sendo a pancada de
-## sempre, que é o que o combate espera. `is_maycow_normal` é exatamente essa
-## pergunta — a arena é a única coisa no jogo que liga o Maycow de combate.
+## sempre, que é o que o combate espera. Quem responde "estou na arena?" é o
+## `player_grab.na_arena` — o parasita do Cap. 5 fora dela também é agarrado.
 ##
 ## true = o toque foi consumido; quem chamou não aplica mais dano nenhum.
 func _tenta_agarrao(body: Node3D) -> bool:
@@ -622,8 +628,8 @@ func _tenta_agarrao(body: Node3D) -> bool:
 		return false
 	if Realidade.oculto():
 		return false
-	if not GlobalEvents.is_maycow_normal:
-		return false
+	# a arena quem decide e' o player_grab (`na_arena`): o parasita do Cap. 5
+	# fora dela tambem e' agarrado
 	if not body.has_method("grab_from_touch"):
 		return false
 	if not is_inside_tree() or get_tree() == null:

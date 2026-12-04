@@ -24,6 +24,7 @@ const Taca := preload("res://scripts/enemies/pastor/taca_do_pastor.gd")
 const CutsceneTrono := preload("res://scripts/stages/battlefield/cutscene_pastor_trono.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const TELEPORTE := preload("res://scripts/effects/teleporte_dona_nice.gd")
+const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
 
 ## O trono DELE: no patamar de cima do zigurate (y 6), entre a beira da
 ## escadaria (z -36) e o pódio do trono gigante (z -41,4), olhando a ponte.
@@ -37,9 +38,9 @@ const GATILHO_TRONO := 16.0
 ## [cena, peso] dos inimigos comuns.
 const COMUNS := [
 	["res://scenes/enemies/zombie_1.tscn", 2.0],
-	["res://scenes/enemies/lekrosos/lekroso_1.tscn", 1.6],
-	["res://scenes/enemies/lekrosos/lekroso_2.tscn", 1.6],
-	["res://scenes/enemies/lekrosos/lekroso_3.tscn", 1.6],
+	# "lekroso" = o proximo do rodizio de `lekrosos_postos.gd` (todos os modelos,
+	# nunca o mesmo duas vezes seguidas)
+	["lekroso", 4.8],
 	["res://scenes/enemies/the_cobalt_husker.tscn", 0.7],
 ]
 const MAX_COMUNS := 5
@@ -195,6 +196,8 @@ func _sortear_cena() -> String:
 	for c in COMUNS:
 		r -= float(c[1])
 		if r <= 0.0:
+			if String(c[0]) == "lekroso":
+				return LekrososPostos.cena_do_proximo()
 			return String(c[0])
 	return String(COMUNS[0][0])
 

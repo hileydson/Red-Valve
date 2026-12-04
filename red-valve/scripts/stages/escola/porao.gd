@@ -55,9 +55,9 @@ const SERINGAS_PORAO := [
 ## beco de cima, na descida da direita e no corredor de baixo. Os pontos são
 ## os mais longe da parede de cada trecho (medidos na grade de `porao.py`).
 const LEKROSOS_PORAO := [
-	["porao_lekroso_beco_1", "lekroso_1", Vector3(49.8, 2.0, 12.7)],
-	["porao_lekroso_leste", "lekroso_2", Vector3(76.5, 2.0, 24.0)],
-	["porao_lekroso_sul", "lekroso_1", Vector3(42.75, 2.0, 71.0)],
+	["porao_lekroso_beco_1", "lekroso_7", Vector3(49.8, 2.0, 12.7)],
+	["porao_lekroso_leste", "lekroso_1", Vector3(76.5, 2.0, 24.0)],
+	["porao_lekroso_sul", "lekroso_2", Vector3(42.75, 2.0, 71.0)],
 ]
 ## E um na câmara, a uns sete metros da red valve — mas só depois da primeira
 ## travessia: na primeira vez a câmara está vazia (é a cutscene), e é na VOLTA

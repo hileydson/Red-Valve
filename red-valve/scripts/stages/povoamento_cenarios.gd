@@ -51,9 +51,9 @@ const ITENS_INFERNO_3 := [
 ]
 
 const LEKROSOS_INFERNO_3 := [
-	["inferno_3_lekroso_1", "lekroso_1", Vector3(-11.25, 3.62, 381.25)],
-	["inferno_3_lekroso_30", "lekroso_2", Vector3(12.50, 24.27, -277.50)],
-	["inferno_3_lekroso_15", "lekroso_3", Vector3(-5.00, 5.78, 55.00)],
+	["inferno_3_lekroso_1", "lekroso_5", Vector3(-11.25, 3.62, 381.25)],
+	["inferno_3_lekroso_30", "lekroso_6", Vector3(12.50, 24.27, -277.50)],
+	["inferno_3_lekroso_15", "lekroso_7", Vector3(-5.00, 5.78, 55.00)],
 	["inferno_3_lekroso_23", "lekroso_1", Vector3(-6.25, 8.61, -133.75)],
 	["inferno_3_lekroso_9", "lekroso_2", Vector3(-2.50, 5.59, 197.50)],
 ]
@@ -68,10 +68,10 @@ const ITENS_INFERNO_4 := [
 ]
 
 const LEKROSOS_INFERNO_4 := [
-	["inferno_4_lekroso_2", "lekroso_2", Vector3(36.25, 7.07, 106.25)],
-	["inferno_4_lekroso_17", "lekroso_3", Vector3(18.75, 18.22, -261.25)],
-	["inferno_4_lekroso_9", "lekroso_1", Vector3(3.75, 42.41, -76.25)],
-	["inferno_4_lekroso_14", "lekroso_2", Vector3(26.25, 42.88, -166.25)],
+	["inferno_4_lekroso_2", "lekroso_3", Vector3(36.25, 7.07, 106.25)],
+	["inferno_4_lekroso_17", "lekroso_4", Vector3(18.75, 18.22, -261.25)],
+	["inferno_4_lekroso_9", "lekroso_5", Vector3(3.75, 42.41, -76.25)],
+	["inferno_4_lekroso_14", "lekroso_6", Vector3(26.25, 42.88, -166.25)],
 ]
 
 const ITENS_INFERNO_1 := [
@@ -88,8 +88,8 @@ const ITENS_INFERNO_1 := [
 ]
 
 const LEKROSOS_INFERNO_1 := [
-	["inferno_lekroso_32", "lekroso_1", Vector3(25.00, 2.56, -345.00)],
-	["inferno_lekroso_11", "lekroso_3", Vector3(-45.00, -0.75, 135.00)],
+	["inferno_lekroso_32", "lekroso_7", Vector3(25.00, 2.56, -345.00)],
+	["inferno_lekroso_11", "lekroso_1", Vector3(-45.00, -0.75, 135.00)],
 ]
 
 const INIMIGOS_INFERNO_1 := [
@@ -114,10 +114,10 @@ const ITENS_INFERNO_2 := [
 ]
 
 const LEKROSOS_INFERNO_2 := [
-	["inferno_2_lekroso_20", "lekroso_1", Vector3(-15.00, 21.77, -135.00)],
-	["inferno_2_lekroso_16", "lekroso_2", Vector3(92.50, 23.76, -102.50)],
-	["inferno_2_lekroso_39", "lekroso_3", Vector3(87.50, 4.82, -12.50)],
-	["inferno_2_lekroso_35", "lekroso_1", Vector3(57.50, 9.28, 77.50)],
+	["inferno_2_lekroso_20", "lekroso_2", Vector3(-15.00, 21.77, -135.00)],
+	["inferno_2_lekroso_16", "lekroso_3", Vector3(92.50, 23.76, -102.50)],
+	["inferno_2_lekroso_39", "lekroso_4", Vector3(87.50, 4.82, -12.50)],
+	["inferno_2_lekroso_35", "lekroso_5", Vector3(57.50, 9.28, 77.50)],
 ]
 
 const INIMIGOS_INFERNO_2 := [
@@ -147,9 +147,9 @@ const ITENS_CEMITERIO := [
 ## põe é `lekrosos_pos_chefe` (no `_preparar` do cemitério e na hora em que a
 ## Drizzi cai).
 const LEKROSOS_CEMITERIO := [
-	["cemiterio_lekroso_1", "lekroso_1", Vector3(-40.40, 2.50, 15.50)],
-	["cemiterio_lekroso_2", "lekroso_2", Vector3(38.60, 2.50, -14.50)],
-	["cemiterio_lekroso_3", "lekroso_3", Vector3(-18.60, 2.50, -32.50)],
+	["cemiterio_lekroso_1", "lekroso_6", Vector3(-40.40, 2.50, 15.50)],
+	["cemiterio_lekroso_2", "lekroso_7", Vector3(38.60, 2.50, -14.50)],
+	["cemiterio_lekroso_3", "lekroso_1", Vector3(-18.60, 2.50, -32.50)],
 	["cemiterio_lekroso_4", "lekroso_2", Vector3(24.50, 2.50, 29.40)],
 ]
 
