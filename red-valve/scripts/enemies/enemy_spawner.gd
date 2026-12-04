@@ -196,8 +196,8 @@ const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.
 ## OS LEKROSOS DA CIDADE TEM REGRA PROPRIA (pedido de 2026-12-04). Eles sao
 ## lentos (0,6 m/s cacando) e de proposito; nascendo a 15-35 m, o Maycow
 ## andava a cidade inteira sem encontrar ninguem. Entao:
-##   - sempre `LEK_MINIMO` vivos a ate' `LEK_PERTO` m do Maycow, fora do teto
-##     dos outros tipos;
+##   - sempre `LEK_MINIMO` vivo a ate' `LEK_PERTO` m do Maycow (e um segundo
+##     de vez em quando), fora do teto dos outros tipos;
 ##   - nascem PERTO (`LEK_ANEL`) e SEMPRE fora da camera, de preferencia pros
 ##     lados e um pouco a' frente de pra onde ele anda — da' a impressao de que
 ##     o lekroso estava ali e ele nao tinha visto — e ja' cacando;
@@ -205,11 +205,14 @@ const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.
 ##     e some sem nada na tela; o proximo nasce perto. E' o "teleporte"
 ##     invisivel;
 ##   - matou um: `LEK_RESPIRO` s antes de vir o proximo.
-const LEK_MINIMO := 2
+## (2026-12-04, segunda rodada: dois sempre perto era lekroso demais. Agora
+## um sempre, e o segundo de vez em quando — `LEK_SEGUNDO` s depois.)
+const LEK_MINIMO := 1
+const LEK_SEGUNDO := Vector2(25.0, 40.0)
 const LEK_PERTO := 20.0
-const LEK_ANEL := Vector2(7.0, 13.0)
-const LEK_TETO := 3
-const LEK_RESPIRO := Vector2(4.0, 7.0)
+const LEK_ANEL := Vector2(9.0, 15.0)
+const LEK_TETO := 2
+const LEK_RESPIRO := Vector2(7.0, 11.0)
 @export var lekroso_max_active: int = 2
 @export var lekroso_min_interval: float = 4.0
 @export var lekroso_max_interval: float = 9.0
@@ -489,8 +492,14 @@ func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 		vivos += 1
 		if ppos.distance_to(corpo.global_position) <= LEK_PERTO:
 			perto += 1
-	if perto >= LEK_MINIMO or vivos >= LEK_TETO or float(tipo["cooldown"]) > 0.0:
+	tipo["segundo"] = float(tipo.get("segundo", _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y))) - passo
+	var quer := LEK_MINIMO
+	if perto >= LEK_MINIMO and float(tipo["segundo"]) <= 0.0:
+		quer = LEK_MINIMO + 1
+	if perto >= quer or vivos >= LEK_TETO or float(tipo["cooldown"]) > 0.0:
 		return false
+	if quer > LEK_MINIMO:
+		tipo["segundo"] = _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y)
 	var pos := _ponto_do_lekroso(ppos, cam)
 	if pos == NO_SPOT:
 		tipo["cooldown"] = 0.5

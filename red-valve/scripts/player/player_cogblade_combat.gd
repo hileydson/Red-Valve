@@ -148,7 +148,12 @@ func _aplicar_dano() -> void:
 		var flat := Vector3(to.x, 0.0, to.z)
 		if flat.length() > 0.01 and flat.normalized().dot(forward) < 0.15:
 			continue
+		# quem quiser saber que foi a COGBLADE (o Grizzolito revida depois de
+		# 3-4 dela) olha esta marca durante o take_damage
+		inimigo.set_meta("golpe_cogblade", true)
 		inimigo.take_damage(player.cogblade_attack_damage)
+		if is_instance_valid(inimigo):
+			inimigo.remove_meta("golpe_cogblade")
 		acertou = true
 		if player.has_method("spawn_blood_effect"):
 			player.spawn_blood_effect(inimigo)

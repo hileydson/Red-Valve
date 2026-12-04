@@ -290,6 +290,10 @@ func _physics_process(delta: float) -> void:
 
 	_respiro -= delta
 	var dados: Dictionary = FORMAS[forma]
+	if _na_arena and _revide_pendente and not _jogador_intocavel():
+		_revide_pendente = false
+		_salto_pra_tras()
+		return
 	if _na_arena:
 		_tempo_arena += delta
 		_sem_voadora += delta
@@ -589,9 +593,21 @@ func _empurrar(direcao: Vector3, metros: float) -> void:
 # DANO
 # ==============================================================================
 
+## Apanhou 3 ou 4 golpes de cogblade (alterna): dá o passo pra trás e emenda o
+## chute voador assim que estiver livre (pedido de 2026-12-04).
+var _cogbladas := 0
+var _limite_cogbladas := 4
+var _revide_pendente := false
+
 func take_damage(amount) -> void:
 	if dead or not ativo or (_ocupado and _clipe == &"transformar"):
 		return
+	if _na_arena and get_meta("golpe_cogblade", false):
+		_cogbladas += 1
+		if _cogbladas >= _limite_cogbladas:
+			_cogbladas = 0
+			_limite_cogbladas = 3 if _limite_cogbladas == 4 else 4
+			_revide_pendente = true
 	var dano := int(amount)
 	if not _na_arena:
 		# na quadra ele aguenta tudo: a vida para no piso e quem resolve e' a arena

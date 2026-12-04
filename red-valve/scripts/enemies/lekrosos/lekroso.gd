@@ -131,15 +131,17 @@ enum Estado { VAGANDO, PARADO, CACANDO, TRANCO, AGARRANDO, MORTO }
 ## Ate' onde ele se afasta de onde foi posto, perambulando.
 @export var raio_perambular: float = 8.0
 @export var velocidade_vagar: float = 0.42
-@export var velocidade_caca: float = 0.62
+## (2026-12-04: 0,62 -> 0,8 e perseguir 10 -> 17 m: so' de estar por perto,
+## nao necessariamente colado, ele ja' vem — e vem mais rapido)
+@export var velocidade_caca: float = 0.8
 ## Mais perto que isto do Maycow, ele larga o perambular e vem.
-@export var distancia_perseguir: float = 10.0
+@export var distancia_perseguir: float = 17.0
 ## Mais longe que isto, desiste e volta a perambular (de onde estiver).
-@export var distancia_desistir: float = 13.0
+@export var distancia_desistir: float = 21.0
 ## A COLEIRA: cacando, ele nao se afasta mais que isto de onde foi posto.
 ## Passou, desiste, volta pra casa e passa `calma_depois_de_desistir`
 ## segundos sem cacar (so' o agarrao, se o Maycow encostar, ainda vale).
-@export var distancia_coleira: float = 15.0
+@export var distancia_coleira: float = 24.0
 @export var calma_depois_de_desistir: float = 6.0
 ## Encostou: agarra. Vale em QUALQUER estado (cambaleando de tiro, parado,
 ## perambulando): perto assim, a pegada passa na frente de tudo.
@@ -166,14 +168,14 @@ var agarrao_rapido := true
 ## CORRENDO perto. Andando atras dele ou do outro lado do muro, nao nota.
 ## Cacando, se perde o Maycow de vista por PERDE_DE_VISTA s, volta a vagar
 ## onde nasceu.
-const VISAO_GRAUS := 65.0
-const OUVE_CORRIDA := 6.0
-const OUVE_ATRAVES := 3.0
+const VISAO_GRAUS := 80.0
+const OUVE_CORRIDA := 10.0
+const OUVE_ATRAVES := 5.0
 const VEL_CORRENDO := 3.0
 const PERDE_DE_VISTA := 3.0
 var _visto_em: float = -10.0
 
-## TIROS: morre com 4 ou 5 tiros (sorteado por lekroso), venha de onde vier o
+## TIROS: morre com 5 a 8 tiros (sorteado por lekroso), venha de onde vier o
 ## tiro. Cada tiro tira no minimo max_health / _tiros; chumbos da cacadeira do
 ## mesmo disparo (mesmo quadro) contam como um tiro so'.
 var _tiros: int = 4
@@ -278,7 +280,8 @@ var _arranques_na_janela: int = 0
 # ======================================================================= vida
 
 func _ready() -> void:
-	_tiros = 4 if randf() < 0.5 else 5
+	_tiros = randi_range(5, 8)
+	_pai_de_antes = get_parent()
 	_rng.randomize()
 	add_to_group("enemies")
 	current_health = max_health
@@ -355,6 +358,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if dead:
 		return
+	if get_parent() != _pai_de_antes:
+		_mudou_de_cena()
+	if _na_arena and not cutscene_mode and _estado in [Estado.VAGANDO, Estado.PARADO]:
+		cacar_ja()
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -517,6 +524,28 @@ func _comecar_caca(agora: float) -> void:
 ## Nasce ja' cacando (o spawner da cidade poe o lekroso perto do Maycow, fora
 ## da camera: ele estava ali, o Maycow e' que nao tinha visto). A coleira
 ## passa a contar daqui.
+## O amuleto o levou pra ARENA (a arena tira ele da cidade e poe no no' dela).
+## A casa, a coleira e o "desisto" eram da cidade: a 900 m dali, ele largava o
+## Maycow e ia "pra casa" — pra fora da plataforma. Na arena a casa e' onde
+## ele caiu, a coleira some e ele caca o tempo todo.
+var _pai_de_antes: Node = null
+var _na_arena := false
+
+func _mudou_de_cena() -> void:
+	_pai_de_antes = get_parent()
+	var cena := get_tree().current_scene if get_tree() else null
+	_na_arena = cena != null and cena.scene_file_path.contains("battlefield")
+	if not _na_arena:
+		return
+	_origem = global_position
+	_home = global_position
+	_calmo_ate = 0.0
+	distancia_perseguir = 300.0
+	distancia_desistir = 400.0
+	distancia_coleira = 400.0
+	raio_perambular = 3.0
+
+
 func cacar_ja() -> void:
 	if dead:
 		return
@@ -741,11 +770,12 @@ func _pegar(_agora: float) -> void:
 			_estado = Estado.AGARRANDO
 			som_passos.stop()
 		return
-	# Fora da arena, chegar perto nao machuca (pedido de 2026-12-04): sem
-	# agarrao agora (o respiro entre dois, Maycow invulneravel), nada acontece.
-	if not GrabDoPlayer.na_arena(get_tree()):
+	# Chegar perto nao machuca (pedidos de 2026-12-04): sem agarrao agora (o
+	# respiro entre dois, Maycow invulneravel), nada acontece. O tapa com
+	# empurrao so' existe pra quem NAO agarra (a luta do Pastor e do Leo
+	# desligam o agarrao dos comuns): ai' o bote e' o ataque dele.
+	if permite_agarrao:
 		return
-	# na arena o bote vira um tapa com empurrao
 	_tranco(&"agarrar", 0.3, 0.1)
 	get_tree().create_timer(0.35, false).timeout.connect(func():
 		if dead or not is_instance_valid(player):

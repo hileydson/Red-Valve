@@ -1215,6 +1215,8 @@ func play_return_from_arena_effect() -> void:
 	# ser levado pra lugar nenhum.
 	SaveManager.sair_da_arena()
 	if is_instance_valid(player):
+		# o pente que o Maycow de combate deixou (ver `player.carregar_pentes`)
+		player.carregar_pentes()
 		player.update_ammo_ui()
 
 	player.is_playing_return_effect = true

@@ -320,6 +320,11 @@ var item_db = {
 ## na arena. Por isso `add_item` e `remove_item_amount` mexem nas duas listas
 ## quando o item e' um destes — senao o pente esvaziado na arena voltaria cheio
 ## do outro lado, e a arma pega no hospital so' apareceria no menu de um deles.
+## Quantas balas ha' em cada PENTE agora ({"pistol": 5, ...}). E' um so' pros
+## dois Maycows e pra toda cena (ver `player.carregar_pentes`). Vazio = cada
+## arma nasce cheia.
+var pentes := {}
+
 const ITENS_COMPARTILHADOS := ["pistol", "pistol_ammo", "shotgun", "shotgun_ammo",
 	"mk3", "mk3_ammo", "granola", "granola_ammo", "seringa_adrenalina", "seringa_magia"]
 

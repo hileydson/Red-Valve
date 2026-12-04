@@ -43,6 +43,11 @@ const FADE_SAIDA := 0.45
 
 var model_path: String = ""
 var texto: String = ""
+## Texto em PÁGINAS (uma frase por vez): o botão passa pra próxima e só a
+## última fecha. Vazio = o `texto` inteiro de uma vez, como sempre.
+## `frases(texto)` corta um texto pronto nas frases.
+var paginas: Array = []
+var _pagina := 0
 var destaque: String = ""
 var detalhe: String = ""
 var aura: bool = false
@@ -61,7 +66,11 @@ func _ready() -> void:
 	get_tree().paused = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
-	rotulo.text = texto
+	# texto comprido quebra a linha nas margens (antes atravessava a tela)
+	rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo.offset_left = 140.0
+	rotulo.offset_right = -140.0
+	rotulo.text = String(paginas[0]) if not paginas.is_empty() else texto
 	_atualizar_dica()
 	_montar_modelo()
 	if destaque != "":
@@ -195,7 +204,42 @@ func _input(event: InputEvent) -> void:
 		or (event is InputEventMouseButton and event.pressed)
 	if vale:
 		get_viewport().set_input_as_handled()
-		fechar()
+		if _pagina < paginas.size() - 1:
+			_proxima_pagina()
+		else:
+			fechar()
+
+
+## A frase seguinte: a atual some, a nova entra, e o botão só vale de novo
+## depois da mesma folga da entrada.
+func _proxima_pagina() -> void:
+	_aceita_input = false
+	_pagina += 1
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(rotulo, "modulate:a", 0.0, 0.18)
+	tw.tween_callback(func() -> void: rotulo.text = String(paginas[_pagina]))
+	tw.tween_property(rotulo, "modulate:a", 1.0, 0.25)
+	await tw.finished
+	await get_tree().create_timer(ESPERA_ANTES_DE_ACEITAR, true, false, true).timeout
+	_aceita_input = true
+
+
+## Corta um texto nas frases (ponto, exclamação, interrogação — e os de
+## chinês/japonês, que não têm espaço depois). Quebra de linha também corta.
+static func frases(t: String) -> Array:
+	var saida: Array = []
+	var re := RegEx.create_from_string("(?<=[.!?])\\s+|(?<=[。！？])|\\n")
+	var ini := 0
+	for m in re.search_all(t):
+		var f := t.substr(ini, m.get_start() - ini).strip_edges()
+		if f != "":
+			saida.append(f)
+		ini = m.get_end()
+	var resto := t.substr(ini).strip_edges()
+	if resto != "":
+		saida.append(resto)
+	return saida
 
 
 func fechar() -> void:

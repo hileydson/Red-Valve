@@ -910,6 +910,22 @@ def escrever_cena(colisoes, props, portas, plano_luz, lista_luminarias, nav,
     for b in (P.BURACO_ENTRADA, P.BURACO_SAIDA):
         _emitir_buraco(c, b, id_buraco_gd)
 
+    # ---- a ponta da escada no fundo de cada nicho: a mesma escada das bocas
+    # do porao, saindo da terra e encostada no fim do nicho. Sem ela, quem
+    # volta do calabouco pelo almoxarifado "subia" de um buraco de terra sem
+    # nada pra subir (2026-12-04). O jogador nao sobe por ela (quem leva e' o
+    # prompt do buraco): ela so' diz por onde se sobe e desce.
+    id_escada = c.externo("PackedScene",
+                          "res://assets/3d_model/polyhaven/ladder_sectioned_01/ladder_sectioned_01_1k.gltf")
+    for b in (P.BURACO_ENTRADA, P.BURACO_SAIDA):
+        dx, dz = _direcao_do_buraco(b)
+        t = NICHO_FUNDO - 0.45
+        pos = (b["x"] + dx * t, P.cota() - NICHO_QUEDA - 1.0, b["z"] + dz * t)
+        # o topo inclina pro fundo do nicho (mesma convencao das bocas do porao)
+        giro = math.pi * 0.5 * dx if dx else (0.0 if dz > 0 else math.pi)
+        c.no("escada_" + b["ident"], pai=".", instancia=id_escada,
+             props=[("transform", C.transform_geral(pos, giro, 0.24, 0.0, 1.3))])
+
 
     # ---- os pontos de chegada
     #

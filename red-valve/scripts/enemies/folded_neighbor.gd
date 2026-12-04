@@ -93,7 +93,6 @@ class_name FoldedNeighbor
 
 const FX := preload("res://scripts/effects/seraph_fx.gd")
 const NFX := preload("res://scripts/effects/neighbor_fx.gd")
-const GrabDoPlayer := preload("res://scripts/player/player_grab.gd")
 const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 
@@ -2996,9 +2995,10 @@ func _no_toque(corpo: Node3D) -> void:
 	# cinematica cobra o dano. Se isso valeu, acabou aqui.
 	if _tenta_agarrao(corpo):
 		return
-	# Fora da arena chegar perto nao machuca (pedido de 2026-12-04): sem
-	# agarrao agora (o respiro entre dois), nada acontece.
-	if not GrabDoPlayer.na_arena(get_tree()):
+	# Chegar perto nao machuca, nem na arena (pedidos de 2026-12-04): sem
+	# agarrao agora, nada acontece. Quem nao agarra (luta roteirizada) ainda
+	# leva o tapa de encostar.
+	if permite_agarrao:
 		return
 
 	# Na arena e' corpo a corpo comum. E a unica coisa que a PRIMEIRA forma

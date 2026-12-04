@@ -546,9 +546,12 @@ func _on_timer_timeout() -> void:
 
 func _on_attack_body_entered(body: Node3D) -> void:
 	if (body == player or body.is_in_group("player")) and !dead:
-		_acertar_player(body)
+		_acertar_player(body, true)
 
-func _acertar_player(body: Node3D) -> void:
+## `de_toque`: so' encostou (a area de ataque, sem golpe). Encostar nunca
+## machuca: agarra, ou nada. O golpe de verdade (`_verificar_impacto_melee`)
+## tambem tenta o agarrao primeiro e, sem agarrao agora, machuca — na arena.
+func _acertar_player(body: Node3D, de_toque: bool = false) -> void:
 	if dead or not is_inside_tree() or not is_instance_valid(body):
 		return
 	# golpe que ja vinha no ar quando o amuleto saiu: de sombra ele nao acerta
@@ -573,8 +576,9 @@ func _acertar_player(body: Node3D) -> void:
 		return
 	# Fora da arena o corpo a corpo E' o agarrao (pedido de 2026-12-04): sem
 	# agarrao agora (o respiro de 5 s entre dois, Maycow com o Jonny no colo),
-	# nada de pancada com empurrao — o golpe passa no vazio.
-	if not GrabDoPlayer.na_arena(get_tree()):
+	# nada de pancada com empurrao — o golpe passa no vazio. E encostar nao
+	# machuca em lugar nenhum.
+	if de_toque or not GrabDoPlayer.na_arena(get_tree()):
 		return
 
 	# 1. Calcula a direção oposta ao impacto

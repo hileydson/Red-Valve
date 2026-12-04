@@ -201,6 +201,8 @@ func _entregar_amuleto() -> void:
 	var tela: CanvasLayer = load(CENA_ITEM_OBTIDO).instantiate()
 	tela.model_path = MODELO_AMULETO
 	tela.texto = tr("PICKUP_AMULETO_PAD" if GlobalEvents.usando_controle else "PICKUP_AMULETO_KEY")
+	# é comprido demais pra uma tela só: uma frase por vez, o botão passa
+	tela.paginas = tela.frases(tela.texto)
 	get_tree().root.add_child(tela)
 
 

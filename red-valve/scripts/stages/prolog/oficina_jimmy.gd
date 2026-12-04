@@ -173,7 +173,27 @@ func _ligar_aura_da_oficina() -> void:
 	t.tween_method(func(v: float): _aura_material.set_shader_parameter("forca", v), 0.0, 1.0, 2.5) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
+## A oficina nunca teve Environment próprio: vivia do padrão do projeto, e
+## sem Environment a luz ambiente sai da COR DE FUNDO padrão. Quando ela virou
+## preta (`default_clear_color`, pra troca de cena não piscar cinza) a oficina
+## e a cutscene da chegada ficaram no breu. O ambiente de antes, explícito (o
+## cinza 0,3 do padrão do Godot) e um tanto mais — o filtro de cinema "interior"
+## da cutscene ainda come quase metade da luz —, fundo preto.
+func _ambiente_padrao() -> void:
+	if get_viewport().world_3d and get_viewport().world_3d.environment:
+		return
+	var we := WorldEnvironment.new()
+	we.name = "ambiente_padrao"
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.58, 0.54)
+	we.environment = env
+	add_child(we)
+
+
 func _ready() -> void:
+	_ambiente_padrao()
 	if Capitulo5Oficina.assumir(self):
 		return
 	GlobalUtils.esconder_objetivo()

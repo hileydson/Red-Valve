@@ -627,7 +627,12 @@ var _alvo_corpo_z: float = 0.3995
 
 var is_toggle_aim_active: bool = false
 
-## Tamanho do pente: 8 tiros antes de precisar recarregar.
+## Os passos do Maycow, um tanto mais baixos em todo lugar (2026-12-04: "altos
+## demais"). Entra em toda conta de volume dos passos.
+const PASSOS_MAIS_BAIXO := 3.5
+
+## Tamanho do pente: 5 tiros antes de precisar recarregar (2026-12-04: era 8;
+## o pacote de bala tambem e' de 5).
 ##
 ## Os dois andam juntos de proposito. `max_clip_pistol` e' ate' onde o reload
 ## enche (ver player_combat.reload), e `clip_pistol_ammo` e' com quanto o Maycow
@@ -635,8 +640,11 @@ var is_toggle_aim_active: bool = false
 ## este valor inicial que decide com quantas balas ele entra em cada luta.
 ## Deixar um maior que o outro faria ele comecar com um pente que o reload nunca
 ## mais conseguiria repor.
-var clip_pistol_ammo: int = 8
-var max_clip_pistol: int = 8
+var clip_pistol_ammo: int = 5:
+	set(v):
+		clip_pistol_ammo = v
+		SaveManager.pentes["pistol"] = v
+var max_clip_pistol: int = 5
 
 ## A caçadeira leva DOIS, e é por isso que ela existe como arma diferente e não
 ## como outro número na pistola: dois tiros mudam o jeito de jogar.
@@ -644,16 +652,41 @@ var max_clip_pistol: int = 8
 ## Vale aqui a mesma regra do pente da pistola — `clip_shotgun_ammo` é com
 ## quantos ela nasce, e nascer cheia é o que faz a arma pega no balcão já vir
 ## com dois tiros, sem ninguém precisar carregá-la antes do primeiro uso.
-var clip_shotgun_ammo: int = 2
+var clip_shotgun_ammo: int = 2:
+	set(v):
+		clip_shotgun_ammo = v
+		SaveManager.pentes["shotgun"] = v
 var max_clip_shotgun: int = 2
 
 ## O pente da MK3: 18 balas, seis rajadas de 3 — o mesmo tanto que vem numa
 ## caixa. Nasce cheio pelo mesmo motivo da cacadeira.
-var clip_mk3_ammo: int = 18
+var clip_mk3_ammo: int = 18:
+	set(v):
+		clip_mk3_ammo = v
+		SaveManager.pentes["mk3"] = v
 var max_clip_mk3: int = 18
 ## A Granola leva UM foguete, no tubo. Nasce carregada.
-var clip_granola_ammo: int = 1
+var clip_granola_ammo: int = 1:
+	set(v):
+		clip_granola_ammo = v
+		SaveManager.pentes["granola"] = v
 var max_clip_granola: int = 1
+## O PENTE E' UM SO' pros dois Maycows (pedido de 2026-12-04): a arena monta
+## um Maycow de combate NOVO, que nascia de pente cheio, e o da cidade ficava
+## com o pente dele — tiro dado na arena so' saia da caixa quando recarregava.
+## Cada `clip_*` escreve em `SaveManager.pentes` e todo Maycow que nasce (ou
+## volta da arena) le' de la'.
+func carregar_pentes() -> void:
+	var p: Dictionary = SaveManager.pentes
+	if p.has("pistol"):
+		clip_pistol_ammo = mini(int(p["pistol"]), max_clip_pistol)
+	if p.has("shotgun"):
+		clip_shotgun_ammo = mini(int(p["shotgun"]), max_clip_shotgun)
+	if p.has("mk3"):
+		clip_mk3_ammo = mini(int(p["mk3"]), max_clip_mk3)
+	if p.has("granola"):
+		clip_granola_ammo = mini(int(p["granola"]), max_clip_granola)
+
 var ammo_label: Label
 var ammo_icon: TextureRect
 var amulet_hud_icon: TextureRect
@@ -1441,6 +1474,7 @@ func _exit_tree() -> void:
 
 
 func _ready():
+	carregar_pentes()
 	# Capítulo 5 depois do amuleto quebrado: o Maycow é o parasita em toda cena
 	# (o modelo sai daqui, antes do _ready da cena)
 	if Eventos.maycow_amaldicoado():
@@ -2093,10 +2127,10 @@ func _physics_process(delta: float) -> void:
 					var cutscene_boost = 8.0 if GlobalEvents.in_cutscene else 0.0
 					if is_actually_running:
 						passos.pitch_scale = randf_range(1.15, 1.3)
-						passos.volume_db = randf_range(-12.0, -9.0) + cutscene_boost
+						passos.volume_db = -PASSOS_MAIS_BAIXO + randf_range(-12.0, -9.0) + cutscene_boost
 					else:
 						passos.pitch_scale = randf_range(0.65, 0.75)
-						passos.volume_db = randf_range(-15.0, -12.0) + (cutscene_boost * 0.5)
+						passos.volume_db = -PASSOS_MAIS_BAIXO + randf_range(-15.0, -12.0) + (cutscene_boost * 0.5)
 					_passo_pe_alternado = !_passo_pe_alternado
 					if _passo_pe_alternado:
 						passos.volume_db -= 4.0
@@ -2397,13 +2431,13 @@ func _physics_process(delta: float) -> void:
 			if !passos.playing and is_on_floor(): 
 				if alinhamento < -0.2:
 					passos.pitch_scale = randf_range(0.95, 1.05)
-					passos.volume_db = randf_range(-15.0, -12.0)
+					passos.volume_db = -PASSOS_MAIS_BAIXO + randf_range(-15.0, -12.0)
 				elif is_running:
 					passos.pitch_scale = randf_range(1.15, 1.3)
-					passos.volume_db = randf_range(-12.0, -9.0)
+					passos.volume_db = -PASSOS_MAIS_BAIXO + randf_range(-12.0, -9.0)
 				else:
 					passos.pitch_scale = randf_range(0.85, 0.95)
-					passos.volume_db = randf_range(-15.0, -12.0)
+					passos.volume_db = -PASSOS_MAIS_BAIXO + randf_range(-15.0, -12.0)
 				_passo_pe_alternado = !_passo_pe_alternado
 				if _passo_pe_alternado:
 					passos.volume_db -= 4.0
@@ -2428,7 +2462,7 @@ func _physics_process(delta: float) -> void:
 					# que a do andar: é um ajuste de pé, não uma passada
 					if not passos.playing:
 						passos.pitch_scale = randf_range(0.85, 0.95)
-						passos.volume_db = randf_range(-15.0, -12.0) - GIRO_PASSO_ATENUACAO
+						passos.volume_db = -PASSOS_MAIS_BAIXO + randf_range(-15.0, -12.0) - GIRO_PASSO_ATENUACAO
 						_passo_pe_alternado = !_passo_pe_alternado
 						if _passo_pe_alternado:
 							passos.volume_db -= 4.0
@@ -2844,7 +2878,10 @@ func take_damage(number:int):
 	if current_health <= 0:
 		current_health = 0
 		_play_death_sound()
-		_trigger_game_over()
+		if GlobalEvents.is_maycow_normal:
+			_morte_em_camera_lenta()
+		else:
+			_trigger_game_over()
 		
 	GlobalUtils.vibrate_controller(Input, 0.5, 0.5, 0.2)
 	GlobalUtils.shake_camera(damage_camera_shake_duration, damage_camera_shake_strength)
@@ -2913,11 +2950,37 @@ func _play_death_sound() -> void:
 	var sound_path = "res://assets/sounds/player/player_death_glitch.wav"
 	if ResourceLoader.exists(sound_path):
 		death_audio.stream = load(sound_path)
-		death_audio.volume_db = -2.0
+		# o Maycow normal morre mais baixo (o glitch alto é do parasita)
+		death_audio.volume_db = -12.0 if GlobalEvents.is_maycow_normal else -2.0
 		death_audio.process_mode = Node.PROCESS_MODE_ALWAYS 
 		get_tree().root.add_child(death_audio)
 		death_audio.play()
 		death_audio.finished.connect(func(): death_audio.queue_free())
+
+## A morte do Maycow NORMAL: o mundo desacelera (~1,8 s de relógio de parede)
+## com o vermelho subindo na tela, e só então o game over — que volta o
+## `time_scale` pra 1 sozinho. O parasita continua indo direto pro glitch.
+var _morrendo_devagar := false
+
+func _morte_em_camera_lenta() -> void:
+	if _morrendo_devagar:
+		return
+	_morrendo_devagar = true
+	invulnerable = true
+	Engine.time_scale = 0.22
+	if is_instance_valid(blood_overlay):
+		var mat = blood_overlay.material as ShaderMaterial
+		if mat:
+			var t := create_tween().set_ignore_time_scale(true)
+			t.tween_method(func(val): mat.set_shader_parameter("multiplier", val), 0.4, 0.75, 1.6)
+	await get_tree().create_timer(1.8, true, false, true).timeout
+	_morrendo_devagar = false
+	invulnerable = false
+	# a oficina do prólogo não abre o game over (vai pra cutscene): o relógio
+	# tem de voltar aqui
+	Engine.time_scale = 1.0
+	_trigger_game_over()
+
 
 func _trigger_game_over() -> void:
 	if SaveManager.current_stage.contains("oficina_jimmy") or (get_tree().current_scene and get_tree().current_scene.scene_file_path.contains("oficina_jimmy")):

@@ -204,8 +204,11 @@ func mostrar_objetivo(texto: String, duracao: float = OBJETIVO_DURACAO_PADRAO) -
 
 	# objetivo NOVO (texto diferente do que estava): anima e toca o aviso
 	# assim que a camada estiver à vista (ver `_animar_objetivo_novo`)
-	if texto != _objetivo_label.text or _objetivo_label.modulate.a < 0.05:
-		_objetivo_novo = texto != _objetivo_label.text
+	# (só LIGA: a mesma frase chegando de novo antes da animação sair — o
+	# diário do Jimmy pede o objetivo logo depois de o evento já tê-lo posto —
+	# zerava o aviso, e o objetivo novo entrava mudo)
+	if texto != _objetivo_label.text:
+		_objetivo_novo = true
 	_objetivo_label.text = texto
 	var entrada := create_tween()
 	entrada.bind_node(_objetivo_label)
@@ -230,10 +233,17 @@ func _animar_objetivo_novo() -> void:
 	tw.tween_property(l, "position:x", OBJETIVO_MARGEM_ESQ, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate", Color(1.6, 1.3, 0.6, 1.0), 0.25)
 	tw.chain().tween_property(l, "modulate", Color.WHITE, 1.2).set_delay(0.5)
+	# entra GRANDE (o aviso) e volta ao tamanho de sempre uns instantes depois
+	l.pivot_offset = Vector2(0.0, l.size.y * 0.5)
+	l.scale = Vector2.ONE * 1.35
+	var tam := create_tween()
+	tam.bind_node(l)
+	tam.tween_interval(1.4)
+	tam.tween_property(l, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if ResourceLoader.exists(SOM_OBJETIVO_NOVO):
 		var som := AudioStreamPlayer.new()
 		som.stream = load(SOM_OBJETIVO_NOVO)
-		som.volume_db = -8.0
+		som.volume_db = -4.0
 		som.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(som)
 		som.play()
@@ -325,7 +335,10 @@ func mostrar_aviso_no_mapa(texto: String, duracao: float = AVISO_MAPA_DURACAO) -
 const MUSICA_ESCOLA := "res://assets/sounds/musicas/escola_fim_de_tarde.ogg"
 const MUSICA_HOSPITAL := "res://assets/sounds/musicas/hospital_urgente.ogg"
 const MUSICA_NICE := "res://assets/sounds/musicas/tensao_dona_nice.ogg"
-const MUSICA_GRIZZOLITO := "res://assets/sounds/musicas/batalha_grizzolito.ogg"
+## A luta do Grizzolito (2026-12-04: a de antes, sintetizada, "nada a ver";
+## a nova é metal de chefe). Sem o arquivo novo, toca a antiga.
+const MUSICA_GRIZZOLITO := "res://assets/sounds/musicas/batalha_grizzolito_metal.ogg"
+const MUSICA_GRIZZOLITO_ANTIGA := "res://assets/sounds/musicas/batalha_grizzolito.ogg"
 var _musica: AudioStreamPlayer
 var _musica_saindo: AudioStreamPlayer
 var musica_atual := ""
@@ -335,10 +348,13 @@ var musica_atual := ""
 func tocar_musica(caminho: String, volume_db: float = -10.0, fade: float = 2.0, dono: Node = null) -> void:
 	if caminho == musica_atual and is_instance_valid(_musica) and _musica.playing:
 		return
-	if not ResourceLoader.exists(caminho):
+	var arquivo := caminho
+	if arquivo == MUSICA_GRIZZOLITO and not ResourceLoader.exists(arquivo):
+		arquivo = MUSICA_GRIZZOLITO_ANTIGA
+	if not ResourceLoader.exists(arquivo):
 		return
 	parar_musica(fade)
-	var stream = load(caminho)
+	var stream = load(arquivo)
 	if "loop" in stream:
 		stream.loop = true
 	_musica = AudioStreamPlayer.new()

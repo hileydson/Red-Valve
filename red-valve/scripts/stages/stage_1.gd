@@ -953,7 +953,15 @@ func _on_area_3d_jimmy_house_body_exited(body: Node3D) -> void:
 func _oficina_no_capitulo_5() -> bool:
 	return Eventos.oficina_aberta() or Eventos.levando_jimmy()
 
+## A trilha da introdução do jogo (as cutscenes de imagem), em laço, enquanto
+## o objetivo é ir à oficina do Jimmy no prólogo. A cena é a dona: entrou na
+## oficina (troca de cena), a música para.
+const MUSICA_INTRO := "res://assets/cutscenes/sound/begin.mp3"
+
+
 func _play_intro_text() -> void:
+	if not SaveManager.prolog_finished:
+		GlobalUtils.tocar_musica(MUSICA_INTRO, -12.0, 2.5, self)
 	if GlobalEvents.entering_chapter_1:
 		GlobalEvents.entering_chapter_1 = false
 		# Exibe o título "CAPÍTULO 1" em vermelho bem grande no centro da tela (tamanho 120 como no splash)

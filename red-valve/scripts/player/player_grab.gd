@@ -129,7 +129,7 @@ func grab_from_touch(inimigo: Node3D) -> bool:
 
 
 ## Esta' numa arena (battlefield, battlefield_2, battlefield_3)? La' o
-## encostao e' a pancada de combate; fora dela, chegar perto so' agarra.
+## agarrao vale tambem, mas so' a mordida (o arremesso jogaria pra fora).
 static func na_arena(arvore: SceneTree) -> bool:
 	if arvore == null or arvore.current_scene == null:
 		return false
@@ -143,12 +143,9 @@ func _pode_agarrar(inimigo: Node3D) -> bool:
 		return false
 	if ("dead" in inimigo) and inimigo.dead:
 		return false
-	# FORA DA ARENA, e so'. Ja' foi `is_maycow_normal`, mas no Capitulo 5 o
-	# parasita anda pela cidade, pelos infernos e por dentro das casas — e la'
-	# o encostao tem de agarrar do mesmo jeito (pedido de 2026-12-04). A arena
-	# e' a cena "battlefield".
-	if na_arena(get_tree()):
-		return false
+	# Vale em TODO lugar, arena inclusive (pedidos de 2026-12-04): chegar perto
+	# e' agarrao, nunca pancada de encostar. Quem nao deve agarrar (os comuns
+	# das lutas do Pastor e do Leo) vem com `permite_agarrao` desligado.
 	if Time.get_ticks_msec() / 1000.0 < _liberado_em:
 		return false
 	if player.current_health <= 0:
@@ -170,6 +167,9 @@ func _sequencia(inimigo: Node3D) -> void:
 	var tipo := "mordida"
 	if "tipo_agarrao" in inimigo and String(inimigo.tipo_agarrao) != "":
 		tipo = String(inimigo.tipo_agarrao)
+	# na arena ninguem arremessa: a plataforma tem beirada e vazio em volta
+	if tipo == "arremesso" and na_arena(get_tree()):
+		tipo = "mordida"
 
 	_entrar_em_cena()
 

@@ -30,6 +30,8 @@
 [ext_resource type="PackedScene" uid="uid://b3nsanvhd148v" path="res://assets/3d_model/enemies/the_anti_lopes_fbx/Meshy_AI_Anti_Lopes_biped_Animation_Idle_11_withSkin.fbx" id="23_6n8aq"]
 
 [sub_resource type="Environment" id="Environment_8aqow"]
+ambient_light_source = 2
+ambient_light_color = Color(0.3, 0.3, 0.3, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_omc6q"]
 shader = ExtResource("3_7i5dk")
