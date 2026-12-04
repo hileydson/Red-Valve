@@ -73,6 +73,18 @@ const ALTURA_CONTATO := 0.028
 const ANTEBRACO_DE_CIMA := Vector3(0.5, -0.3, -0.8)
 const PALMA_FOGO := Vector3(0.35, 0.25, 0.9)
 
+## A INÉRCIA das mãos: elas não andam coladas na câmera. Quando a cabeça vira
+## (ou treme, ou respira), as mãos ficam um instante pra trás e se recompõem
+## logo depois, girando em volta do peito (`PIVO_DO_CORPO`, espaço da câmera).
+## Uma mola um pouco frouxa: chega com um tiquinho de passada.
+const PIVO_DO_CORPO := Vector3(0.0, -0.3, 0.12)
+const MOLA_GIRO := 6.5
+const MOLA_POSICAO := 9.0
+const AMORTECIDO := 0.7
+## O máximo que as mãos ficam pra trás (rad e metros).
+const ATRASO_MAX_GIRO := 0.2
+const ATRASO_MAX_POSICAO := 0.03
+
 ## A stage_1 recarregada mostra a cartela e a explicação (ver stage_1.gd).
 static var mostrar_cartela := false
 
@@ -103,6 +115,16 @@ var _fogo_forca := 0.0
 ## As mãos mexendo um pouco com a respiração (`_process`); menos nas pancadas.
 var _balanco_forca := 1.0
 var _relogio := 0.0
+## Quanto cada mão ainda está pra baixo na entrada (soma no `balanco`).
+var _entrada_esq := Vector3.ZERO
+var _entrada_dir := Vector3.ZERO
+## A "câmera atrasada" que as mãos seguem (filha da câmera, ver `_inercia`).
+var _ref: Node3D
+var _maos_base := Transform3D.IDENTITY
+var _q_atrasado := Quaternion.IDENTITY
+var _giro_vel := Vector3.ZERO
+var _pos_atrasada := Vector3.ZERO
+var _pos_vel := Vector3.ZERO
 
 
 func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
@@ -145,11 +167,18 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	fp.tocar(&"guardar", 1.0, 0.0)
 	fp.animador.seek(fp.animador.current_animation_length, true)
 	_cam = fp.camera
+	# as mãos seguem uma câmera atrasada, não a câmera (`_inercia`)
+	_ref = Node3D.new()
+	_ref.name = "referencia_das_maos"
+	_cam.add_child(_ref)
+	_maos_base = fp.maos.transform
+	_q_atrasado = _cam.global_basis.get_rotation_quaternion()
+	_pos_atrasada = _cam.global_position
 	# nada de foto parada: a câmera respira e as mãos acompanham (`_process`)
 	fp.respiro = 1.4
 	for sk in fp.find_children("*", "Skeleton3D", true, false):
 		var pose = PoseDaMao.new()
-		pose.camera = _cam
+		pose.camera = _ref
 		if String(sk.get_parent().name) == "Armature":
 			_sk_esq = sk
 			pose.lado = -1.0
@@ -187,21 +216,29 @@ func _passo_1_maos_na_chuva() -> void:
 	fp.mirar(_olho, maos, 0.8, 0.8)
 	await _real(1.2)
 	fp.tocar(&"defesa", 0.0, 2.2)
+	# as duas não sobem iguais: cada uma começa mais embaixo e meio torta, e
+	# chega no seu tempo (a direita na frente, a esquerda atrasada e mais lenta)
+	_entrada_dir = Vector3(0.03, -0.15, 0.06)
+	_entrada_esq = Vector3(-0.05, -0.22, 0.1)
+	_pose_dir.giro = -0.35
+	_pose_esq.giro = 0.3
+	_mexer(self, "_entrada_dir", Vector3.ZERO, 2.0)
+	_mexer(_pose_dir, "giro", 0.0, 2.2, 0.1)
+	_mexer(self, "_entrada_esq", Vector3.ZERO, 2.3, 0.3)
+	_mexer(_pose_esq, "giro", 0.0, 2.4, 0.2)
 	# 2,2 s de mistura em câmera lenta ~ 5 s de verdade; depois um respiro
 	await _real(6.4)
 	# a direita passa a ser guiada a partir de onde está (sem pulo)
-	var cam_inv := _cam.global_transform.affine_inverse()
-	_pose_dir.alvo_pulso = cam_inv * _pose_dir.pulso_mundo
+	var cam_inv := _ref.global_transform.affine_inverse()
+	_pose_dir.alvo_pulso = cam_inv * _pose_dir.pulso_mundo - _pose_dir.balanco
 	_pose_dir.alvo_palma = cam_inv.basis * _pose_dir.normal_mundo
+	_pose_dir.giro = 0.0
 	_pose_dir.peso = 1.0
-	# pra frente, ainda mais devagar
+	# pra frente, ainda mais devagar; a esquerda gira e a direita sai, cada
+	# uma no seu ritmo
 	fp.mirar(_olho, _olho + _frente * 6.0 + Vector3.DOWN * 0.4, 0.35, 0.35)
-	var gira := create_tween().set_ignore_time_scale()
-	gira.tween_property(_pose_esq, "giro", GIRO_DA_ESQUERDA, 5.5) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	var sai := create_tween().set_ignore_time_scale()
-	sai.tween_property(_pose_dir, "alvo_pulso", PULSO_BOLSO, 4.5) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.6)
+	_mexer(_pose_esq, "giro", GIRO_DA_ESQUERDA, 5.5, 0.0, true)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_BOLSO, 4.5, 0.6, true)
 	await _real(6.5)
 	_voltar_ao_tempo_normal(2.5)
 
@@ -211,9 +248,7 @@ func _passo_2_amuleto() -> void:
 	_criar_amuletos()
 	_na_palma = true
 	_pose_dir.alvo_palma = PALMA_SEGURA
-	var sobe := create_tween()
-	sobe.tween_property(_pose_dir, "alvo_pulso", PULSO_SEGURA, 1.4) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_SEGURA, 1.5)
 	await _real(0.5)
 	# olha pro amuleto
 	fp.mirar(_olho, _no_espaco_da_camera(PULSO_SEGURA + Vector3(0, 0.0, -0.05)), 1.3, 1.3)
@@ -224,17 +259,18 @@ func _passo_2_amuleto() -> void:
 ## no meio. A direita fica com a palma pra cima (o amuleto de frente pra
 ## câmera); a esquerda, palma pra baixo, sobe e desce em cima dela.
 func _passo_3_quebrar() -> void:
-	var direita := create_tween().set_parallel(true)
-	direita.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE, 0.8).set_trans(Tween.TRANS_SINE)
-	direita.tween_property(_pose_dir, "alvo_palma", PALMA_BATE, 0.8).set_trans(Tween.TRANS_SINE)
+	# a direita vira a palma pra cima; a esquerda vem por cima um pouco depois,
+	# cada uma no seu ritmo
+	_mexer(_pose_dir, "alvo_pulso", PULSO_BATE, 0.85)
+	_mexer(_pose_dir, "alvo_palma", PALMA_BATE, 0.95)
 	_pose_esq.alvo_palma = PALMA_DE_CIMA
 	_pose_esq.direcao_antebraco = ANTEBRACO_DE_CIMA
-	create_tween().tween_property(_pose_esq, "giro", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+	_mexer(_pose_esq, "giro", 0.0, 0.7, 0.12)
 	_altura_do_golpe = ALTURA_ARMADO + 0.1
 	_golpeando = true
 	create_tween().tween_property(self, "_balanco_forca", 0.35, 0.6)
-	create_tween().tween_property(_pose_esq, "peso", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
-	create_tween().tween_property(self, "_altura_do_golpe", ALTURA_ARMADO, 0.8).set_trans(Tween.TRANS_SINE)
+	_mexer(_pose_esq, "peso", 1.0, 0.8, 0.15)
+	_mexer(self, "_altura_do_golpe", ALTURA_ARMADO, 0.9, 0.1)
 	fp.tocar(&"defesa", 0.0, 0.5)
 	fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06)), 2.0, 2.0)
 	await _real(1.3)
@@ -271,10 +307,8 @@ func _passo_3_quebrar() -> void:
 ## esquerda volta pro clipe (é por ele que o `hand_fire` acha a mão).
 func _passo_4_fogo() -> void:
 	_pose_dir.alvo_palma = PALMA_SEGURA
-	var desce := create_tween().set_parallel(true)
-	desce.tween_property(_pose_dir, "alvo_pulso", PULSO_SEGURA + Vector3(0.1, -0.09, 0.0), 0.9) \
-		.set_trans(Tween.TRANS_SINE)
-	desce.tween_property(_pose_esq, "peso", 0.0, 1.0).set_trans(Tween.TRANS_SINE)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_SEGURA + Vector3(0.1, -0.09, 0.0), 0.9)
+	_mexer(_pose_esq, "peso", 0.0, 1.1, 0.12)
 	await _real(0.5)
 	_pose_esq.direcao_antebraco = Vector3.ZERO
 	fp.mirar(_olho, _no_espaco_da_camera(Vector3(-0.1, -0.03, -0.3)), 1.0, 1.0)
@@ -289,9 +323,7 @@ func _passo_4_fogo() -> void:
 func _passo_5_olhar() -> void:
 	fp.tocar(&"guardar", 0.45, 1.2)
 	fp.mirar(_olho, _olho + _frente * 6.0, 0.7, 0.7)
-	var guarda := create_tween()
-	guarda.tween_property(_pose_dir, "alvo_pulso", PULSO_BOLSO, 2.4) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.3)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_BOLSO, 2.4, 0.3)
 	await _real(1.6)
 	var escurece := create_tween().set_ignore_time_scale()
 	escurece.tween_property(_preto, "color:a", 1.0, 4.5).set_trans(Tween.TRANS_SINE)
@@ -351,7 +383,7 @@ func _colar_amuleto() -> void:
 		return
 	if _golpeando:
 		# a palma de cima fica sobre a de baixo, na altura do golpe
-		var pc: Vector3 = _cam.global_transform.affine_inverse() * _pose_dir.palma_mundo
+		var pc: Vector3 = _ref.global_transform.affine_inverse() * _pose_dir.palma_mundo
 		_pose_esq.alvo_pulso = pc + Vector3(-0.035, _altura_do_golpe, 0.05)
 	if not _na_palma:
 		return
@@ -554,6 +586,7 @@ func _seguir_o_fogo() -> void:
 func _process(delta: float) -> void:
 	if _pose_dir == null:
 		return
+	_inercia(delta)
 	_relogio += delta
 	var t := _relogio
 	var folego := sin(t * TAU / 4.1 - 0.8)
@@ -561,11 +594,75 @@ func _process(delta: float) -> void:
 	_pose_dir.balanco = Vector3(
 		sin(t * 0.61 + 0.3) * 0.003,
 		folego * 0.004 + sin(t * 0.83 + 1.7) * 0.0015,
-		sin(t * 0.47 + 2.2) * 0.003) * f
+		sin(t * 0.47 + 2.2) * 0.003) * f + _entrada_dir
 	_pose_esq.balanco = Vector3(
 		sin(t * 0.57 + 1.9) * 0.003,
 		sin(t * TAU / 4.1 - 1.3) * 0.004 + sin(t * 0.77 + 0.4) * 0.0015,
-		sin(t * 0.51 + 0.9) * 0.003) * f
+		sin(t * 0.51 + 0.9) * 0.003) * f + _entrada_esq
+
+
+## As mãos ficam um pouco pra trás da câmera e se recompõem depois: uma
+## "câmera atrasada" corre atrás da de verdade numa mola, e a diferença entre
+## as duas vai pro nó das mãos e pra referência das poses (`_ref`). O fogo da
+## esquerda mede pelo esqueleto, então vai junto.
+func _inercia(delta: float) -> void:
+	if delta <= 0.0 or _ref == null:
+		return
+	var q_cam := _cam.global_basis.get_rotation_quaternion()
+	var erro := _vetor_de_giro(q_cam * _q_atrasado.inverse())
+	_giro_vel += (erro * MOLA_GIRO * MOLA_GIRO - _giro_vel * 2.0 * AMORTECIDO * MOLA_GIRO) * delta
+	var passo := _giro_vel * delta
+	if passo.length() > 0.0000001:
+		_q_atrasado = (Quaternion(passo.normalized(), passo.length()) * _q_atrasado).normalized()
+	var angulo := _vetor_de_giro(q_cam * _q_atrasado.inverse()).length()
+	if angulo > ATRASO_MAX_GIRO:
+		_q_atrasado = q_cam.slerp(_q_atrasado, ATRASO_MAX_GIRO / angulo)
+	var p_cam := _cam.global_position
+	_pos_vel += ((p_cam - _pos_atrasada) * MOLA_POSICAO * MOLA_POSICAO
+		- _pos_vel * 2.0 * AMORTECIDO * MOLA_POSICAO) * delta
+	_pos_atrasada += _pos_vel * delta
+	if _pos_atrasada.distance_to(p_cam) > ATRASO_MAX_POSICAO:
+		_pos_atrasada = p_cam + (_pos_atrasada - p_cam).normalized() * ATRASO_MAX_POSICAO
+	var r := Basis(q_cam.inverse() * _q_atrasado)
+	var t := q_cam.inverse() * (_pos_atrasada - p_cam)
+	var atraso := Transform3D(r, PIVO_DO_CORPO - r * PIVO_DO_CORPO + t)
+	_ref.transform = atraso
+	fp.maos.transform = atraso * _maos_base
+
+
+## O giro de um quaternion como vetor (eixo * ângulo), pelo caminho curto.
+static func _vetor_de_giro(q: Quaternion) -> Vector3:
+	if q.w < 0.0:
+		q = -q
+	var v := Vector3(q.x, q.y, q.z)
+	var s := v.length()
+	if s < 0.000001:
+		return v * 2.0
+	return v / s * 2.0 * atan2(s, q.w)
+
+
+## Um movimento de mão que não é de máquina: vai de onde está até `alvo` em
+## `duracao` s, mas a velocidade muda no caminho (dois solavancos sorteados a
+## cada chamada, então nenhuma mão nem nenhuma vez sai igual). `real` ignora a
+## câmera lenta.
+func _mexer(obj: Object, prop: String, alvo, duracao: float, atraso: float = 0.0,
+		real: bool = false) -> Tween:
+	var a1 := randf_range(-0.45, 0.45)
+	var a2 := randf_range(-0.3, 0.3)
+	var estado := {}
+	var tw := create_tween()
+	if real:
+		tw.set_ignore_time_scale()
+	if atraso > 0.0:
+		tw.tween_interval(atraso)
+	tw.tween_method(func(u: float) -> void:
+		if not estado.has("de"):
+			estado["de"] = obj.get(prop)
+		# tempo torto, mas sempre andando pra frente (|a1| + |a2| < 1)
+		var w := u + a1 * sin(TAU * u) / TAU + a2 * sin(2.0 * TAU * u) / (2.0 * TAU)
+		var k := 0.5 - 0.5 * cos(PI * clampf(w, 0.0, 1.0))
+		obj.set(prop, estado["de"] + (alvo - estado["de"]) * k), 0.0, 1.0, duracao)
+	return tw
 
 
 func _espelho(v: Vector3) -> Vector3:
