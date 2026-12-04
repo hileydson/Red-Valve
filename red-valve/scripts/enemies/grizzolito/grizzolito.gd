@@ -79,6 +79,27 @@ var _avisou_amuleto := false
 var _acertos_no_piso := 0
 var _rel_voadora := 0.0
 
+## VOADORA E DASH (2026-12-03):
+## - antes de saltar ele AVISA (para, ruge, clarao vermelho) por AVISO_VOADORA s;
+## - na arena, ~TUTORIAL_EM s depois de comecar, ele forca a voadora e no aviso o
+##   jogo pausa ensinando o dash pro lado (uma vez por save);
+## - depois da voadora, as vezes fica AJOELHADO s de joelhos (hora de bater);
+## - muito tempo sem voadora: salto longo pra tras e voadora;
+## - caiu da arena: SOME_NA_QUEDA s depois volta num salto alto, dentro dela.
+const AVISO_VOADORA := 0.75
+const TUTORIAL_EM := 6.0
+const TUTORIAL_DASH := "dash_grizzolito"
+const AJOELHADO := 3.0
+const CHANCE_AJOELHAR := 0.45
+const SEM_VOADORA_MAX := 14.0
+const SOME_NA_QUEDA := 3.0
+var _tempo_arena := 0.0
+var _sem_voadora := 0.0
+var _centro_arena := Vector3.ZERO
+var _chao_arena := 0.0
+var _voltando := false
+var _luz_aviso: OmniLight3D
+
 @onready var forma_colisao: CollisionShape3D = $forma
 @onready var som_passos: AudioStreamPlayer3D = $sons/passos
 @onready var som_golpe: AudioStreamPlayer3D = $sons/golpe
@@ -145,6 +166,8 @@ func _tocar(clipe: StringName, mistura: float = 0.2, vel: float = 1.0) -> void:
 ## Chamado uma vez, quando a arena solta a luta: o homem vira o primeiro monstro.
 func _chegou_na_arena() -> void:
 	_na_arena = true
+	_centro_arena = global_position
+	_chao_arena = global_position.y
 	if forma == 0:
 		await _transformar_em(1)
 
@@ -233,6 +256,14 @@ func _physics_process(delta: float) -> void:
 			or not player.is_in_group("player"):
 		player = get_tree().get_first_node_in_group("player")
 
+	# caiu da arena: some no fundo e volta num salto alto
+	if _na_arena and not _voltando and global_position.y < _chao_arena - 6.0:
+		_voltar_pra_arena()
+		return
+	if _voltando:
+		move_and_slide()
+		return
+
 	if _ocupado:
 		# a voadora anda pra frente sozinha; o resto fica no lugar
 		if _rel_voadora > 0.0:
@@ -259,6 +290,17 @@ func _physics_process(delta: float) -> void:
 
 	_respiro -= delta
 	var dados: Dictionary = FORMAS[forma]
+	if _na_arena:
+		_tempo_arena += delta
+		_sem_voadora += delta
+		var tutorial := not SaveManager.tutorial_visto(TUTORIAL_DASH) and _tempo_arena >= TUTORIAL_EM
+		if (tutorial or _sem_voadora >= SEM_VOADORA_MAX) and _respiro <= 0.0 \
+				and not _jogador_intocavel():
+			if dist < VOADORA_MIN:
+				_salto_pra_tras()
+			else:
+				_golpe_voadora()
+			return
 	if _respiro <= 0.0 and de_frente and not _jogador_intocavel():
 		if dist <= ALCANCE_SOCO:
 			_golpe_soco()
@@ -331,7 +373,24 @@ func _golpe_chute() -> void:
 ## O salto com a perna esticada: o corpo vai VOADORA_SALTO metros pra frente
 ## enquanto o clipe está no ar, e acerta quem estiver no caminho.
 func _golpe_voadora() -> void:
-	_comecar_golpe(&"voadora")
+	_sem_voadora = 0.0
+	# o AVISO: para, encara, ruge e acende vermelho — da' tempo de sair da frente
+	_comecar_golpe(&"rugido")
+	_som(som_voz, "res://assets/sounds/enemies/inimigo_1_voice_attack.mp3", 0.6)
+	_piscar_aviso()
+	if _na_arena and not SaveManager.tutorial_visto(TUTORIAL_DASH):
+		await _ensinar_dash()
+	var t_aviso := 0.0
+	while t_aviso < AVISO_VOADORA:
+		await get_tree().physics_frame
+		if not _golpe_vale():
+			return
+		t_aviso += get_physics_process_delta_time()
+		if is_instance_valid(player):
+			var p := player.global_position - global_position
+			rotation.y = rotate_toward(rotation.y, atan2(p.x, p.z), GIRO * 1.5 * get_physics_process_delta_time())
+	_clipe = &""
+	_tocar(&"voadora", 0.08)
 	_som(som_voz, "res://assets/sounds/enemies/inimigo_1_voice_attack.mp3", 0.8)
 	await get_tree().create_timer(VOADORA_JANELA.x, false).timeout
 	if not _golpe_vale():
@@ -357,7 +416,113 @@ func _golpe_voadora() -> void:
 		if not acertou and _tentar_acertar(1.6, int(FORMAS[forma]["voadora"]), RECUO_NO_JOGADOR + 1.0):
 			acertou = true
 	_rel_voadora = 0.0
+	if _na_arena and randf() < CHANCE_AJOELHAR:
+		await _ajoelhar()
+		return
 	await _fim_do_golpe(0.45)
+
+
+## Clarao vermelho no corpo: o sinal de que a voadora vem ai'.
+func _piscar_aviso() -> void:
+	if not is_instance_valid(_luz_aviso):
+		_luz_aviso = OmniLight3D.new()
+		_luz_aviso.light_color = Color(1.0, 0.15, 0.08)
+		_luz_aviso.omni_range = 4.5
+		_luz_aviso.shadow_enabled = false
+		add_child(_luz_aviso)
+		_luz_aviso.position = Vector3.UP * float(FORMAS[forma]["altura"]) * 0.6
+	_luz_aviso.light_energy = 0.0
+	var tw := create_tween()
+	tw.tween_property(_luz_aviso, "light_energy", 6.0, AVISO_VOADORA * 0.35)
+	tw.tween_property(_luz_aviso, "light_energy", 2.0, AVISO_VOADORA * 0.25)
+	tw.tween_property(_luz_aviso, "light_energy", 6.0, AVISO_VOADORA * 0.2)
+	tw.tween_property(_luz_aviso, "light_energy", 0.0, 0.4)
+	GlobalUtils.shake_camera(0.2, 0.12)
+
+
+## A primeira voadora da arena: pausa e ensina o dash.
+func _ensinar_dash() -> void:
+	SaveManager.marcar_tutorial(TUTORIAL_DASH)
+	await get_tree().create_timer(0.25, false).timeout
+	get_tree().paused = true
+	var d = load("res://scripts/ui/dialogo_re.gd").new()
+	get_tree().root.add_child(d)
+	await d.falar([tr("TUTORIAL_DASH_PAD" if GlobalEvents.usando_controle else "TUTORIAL_DASH_KB"),
+		tr("TUTORIAL_DASH_2")])
+	get_tree().paused = false
+	GlobalEvents.bloquear_dash_por()
+
+
+## De joelhos por AJOELHADO s depois da voadora: o comeco do clipe de morrer,
+## parado com ele no chao, e o rugido pra levantar.
+func _ajoelhar() -> void:
+	_clipe = &""
+	_tocar(&"morrer", 0.15)
+	await get_tree().create_timer(0.55, false).timeout
+	if not _golpe_vale():
+		return
+	if _anim:
+		_anim.pause()
+	_som(som_voz, "res://assets/sounds/igreja/grito_transformacao.ogg", 1.3)
+	await get_tree().create_timer(AJOELHADO, false).timeout
+	if not _golpe_vale():
+		return
+	_clipe = &""
+	_tocar(&"rugido", 0.25)
+	await _fim_do_golpe(0.7)
+
+
+## Longe da voadora (o jogador colado nele): salta longe pra tras e ja' emenda.
+func _salto_pra_tras() -> void:
+	_comecar_golpe(&"correr")
+	var frente := Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+	velocity = -frente * 7.5 + Vector3.UP * 7.0
+	_rel_voadora = 0.9
+	_som(som_voz, "res://assets/sounds/enemies/inimigo_1_voice_attack.mp3", 0.7)
+	await get_tree().create_timer(0.35, false).timeout
+	while is_inside_tree() and not dead and not is_on_floor():
+		await get_tree().physics_frame
+	if not is_inside_tree() or dead:
+		return
+	_rel_voadora = 0.0
+	velocity = Vector3.ZERO
+	GlobalUtils.shake_camera(0.25, 0.25)
+	_ocupado = false
+	_respiro = 0.0
+	_golpe_voadora()
+
+
+## Caiu da arena: some por SOME_NA_QUEDA s e volta caindo do alto, num ponto
+## da arena perto do meio, com tremor na chegada.
+func _voltar_pra_arena() -> void:
+	_voltando = true
+	_ocupado = true
+	velocity = Vector3.ZERO
+	visible = false
+	await get_tree().create_timer(SOME_NA_QUEDA, false).timeout
+	if not is_inside_tree() or dead:
+		return
+	var ang := randf() * TAU
+	var ponto := _centro_arena + Vector3(cos(ang), 0.0, sin(ang)) * randf_range(2.0, 6.0)
+	global_position = ponto + Vector3.UP * 14.0
+	velocity = Vector3.DOWN * 4.0
+	visible = true
+	_clipe = &""
+	_tocar(&"voadora", 0.05)
+	_som(som_voz, "res://assets/sounds/igreja/grito_transformacao.ogg", 0.8)
+	while is_inside_tree() and not dead and not is_on_floor():
+		velocity.y -= GRAVIDADE * get_physics_process_delta_time()
+		await get_tree().physics_frame
+		if global_position.y < _chao_arena - 6.0:
+			global_position = ponto + Vector3.UP * 3.0
+	if not is_inside_tree() or dead:
+		return
+	GlobalUtils.shake_camera(0.5, 0.45)
+	_som(som_impacto, "res://assets/sounds/igreja/cabecada.ogg", 0.6)
+	_voltando = false
+	_clipe = &""
+	_tocar(&"rugido", 0.2)
+	await _fim_do_golpe(0.9)
 
 
 func _comecar_golpe(clipe: StringName) -> void:

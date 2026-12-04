@@ -157,6 +157,39 @@ enum Estado { VAGANDO, PARADO, CACANDO, TRANCO, AGARRANDO, MORTO }
 ## Desliga a cena de primeira pessoa (encontro roteirizado): volta ao
 ## encostao comum.
 @export var permite_agarrao: bool = true
+## Entra no agarrao ja' agarrando (sem a chegada lenta: ver player_grab.gd).
+var agarrao_rapido := true
+
+## PERCEPCAO (2026-12-03): so' comeca a cacar se VE o Maycow — de frente (cone
+## de VISAO_GRAUS pra cada lado) e sem parede no meio — ou se ele passa
+## CORRENDO perto. Andando atras dele ou do outro lado do muro, nao nota.
+## Cacando, se perde o Maycow de vista por PERDE_DE_VISTA s, volta a vagar
+## onde nasceu.
+const VISAO_GRAUS := 65.0
+const OUVE_CORRIDA := 6.0
+const OUVE_ATRAVES := 3.0
+const VEL_CORRENDO := 3.0
+const PERDE_DE_VISTA := 3.0
+var _visto_em: float = -10.0
+
+## TIROS: morre com 4 ou 5 tiros (sorteado por lekroso), venha de onde vier o
+## tiro. Cada tiro tira no minimo max_health / _tiros; chumbos da cacadeira do
+## mesmo disparo (mesmo quadro) contam como um tiro so'.
+var _tiros: int = 4
+var _ultimo_tiro_us: int = 0
+
+## REACAO: cada tiro para o avanco e da' meio passo pra tras.
+const RECUO_TEMPO := 0.32
+const RECUO_VEL := 1.1
+var _recuo_ate: float = -10.0
+var _recuo_dir: Vector3 = Vector3.ZERO
+
+## BRACOS: cacando, os bracos erguidos pro Maycow vem e vao (clipe "andar" x
+## "vagar"); e cada lekroso persegue por um rumo um pouco diferente.
+var _bracos_erguidos := true
+var _bracos_relogio: float = 0.0
+var _desvio_caca: float = 0.0
+var _desvio_relogio: float = 0.0
 ## O encostao dentro da arena.
 @export var attack_damage: int = 15
 
@@ -244,6 +277,7 @@ var _arranques_na_janela: int = 0
 # ======================================================================= vida
 
 func _ready() -> void:
+	_tiros = 4 if randf() < 0.5 else 5
 	_rng.randomize()
 	add_to_group("enemies")
 	current_health = max_health
@@ -358,6 +392,16 @@ func _physics_process(delta: float) -> void:
 		_ultimo_toque = agora
 		_pegar(agora)
 
+	if agora < _recuo_ate and _estado != Estado.AGARRANDO:
+		# levou tiro: nada de ir pra frente, meio passo pra tras
+		var k := (_recuo_ate - agora) / RECUO_TEMPO
+		velocity.x = _recuo_dir.x * RECUO_VEL * k
+		velocity.z = _recuo_dir.z * RECUO_VEL * k
+		move_and_slide()
+		_rastro(delta)
+		_pingar(delta)
+		return
+
 	match _estado:
 		Estado.TRANCO:
 			_passo_tranco(delta, agora)
@@ -366,8 +410,13 @@ func _physics_process(delta: float) -> void:
 			velocity.z = move_toward(velocity.z, 0.0, 4.0 * delta)
 		_:
 			var ve := not sombra and dist < distancia_perseguir and agora > _solto_ate \
-				and agora > _calmo_ate and not GlobalEvents.in_cutscene
+				and agora > _calmo_ate and not GlobalEvents.in_cutscene \
+				and _percebe(dist, _estado == Estado.CACANDO)
+			if ve:
+				_visto_em = agora
 			if _estado == Estado.CACANDO and _longe_de_casa():
+				_voltar_pra_casa(agora)
+			elif _estado == Estado.CACANDO and not sombra and agora - _visto_em > PERDE_DE_VISTA:
 				_voltar_pra_casa(agora)
 			elif _estado == Estado.CACANDO and (sombra or dist > distancia_desistir):
 				_parar_de_cacar()
@@ -487,6 +536,43 @@ func _voltar_pra_casa(agora: float) -> void:
 	_troca_destino = maxf(_troca_destino, distancia_coleira / maxf(velocidade_vagar, 0.1))
 
 
+## Ve' ou ouve o Maycow? (ver PERCEPCAO). `ja_cacando`: o cone nao importa
+## mais — de olho nele, so' a parede no meio faz perder.
+func _percebe(dist: float, ja_cacando: bool) -> bool:
+	if not is_instance_valid(player):
+		return false
+	var livre := _linha_livre()
+	if ja_cacando:
+		return livre
+	var corre := Vector2(player.velocity.x, player.velocity.z).length() >= VEL_CORRENDO
+	if corre and (dist <= OUVE_ATRAVES or (livre and dist <= OUVE_CORRIDA)):
+		return true
+	if not livre:
+		return false
+	var para := player.global_position - global_position
+	para.y = 0.0
+	var frente := global_basis.z
+	frente.y = 0.0
+	if para.length() < 0.01 or frente.length() < 0.01:
+		return true
+	return rad_to_deg(frente.normalized().angle_to(para.normalized())) <= VISAO_GRAUS
+
+
+## Da cabeca dele ate' o peito do Maycow, sem cenario no meio.
+func _linha_livre() -> bool:
+	var de := global_position + Vector3.UP * (altura * 0.85)
+	var ate := player.global_position + Vector3.UP * 0.4
+	var fora: Array[RID] = [get_rid()]
+	if player is CollisionObject3D:
+		fora.append((player as CollisionObject3D).get_rid())
+	var q := PhysicsRayQueryParameters3D.create(de, ate, MASCARA_CENARIO, fora)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	# outro inimigo no meio nao conta como parede
+	return hit["collider"] is CharacterBody3D
+
+
 func _cacar(delta: float, dist: float, agora: float) -> void:
 	if not is_instance_valid(player):
 		_parar_de_cacar()
@@ -496,7 +582,20 @@ func _cacar(delta: float, dist: float, agora: float) -> void:
 	if dist <= distancia_bote and agora - _ultimo_toque > 1.6:
 		_bote(para, delta)
 		return
-	_andar(para, velocidade_caca, &"andar", delta, 0.22)
+	# bracos erguidos so' as vezes
+	_bracos_relogio -= delta
+	if _bracos_relogio <= 0.0:
+		_bracos_erguidos = not _bracos_erguidos
+		_bracos_relogio = _rng.randf_range(2.0, 5.0) if _bracos_erguidos else _rng.randf_range(1.5, 4.0)
+	# cada um por um rumo: o desvio some perto do Maycow
+	_desvio_relogio -= delta
+	if _desvio_relogio <= 0.0:
+		_desvio_caca = _rng.randf_range(-0.6, 0.6)
+		_desvio_relogio = _rng.randf_range(2.5, 6.0)
+	var peso := clampf((dist - 3.5) / 6.0, 0.0, 1.0)
+	if peso > 0.0:
+		para = para.rotated(Vector3.UP, _desvio_caca * peso)
+	_andar(para, velocidade_caca, &"andar" if _bracos_erguidos else &"vagar", delta, 0.22)
 
 
 ## Os ultimos dois metros: sem o andar torto, virando rapido e acelerando
@@ -759,6 +858,12 @@ func _dano_na_zona(zona: String, quanto: int, por_caixa: bool) -> void:
 
 
 func _dano_na_zona_sem_lembrar(zona: String, quanto: int, por_caixa: bool) -> void:
+	# um tiro = no minimo 1/_tiros da vida; o mesmo quadro (chumbos) conta uma vez
+	var agora_us := Time.get_ticks_usec()
+	if agora_us - _ultimo_tiro_us > 60000:
+		_ultimo_tiro_us = agora_us
+		quanto = maxi(quanto, int(ceil(float(max_health) / float(_tiros))))
+		_reagir_ao_tiro(zona)
 	current_health = clampi(current_health - quanto, 0, max_health)
 	if is_instance_valid(player) and player.has_method("add_cogblade_power"):
 		player.add_cogblade_power(float(quanto), _centro_da_zona(zona))
@@ -787,6 +892,26 @@ func _dano_na_zona_sem_lembrar(zona: String, quanto: int, por_caixa: bool) -> vo
 	if _estado != Estado.TRANCO and _estado != Estado.AGARRANDO and not _no_bote() \
 			and _rng.randf() < 0.45:
 		_tranco(&"dano", 0.0, 0.1)
+
+
+## Cada tiro: o avanco para, ele da' meio passo pra tras e a parte atingida
+## tomba pra tras (ombro, cabeca, tronco...).
+func _reagir_ao_tiro(zona: String) -> void:
+	if dead or _estado == Estado.AGARRANDO:
+		return
+	var de := player.global_position if is_instance_valid(player) else global_position - global_basis.z
+	var dir := global_position - de
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else -global_basis.z
+	_recuo_dir = dir
+	_recuo_ate = Time.get_ticks_msec() / 1000.0 + RECUO_TEMPO
+	var z: Dictionary = _zonas.get(zona, {})
+	var osso := String(z.get("osso", "chest"))
+	var graus := 22.0 if osso == "head" else (12.0 if osso in ["chest", "hips"] else 28.0)
+	if _ossos and _ossos.has_method("impacto"):
+		_ossos.impacto(osso, Vector3.UP.cross(dir), graus)
+		if osso != "chest" and osso != "head":
+			_ossos.impacto("chest", Vector3.UP.cross(dir), 6.0)
 
 
 ## No maximo duas pecas a cada 0,15 s: os 7 chumbos de um tiro de cacadeira

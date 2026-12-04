@@ -6,7 +6,7 @@
 shader = ExtResource("1_ng5bf")
 shader_parameter/pixel_size = 0.0010000000475
 shader_parameter/color_depth = 32
-shader_parameter/jitter_intensity = 0.001
+shader_parameter/jitter_intensity = 0.0003
 shader_parameter/vignette_strength = 0.0030000001425
 shader_parameter/scanline_intensity = 0.1
 shader_parameter/tint_color = Color(1, 1, 1, 1)

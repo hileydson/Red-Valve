@@ -183,17 +183,43 @@ func _ready() -> void:
 
 ## Monta a lista de tipos. O `initial_delay` entra como primeiro cooldown de
 ## todo mundo: ninguem nasce enquanto o "CAPITULO 1" ainda esta na tela.
+##
+## O ELENCO CRESCE COM A HISTORIA (pedido de 2026-12-03): no Capitulo 1 a
+## cidade e' so' de lekrosos; o Capitulo 2 traz o vizinho, o 3 o Cobalt, o 4 o
+## Shadow Rock e o 5 o Shadow Seraph. O zumbi saiu da rua. Todo intervalo e'
+## dividido por FREQUENCIA (30% mais encontros), com o teto de 2 vivos.
+const FREQUENCIA := 1.3
+const LEKROSOS := ["res://scenes/enemies/lekrosos/lekroso_1.tscn",
+	"res://scenes/enemies/lekrosos/lekroso_2.tscn", "res://scenes/enemies/lekrosos/lekroso_3.tscn"]
+@export var lekroso_max_active: int = 2
+@export var lekroso_min_interval: float = 4.0
+@export var lekroso_max_interval: float = 9.0
+
 func _monta_tipos() -> void:
-	_registra_tipo("zumbi", zombie_scene, "res://scenes/enemies/zombie_1.tscn",
-		zombie_max_active, zombie_min_interval, zombie_max_interval)
-	_registra_tipo("vizinho", vizinho_scene, "res://scenes/enemies/folded_neighbor.tscn",
-		vizinho_max_active, vizinho_min_interval, vizinho_max_interval, vizinho_aproximacao)
-	_registra_tipo("cobalt", cobalt_scene, "res://scenes/enemies/the_cobalt_husker.tscn",
-		cobalt_max_active, cobalt_min_interval, cobalt_max_interval)
-	_registra_tipo("seraph", seraph_scene, "res://scenes/enemies/shadow_seraph.tscn",
-		seraph_max_active, seraph_min_interval, seraph_max_interval, seraph_aproximacao)
-	_registra_tipo("rock", rock_scene, "res://scenes/enemies/shadow_rock.tscn",
-		rock_max_active, rock_min_interval, rock_max_interval, rock_aproximacao)
+	var cap := Eventos.capitulo_atual()
+	_registra_tipo("lekroso", null, LEKROSOS[0],
+		lekroso_max_active, lekroso_min_interval, lekroso_max_interval)
+	if not _tipos.is_empty():
+		# um lekroso diferente a cada vez: os tres modelos em rodizio
+		var cenas: Array = []
+		for c in LEKROSOS:
+			var pc := load(c) as PackedScene
+			if pc: cenas.append(pc)
+		cenas.shuffle()
+		_tipos[0]["cenas"] = cenas
+		_tipos[0]["indice"] = 0
+	if cap >= Eventos.CAPITULO_2:
+		_registra_tipo("vizinho", vizinho_scene, "res://scenes/enemies/folded_neighbor.tscn",
+			vizinho_max_active, vizinho_min_interval, vizinho_max_interval, vizinho_aproximacao)
+	if cap >= Eventos.CAPITULO_3:
+		_registra_tipo("cobalt", cobalt_scene, "res://scenes/enemies/the_cobalt_husker.tscn",
+			cobalt_max_active, cobalt_min_interval, cobalt_max_interval)
+	if cap >= Eventos.CAPITULO_4:
+		_registra_tipo("rock", rock_scene, "res://scenes/enemies/shadow_rock.tscn",
+			rock_max_active, rock_min_interval, rock_max_interval, rock_aproximacao)
+	if cap >= Eventos.CAPITULO_5:
+		_registra_tipo("seraph", seraph_scene, "res://scenes/enemies/shadow_seraph.tscn",
+			seraph_max_active, seraph_min_interval, seraph_max_interval, seraph_aproximacao)
 
 
 ## `aproximacao` > 0 sobrescreve, so pra este tipo, o `distance_to_aproach`
@@ -214,8 +240,8 @@ func _registra_tipo(nome: String, cena: PackedScene, caminho_padrao: String,
 		"cena": pack,
 		"nome": nome,
 		"max_ativos": max_ativos,
-		"min_intervalo": min_intervalo,
-		"max_intervalo": max_intervalo,
+		"min_intervalo": min_intervalo / FREQUENCIA,
+		"max_intervalo": max_intervalo / FREQUENCIA,
 		"aproximacao": aproximacao,
 		"cooldown": initial_delay,
 	})
@@ -251,8 +277,11 @@ func _physics_process(delta: float) -> void:
 	# que dois relogios batam junto: dois inimigos brotando no mesmo instante
 	# denunciam o sistema.
 	var total := _vivos()
+	# Com o Jonny no colo o caminho ate' o hospital tem de pesar: os relogios
+	# andam mais rapido (mais encontros), o teto de vivos continua o mesmo.
+	var passo := tick_interval * (1.3 if _player.get("carregando_jonny") == true else 1.0)
 	for tipo in _tipos:
-		tipo["cooldown"] = float(tipo["cooldown"]) - tick_interval
+		tipo["cooldown"] = float(tipo["cooldown"]) - passo
 		if float(tipo["cooldown"]) > 0.0:
 			continue
 		if total >= max_active or _vivos_do_tipo(tipo) >= int(tipo["max_ativos"]) \
@@ -366,6 +395,10 @@ func _vivos() -> int:
 
 func _nasce(tipo: Dictionary, pos: Vector3, ppos: Vector3) -> void:
 	var cena: PackedScene = tipo["cena"]
+	if tipo.has("cenas") and not (tipo["cenas"] as Array).is_empty():
+		var cenas: Array = tipo["cenas"]
+		cena = cenas[int(tipo["indice"]) % cenas.size()]
+		tipo["indice"] = int(tipo["indice"]) + 1
 	var raiz := cena.instantiate() as Node3D
 	if raiz == null:
 		return

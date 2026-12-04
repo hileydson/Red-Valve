@@ -532,10 +532,12 @@ def _prop(tipo, sala, x, z, giro, **extra):
     # `bloqueia` chega em medidas LOCAIS do movel (largura x profundidade).
     # Girado 90 graus, largura vira profundidade — e e' a pegada em
     # coordenadas de MUNDO que o navmesh precisa furar.
+    # (a altura, terceiro valor opcional, nao gira)
     if d.get("bloqueia"):
-        lx, lz = d["bloqueia"]
+        lx, lz = d["bloqueia"][0], d["bloqueia"][1]
+        resto = tuple(d["bloqueia"][2:])
         if abs(math.cos(giro)) < 0.5:
-            d["bloqueia"] = (lz, lx)
+            d["bloqueia"] = (lz, lx) + resto
     # Item da lista FISICOS: a caixa de colisao sai direto do AABB do .gltf, ja'
     # no tamanho e centro certos. Ganha corpo fisico PROPRIO, entao a caixa
     # estatica de `bloqueia` fica sem sentido aqui (os dois no mesmo lugar so'
@@ -754,10 +756,10 @@ def _secretaria(s, d):
         modelo_na_parede(s, "office_notepads", "n", 0.26, 1.30, "papel",
                          dy=0.76),
         modelo_na_parede(s, "wall_clock", "n", 0.80, 0.12, "relogio", dy=2.60),
-        # a TV de tubo em cima do 2o gaveteiro (pendurada a 1,10 m na parede
-        # ela flutuava: aparelho de tubo nao tem suporte de parede)
-        modelo_na_parede(s, "television_02", "l", 0.55, 0.42, "tv",
-                         dy=_topo("drawer_cabinet")),
+        # a TV de tubo em cima da 2a mesa. Pendurada na parede ela flutuava, e
+        # no "topo" do gaveteiro tambem: ele e' uma estante ABERTA, a 1,88 m so'
+        # tem a armacao de ferro, nenhum tampo (2026-12-03).
+        modelo_na_parede(s, "television_02", "n", 0.56, 1.18, "tv", dy=0.76),
     ]
     return itens
 
@@ -797,7 +799,7 @@ def _biblioteca(s, d):
             n += 1
             itens.append(caixas_solto(s, estante_com_livros(n), px, z,
                                       math.pi * 0.5, "estante_%d" % n,
-                                      bloqueia=(0.6, 2.7)))
+                                      bloqueia=(2.7, 0.6, 2.1)))
         z += 3.4
     itens.append(modelo_na_parede(s, "wooden_bookshelf_worn", "n", 0.30, 0.40,
                                   "armario_livros"))
@@ -812,13 +814,16 @@ def _biblioteca(s, d):
 
 
 def _laboratorio(s, d):
+    # `bloqueia` e' LOCAL (largura x profundidade [x altura]). Escrito em
+    # mundo, ele girava de novo e a caixa saia ATRAVESSADA da parede: a
+    # "parede invisivel" do laboratorio e da biblioteca (2026-12-03).
     itens = [
         caixas_na_parede(s, pia_bancada(2.40), "o", 0.22, 0.45, "pia",
-                         bloqueia=(0.8, 2.5)),
+                         bloqueia=(2.45, 0.7, 1.0)),
         caixas_na_parede(s, bancada(4.00), "o", 0.66, 0.45, "bancada_o",
-                         bloqueia=(0.8, 4.1)),
+                         bloqueia=(4.05, 0.7, 0.92)),
         caixas_na_parede(s, bancada(4.00), "l", 0.40, 0.45, "bancada_l",
-                         bloqueia=(0.8, 4.1)),
+                         bloqueia=(4.05, 0.7, 0.92)),
         caixas_na_parede(s, lousa(3.0, 1.1), "n", 0.5, 0.10, "lousa", dy=1.55),
         modelo_na_parede(s, "steel_frame_shelves_02", "s", 0.30, 0.45,
                          "prateleira_1"),
@@ -837,7 +842,7 @@ def _laboratorio(s, d):
         z = s["z0"] + (s["z1"] - s["z0"]) * f
         itens.append(caixas_solto(s, bancada(5.00, 1.10, 0.90), cx, z,
                                   math.pi * 0.5, "ilha_%d" % i,
-                                  bloqueia=(1.2, 5.1)))
+                                  bloqueia=(5.05, 1.15, 0.92)))
     return itens
 
 
@@ -959,7 +964,7 @@ def _sem_sobrepor(itens):
         if p is None or not p.get("bloqueia"):
             saida.append(p)
             continue
-        lx, lz = p["bloqueia"]
+        lx, lz = p["bloqueia"][0], p["bloqueia"][1]
         caixa = (p["x"] - lx * 0.5, p["x"] + lx * 0.5,
                  p["z"] - lz * 0.5, p["z"] + lz * 0.5)
         if any(caixa[0] < o[1] and o[0] < caixa[1] and

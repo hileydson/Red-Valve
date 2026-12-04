@@ -57,7 +57,7 @@ var _pas: Array[Dictionary] = []
 
 func _ready() -> void:
 	GlobalEvents.in_cutscene = false
-	GlobalEvents.is_maycow_normal = true
+	GlobalEvents.is_maycow_normal = not Eventos.maycow_amaldicoado()  # Cap. 5: amuleto quebrado = parasita
 	GlobalEvents.set_minimum_nevoa()
 
 	_conferir_colisao()

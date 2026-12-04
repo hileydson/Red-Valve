@@ -251,6 +251,8 @@ func _ready() -> void:
 	# nenhuma, na cor de fundo padrão. O trailer deixa essa cor no cinza de
 	# fábrica (0,3) e era esse o cinza piscando no New Game / Carregar.
 	RenderingServer.set_default_clear_color(Color.BLACK)
+	# a trilha do jogo (a luta do Grizzolito atravessa cenas) nao entra no menu
+	GlobalUtils.parar_musica(0.5)
 	var version_label := get_node_or_null("UI/VersionLabel") as Label
 	if version_label:
 		version_label.text = "v" + str(ProjectSettings.get_setting("application/config/version", "0.0"))

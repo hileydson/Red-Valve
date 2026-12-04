@@ -190,11 +190,26 @@ var agarrao_rodando: bool = false
 ## cinemática (o teto do watchdog é maior que a espera entre dois agarrões).
 var agarrao_id: int = 0
 
+## As setas do atalho (← ↑ → ↓, no inventário) não existem na fonte padrão do
+## Godot: no PC de desenvolvimento elas vinham de uma fonte do SISTEMA, e no
+## jogo exportado, em outro PC, viravam quadradinhos. A Montserrat do projeto
+## tem as setas; como reserva da fonte padrão, ela entra antes do sistema.
+func _fonte_reserva_com_setas() -> void:
+	var padrao := ThemeDB.fallback_font
+	var reserva := load("res://assets/fonts/Montserrat-ExtraBold.ttf") as Font
+	if padrao == null or reserva == null or padrao.fallbacks.has(reserva):
+		return
+	var lista := padrao.fallbacks.duplicate()
+	lista.append(reserva)
+	padrao.fallbacks = lista
+
+
 func _ready() -> void:
 	# PROCESS_MODE_ALWAYS por causa do `_input` abaixo: com a árvore pausada
 	# (menu aberto) um autoload PAUSABLE não recebe entrada nenhuma, e a
 	# detecção de dispositivo congelava justamente onde ela é usada.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_fonte_reserva_com_setas()
 
 
 func _process(delta: float) -> void:

@@ -89,7 +89,7 @@ const SAIDA_DO_CALABOUCO := Vector3(78.0, 0.0, 74.0)
 
 func _ready() -> void:
 	GlobalEvents.in_cutscene = false
-	GlobalEvents.is_maycow_normal = true
+	GlobalEvents.is_maycow_normal = not Eventos.maycow_amaldicoado()  # Cap. 5: amuleto quebrado = parasita
 	GlobalEvents.set_minimum_nevoa()
 
 	_conferir_colisao()
@@ -172,7 +172,11 @@ func _preparar_lanterna() -> void:
 		return
 	var selecao := ItemSelecionavel.new()
 	conjunto.add_child(selecao)
-	selecao.configurar(conjunto, conjunto.get_node_or_null("area") as Area3D,
+	# a mira mede pelo MODELO: o conjunto fica na origem da cena (os filhos
+	# levam a posicao de mundo), e medir por ele fazia a lanterna so' ser
+	# escolhida quando a camera, por acaso, olhava pra origem (2026-12-03)
+	var alvo := conjunto.get_node_or_null("modelo") as Node3D
+	selecao.configurar(alvo if alvo else conjunto, conjunto.get_node_or_null("area") as Area3D,
 		"PROMPT_TAKE_FLASHLIGHT")
 	selecao.pegar.connect(_pegar_lanterna)
 

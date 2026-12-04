@@ -30,6 +30,11 @@ const ESPERA_ANTES_DE_ACEITAR := 0.45
 
 var arquivo: String = ""
 var model_path: String = ""
+## Maior medida do modelo ao fundo, em unidades da câmera de leitura. 1,1 é o
+## caderno do Jimmy ocupando a tela; as CARTAS usam bem menos (ver
+## TAMANHO_CARTA): o papel atrás fica pequeno e a folha escrita é a estrela.
+var tamanho_modelo: float = 1.1
+const TAMANHO_CARTA := 0.42
 
 var _paginas: Array = []
 var _pagina := 0
@@ -168,7 +173,7 @@ func _por_modelo() -> void:
 	modelo.position = -caixa.get_center()
 	var maior := maxf(caixa.size.x, maxf(caixa.size.y, caixa.size.z))
 	if maior > 0.0:
-		_pivo.scale = Vector3.ONE * (1.1 / maior)
+		_pivo.scale = Vector3.ONE * (tamanho_modelo / maior)
 	# deitado de frente pra camera, um pouco inclinado: e' um caderno largado
 	# na mesa, visto de cima
 	_pivo.rotation = Vector3(1.15, 0.35, 0.12)

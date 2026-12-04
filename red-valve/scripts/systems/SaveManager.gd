@@ -34,6 +34,9 @@ var equipado_na_cidade: String = ""
 ## grava aqui ao sair da arvore e o proximo le' ao nascer. Nao vai pro arquivo
 ## de save: carregar um jogo (ou morrer, que carrega) comeca de vida cheia.
 var sangue_entre_cenas: int = -1
+## A vida do Maycow no momento do save. Antes ela nao ia pro arquivo, e todo
+## "Carregar" (e o game over) devolvia o Maycow com o sangue cheio. -1 = cheio.
+var sangue_salvo: int = -1
 const MAOS_VAZIAS := "-"
 
 ## Ids dos itens de cenario que ja' foram recolhidos ("hospital_municao_1"...).
@@ -72,6 +75,9 @@ var spawn_from_saved_position: bool = false
 ## O tutorial do amuleto (levar o inimigo pra arena) ja foi mostrado? Ele aparece
 ## uma unica vez na vida do save, no comeco da gameplay do Capitulo 1 na cidade.
 var tutorial_amuleto_visto: bool = false
+## Ids dos outros tutoriais/explicações de uma vez só ("realidade_cap2",
+## "dash_grizzolito", "cap5_amaldicoado"...). Ver `tutorial_visto` / `marcar_tutorial`.
+var tutoriais_vistos: Array = []
 ## O amuleto esta no pescoco? Do Capitulo 1 em diante o R3 / H tira e poe —
 ## e e' isso que troca a REALIDADE da cidade: com ele, a rua e das sombras e
 ## os inimigos enxergam o Maycow; sem ele, a rua e de gente e de carro, e os
@@ -668,6 +674,9 @@ func save_game(scene_path: String = ""):
 	# A mascara viva vence a guardada: o jogador pode ter descoberto meio
 	# predio desde o ultimo save, e quem tem isso na mao e o MapaNevoa.
 	MapaNevoa.recolher(mapas_descobertos)
+	var jogador_vivo := _jogador_da_cena() if is_inside_tree() else null
+	if jogador_vivo != null and int(jogador_vivo.current_health) > 0:
+		sangue_salvo = int(jogador_vivo.current_health)
 
 	var save_data = {
 		"current_stage": current_stage,
@@ -687,6 +696,8 @@ func save_game(scene_path: String = ""):
 		"iron_rusks": iron_rusks,
 		"arquivos_desbloqueados": arquivos_desbloqueados,
 		"tutorial_amuleto_visto": tutorial_amuleto_visto,
+		"tutoriais_vistos": tutoriais_vistos,
+		"sangue": sangue_salvo,
 		"amuleto_equipado": amuleto_equipado,
 		"escola_portao_destrancado": GlobalEvents.escola_portao_destrancado,
 		"stage_1_saved_position": stage_1_saved_position,
@@ -756,6 +767,10 @@ func load_game(slot_id: int = -1) -> bool:
 				iron_rusks_display = iron_rusks
 				arquivos_desbloqueados = data.get("arquivos_desbloqueados", [])
 				tutorial_amuleto_visto = data.get("tutorial_amuleto_visto", false)
+				tutoriais_vistos = data.get("tutoriais_vistos", [])
+				sangue_salvo = int(data.get("sangue", -1))
+				# o Maycow da cena que vai abrir nasce com o sangue do save
+				sangue_entre_cenas = sangue_salvo
 				amuleto_equipado = bool(data.get("amuleto_equipado", true))
 				GlobalEvents.escola_portao_destrancado = data.get("escola_portao_destrancado", false)
 				stage_1_saved_position = data.get("stage_1_saved_position", {})
@@ -852,6 +867,8 @@ func load_slot_data_only(slot_id: int = 1) -> bool:
 	iron_rusks_display = iron_rusks
 	arquivos_desbloqueados = data.get("arquivos_desbloqueados", [])
 	tutorial_amuleto_visto = data.get("tutorial_amuleto_visto", false)
+	tutoriais_vistos = data.get("tutoriais_vistos", [])
+	sangue_salvo = int(data.get("sangue", -1))
 	amuleto_equipado = bool(data.get("amuleto_equipado", true))
 	GlobalEvents.escola_portao_destrancado = data.get("escola_portao_destrancado", false)
 	stage_1_saved_position = data.get("stage_1_saved_position", {})
@@ -869,6 +886,7 @@ func load_slot_data_only(slot_id: int = 1) -> bool:
 
 func reset_progress() -> void:
 	sangue_entre_cenas = -1
+	sangue_salvo = -1
 	current_stage = ""
 	prolog_finished = false
 	battlefield_1_intro_played = false
@@ -888,6 +906,7 @@ func reset_progress() -> void:
 	iron_rusks_display = 0
 	arquivos_desbloqueados = []
 	tutorial_amuleto_visto = false
+	tutoriais_vistos = []
 	amuleto_equipado = true
 	stage_1_saved_position = {}
 	spawn_from_saved_position = false
@@ -970,6 +989,18 @@ func marcar_tutorial_amuleto_visto() -> void:
 	if tutorial_amuleto_visto:
 		return
 	tutorial_amuleto_visto = true
+	save_game()
+
+
+func tutorial_visto(id: String) -> bool:
+	return tutoriais_vistos.has(id)
+
+
+## Marca e grava na hora (mesmo motivo do tutorial do amuleto).
+func marcar_tutorial(id: String) -> void:
+	if tutoriais_vistos.has(id):
+		return
+	tutoriais_vistos.append(id)
 	save_game()
 
 
@@ -1328,6 +1359,20 @@ func consumir_item(item_id: String, quantidade: int) -> void:
 ## com o Maycow dela no grupo "player": o que vale e' o da cena que esta' em uso.
 func _jogador_da_cena() -> Node:
 	var cena := get_tree().current_scene if is_inside_tree() else null
+	var reserva: Node = null
+	for p in get_tree().get_nodes_in_group("player"):
+		if not ("current_health" in p) or not p.is_inside_tree():
+			continue
+		# o que esta' a' vista e rodando e' o que o jogador controla (na arena
+		# a cidade fica escondida na arvore, com o Maycow dela no mesmo grupo)
+		var vivo: bool = (p as Node3D).is_visible_in_tree() if p is Node3D else true
+		vivo = vivo and p.can_process()
+		if vivo and cena != null and (cena == p or cena.is_ancestor_of(p)):
+			return p
+		if vivo and reserva == null:
+			reserva = p
+	if reserva != null:
+		return reserva
 	for p in get_tree().get_nodes_in_group("player"):
 		if cena != null and (cena == p or cena.is_ancestor_of(p)) and "current_health" in p:
 			return p

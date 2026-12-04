@@ -114,8 +114,9 @@ func _nuca() -> void:
 	foco(1.6, 4.0, 0.06)
 	if filtro:
 		filtro.mao = 0.6
-	legenda("CAP3_DRIZZI_1", 3.2)
+	fala("Drizzi", "CAP3_DRIZZI_1")
 	await plano(de, cab, ate, cab, 4.2)
+	await esperar_fala()
 
 
 ## 2. Ela vira devagar, de frente pra ele; a câmera vai pra longe, do lado
@@ -130,10 +131,11 @@ func _vira() -> void:
 	var g0: float = drizzi.global_rotation.y
 	var g1: float = drizzi.call("giro_para", _pes())
 	var delta := wrapf(g1 - g0, -PI, PI)
-	legenda("CAP3_DRIZZI_2", 3.4)
+	fala("Drizzi", "CAP3_DRIZZI_2")
 	await fase(4.0, func(k: float) -> void:
 		drizzi.global_rotation.y = g0 + delta * suave(k)
 		plantar(longe + _lado * k * 0.6, meio + Vector3.UP * 1.0))
+	await esperar_fala()
 
 
 ## 3. Ela vem andando atrás dele e fala; ele recua de costas. A câmera fica
@@ -160,7 +162,9 @@ func _vem_atras_dele() -> void:
 		for f in falas:
 			if t >= float(f[0]) and not ditas.has(f[1]):
 				ditas[f[1]] = true
-				legenda(String(f[1]), float(f[2])))
+				fala("Drizzi", String(f[1])))
+	# as duas primeiras passam andando; a ultima espera o prompt
+	await esperar_fala()
 
 
 ## 4. Ela para e acusa; ele tenta falar; ela pega terra do chão e come.
@@ -171,19 +175,20 @@ func _acusa_e_come() -> void:
 	var meio := drizzi.global_position.lerp(_pes(), 0.5)
 	# ele fala: por cima do ombro dela, o rosto dele
 	plantar(drizzi.global_position - _rumo * 2.1 + _lado * 0.75 + Vector3.UP * 2.05, _pes() + Vector3.UP * 1.35)
-	legenda("CAP3_MAYCOW_1", 2.8)
-	await esperar(3.0)
+	fala("Maycow", "CAP3_MAYCOW_1")
+	await esperar_fala()
 	if not vale():
 		return
 	corpo.tocar(&"normal/Long_Breathe_and_Look_Around", 0.5)
 	# ela fala: do alto, os dois inteiros e pequenos (o rosto dela não ocupa a tela)
 	var alto := meio + _lado * 3.5 + Vector3.UP * 6.5
-	legenda("CAP3_DRIZZI_6", 3.2)
+	fala("Drizzi", "CAP3_DRIZZI_6")
 	await plano(alto, meio, alto - _rumo * 0.8 + Vector3.UP * 0.4, meio, 3.3)
+	await esperar_fala()
 	if not vale():
 		return
-	legenda("CAP3_DRIZZI_7", 3.4)
-	await esperar(3.5)
+	fala("Drizzi", "CAP3_DRIZZI_7")
+	await esperar_fala()
 	if not vale():
 		return
 	# abaixa e pega um punhado de terra: três-quartos pelas costas dela
@@ -197,8 +202,10 @@ func _acusa_e_come() -> void:
 	drizzi.call("tocar", &"comer", 0.25)
 	tremer(0.25, 1.4)
 	_som(SOM_MORDIDAS.pick_random(), 0.8, -2.0)
-	legenda("CAP3_MAYCOW_2", 2.6)
+	fala("Maycow", "CAP3_MAYCOW_2")
 	await plano(tres - _lado * 0.3, cab - Vector3.UP * 0.4, tres - _lado * 0.5 + _rumo * 0.3, cab, 2.4)
+	await esperar_fala()
+	await fechar_falas()
 
 
 ## 5. De joelhos, comendo terra sem parar e gritando; a poeira sobe e toma
@@ -299,8 +306,10 @@ func _olha_em_volta() -> void:
 	corpo.ap.seek(0.0, true)
 	var cab := _pes() + Vector3.UP * 1.55
 	var atras := cab + _rumo * 2.6 + _lado * 1.1 + Vector3.UP * 0.4
-	legenda("CAP3_MAYCOW_3", 2.4)
+	fala("Maycow", "CAP3_MAYCOW_3")
 	await plano(atras, cab - _rumo * 4.0, atras + _lado * 0.4, cab - _rumo * 4.0, 3.6)
+	await esperar_fala()
+	await fechar_falas()
 	if not vale():
 		return
 	corpo.tocar(&"normal/Walking", 0.3)

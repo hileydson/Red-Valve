@@ -103,8 +103,10 @@ func _nota_de_mira(camera: Camera3D) -> float:
 	if camera == null or not is_instance_valid(_raiz):
 		return INF
 	var ponto := _raiz.global_position + Vector3.UP * Balcao.ALTURA_DA_MIRA
+	# Atras da camera (no chao, aos pes do Maycow — a camera de 3a pessoa
+	# nao olha tao pra baixo): ainda vale, so' perde pra qualquer item a' vista.
 	if camera.is_position_behind(ponto):
-		return INF
+		return 5.0
 	var tela := camera.unproject_position(ponto)
 	var janela := Vector2(camera.get_viewport().get_visible_rect().size)
 	if janela.y <= 0.0:

@@ -169,7 +169,7 @@ func watchdog_agarrao(segundos: float, id: int) -> void:
 ## interrompe, este e' periferico e informativo: entra devagar, fica um tempo e
 ## sai sozinho, sem pedir atencao. E' a pista do que o jogador deve fazer agora.
 ##
-## Uso: GlobalUtils.mostrar_objetivo(tr("OBJ_X"))  -> 30s por padrao
+## Uso: GlobalUtils.mostrar_objetivo(tr("OBJ_X"))  -> fica até ser trocado ou escondido
 ##      GlobalUtils.mostrar_objetivo(tr("OBJ_X"), 0.0)  -> fica ate' mandarem sair
 ##      GlobalUtils.esconder_objetivo()
 ##
@@ -187,6 +187,10 @@ const OBJETIVO_DURACAO_PADRAO := 30.0
 
 var _objetivo_layer: CanvasLayer
 var _objetivo_label: Label
+## Texto do objetivo acabou de mudar e o aviso (deslize + brilho + som) ainda
+## não foi dado — espera a camada estar à vista (fora de cutscene).
+var _objetivo_novo: bool = false
+const SOM_OBJETIVO_NOVO := "res://assets/sounds/menu_itens/novo_objetivo.wav"
 ## Cada chamada recebe um numero. Se outro objetivo entrar antes de o tempo do
 ## anterior acabar, o timer do antigo percebe que ficou pra tras e nao apaga o
 ## texto novo.
@@ -198,20 +202,42 @@ func mostrar_objetivo(texto: String, duracao: float = OBJETIVO_DURACAO_PADRAO) -
 	_objetivo_geracao += 1
 	var geracao := _objetivo_geracao
 
+	# objetivo NOVO (texto diferente do que estava): anima e toca o aviso
+	# assim que a camada estiver à vista (ver `_animar_objetivo_novo`)
+	if texto != _objetivo_label.text or _objetivo_label.modulate.a < 0.05:
+		_objetivo_novo = texto != _objetivo_label.text
 	_objetivo_label.text = texto
 	var entrada := create_tween()
 	entrada.bind_node(_objetivo_label)
 	entrada.tween_property(_objetivo_label, "modulate:a", 1.0, OBJETIVO_FADE)
 
-	if duracao <= 0.0:
+	# A frase fica até o jogador fazer o que ela pede: quem cumpre troca o
+	# objetivo ou chama `esconder_objetivo`. A `duracao` (de antes, quando ela
+	# sumia sozinha) é ignorada de propósito — sumir no meio do caminho
+	# deixava o jogador sem saber o que fazer (2026-12-03).
+	if duracao <= 0.0 or geracao != _objetivo_geracao:
 		return
 
-	# `false` no process_always: o relogio para junto com o jogo, entao abrir o
-	# menu no meio nao come o tempo do aviso.
-	await get_tree().create_timer(duracao, false).timeout
-	if geracao != _objetivo_geracao:
-		return # outro objetivo tomou o lugar deste
-	esconder_objetivo()
+
+## Objetivo novo: a frase entra deslizando da esquerda, acende dourada e volta
+## ao cinza, com o som de "nova missão".
+func _animar_objetivo_novo() -> void:
+	var l := _objetivo_label
+	l.position.x = OBJETIVO_MARGEM_ESQ - 46.0
+	l.modulate = Color(1.6, 1.3, 0.6, 0.0)
+	var tw := create_tween().set_parallel(true)
+	tw.bind_node(l)
+	tw.tween_property(l, "position:x", OBJETIVO_MARGEM_ESQ, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate", Color(1.6, 1.3, 0.6, 1.0), 0.25)
+	tw.chain().tween_property(l, "modulate", Color.WHITE, 1.2).set_delay(0.5)
+	if ResourceLoader.exists(SOM_OBJETIVO_NOVO):
+		var som := AudioStreamPlayer.new()
+		som.stream = load(SOM_OBJETIVO_NOVO)
+		som.volume_db = -8.0
+		som.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(som)
+		som.play()
+		som.finished.connect(som.queue_free)
 
 
 func esconder_objetivo() -> void:
@@ -289,11 +315,75 @@ func mostrar_aviso_no_mapa(texto: String, duracao: float = AVISO_MAPA_DURACAO) -
 	saida.tween_property(_aviso_mapa_label, "modulate:a", 0.0, AVISO_MAPA_FADE)
 
 
+# =========================================================================
+# MUSICA QUE ATRAVESSA AS CENAS
+# =========================================================================
+## Um tocador so', filho deste autoload: sobrevive a troca de cena (a luta do
+## Grizzolito comeca na escola e termina na arena). `tocar_musica` cruza com a
+## que estiver tocando; a mesma faixa de novo nao reinicia. Musica do jogo
+## pausado continua (o menu nao corta a trilha).
+const MUSICA_ESCOLA := "res://assets/sounds/musicas/escola_fim_de_tarde.ogg"
+const MUSICA_HOSPITAL := "res://assets/sounds/musicas/hospital_urgente.ogg"
+const MUSICA_NICE := "res://assets/sounds/musicas/tensao_dona_nice.ogg"
+const MUSICA_GRIZZOLITO := "res://assets/sounds/musicas/batalha_grizzolito.ogg"
+var _musica: AudioStreamPlayer
+var _musica_saindo: AudioStreamPlayer
+var musica_atual := ""
+
+## `dono` (opcional): a musica so' vale enquanto ele existir — a da escola e a
+## do hospital param se o jogador sai da cena; a da luta nao tem dono.
+func tocar_musica(caminho: String, volume_db: float = -10.0, fade: float = 2.0, dono: Node = null) -> void:
+	if caminho == musica_atual and is_instance_valid(_musica) and _musica.playing:
+		return
+	if not ResourceLoader.exists(caminho):
+		return
+	parar_musica(fade)
+	var stream = load(caminho)
+	if "loop" in stream:
+		stream.loop = true
+	_musica = AudioStreamPlayer.new()
+	_musica.name = "musica"
+	_musica.process_mode = Node.PROCESS_MODE_ALWAYS
+	_musica.stream = stream
+	_musica.volume_db = -60.0
+	add_child(_musica)
+	_musica.play()
+	create_tween().tween_property(_musica, "volume_db", volume_db, maxf(fade, 0.05))
+	musica_atual = caminho
+	if dono != null:
+		dono.tree_exiting.connect(func() -> void:
+			if musica_atual == caminho:
+				parar_musica(1.0), CONNECT_ONE_SHOT)
+
+
+func parar_musica(fade: float = 2.0) -> void:
+	musica_atual = ""
+	if not is_instance_valid(_musica):
+		return
+	var velha := _musica
+	_musica = null
+	var tw := create_tween()
+	tw.tween_property(velha, "volume_db", -60.0, maxf(fade, 0.05))
+	tw.tween_callback(velha.queue_free)
+
+
+func _ao_mudar_evento_musica(id: String, feito: bool) -> void:
+	# o Grizzolito caiu: a trilha da luta acaba com ele
+	if feito and id == Eventos.CAP1_GRIZZOLITO_DERROTADO and musica_atual == MUSICA_GRIZZOLITO:
+		parar_musica(3.0)
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not Eventos.mudou.is_connected(_ao_mudar_evento_musica):
+		Eventos.mudou.connect(_ao_mudar_evento_musica)
 	message_canvas_layer = CanvasLayer.new()
 	message_canvas_layer.layer = 120
 	add_child(message_canvas_layer)
+	# primeira vez que vê cada inimigo -> arquivo novo (aba ARQUIVOS)
+	var arquivos_de_inimigos: Node = load("res://scripts/systems/arquivos_de_inimigos.gd").new()
+	arquivos_de_inimigos.name = "ArquivosDeInimigos"
+	add_child(arquivos_de_inimigos)
 	
 	message_vbox = VBoxContainer.new()
 	message_vbox.set_anchors_preset(Control.PRESET_CENTER)
@@ -716,7 +806,12 @@ func _process(delta: float) -> void:
 	# combate) e durante cutscene, em vez de ficar pendurado por cima delas.
 	# Some, nao apaga — um objetivo permanente continua la' quando ele voltar.
 	if is_instance_valid(_objetivo_layer):
-		_objetivo_layer.visible = GlobalEvents.is_maycow_normal and not _em_cutscene()
+		_objetivo_layer.visible = (GlobalEvents.is_maycow_normal or Eventos.maycow_amaldicoado()) \
+			and not _em_cutscene()
+		if _objetivo_novo and _objetivo_layer.visible and is_instance_valid(_objetivo_label) \
+				and _objetivo_label.text != "":
+			_objetivo_novo = false
+			_animar_objetivo_novo()
 
 	if in_cinematic_cutscene:
 		if Input.is_action_just_pressed("ui_accept"):

@@ -122,7 +122,7 @@ func _ready() -> void:
 		real_time_label.queue_free()
 	SaveManager.save_game()
 	GlobalEvents.set_low_nevoa()
-	GlobalEvents.is_maycow_normal = true
+	GlobalEvents.is_maycow_normal = not Eventos.maycow_amaldicoado()  # Cap. 5: amuleto quebrado = parasita
 	#$cameras/camera_1.make_current()
 	
 	# --- INICIA A CHUVA E ATMOSFERA PESADA ---
@@ -155,6 +155,7 @@ func _ready() -> void:
 	_capitulo_2()
 	_capitulo_3()
 	_capitulo_5()
+	_amuleto_quebrado()
 	# a cidade sem o amuleto no pescoço (R3 / H) tem mais cor: entra já assim
 	(func() -> void: Realidade.ajustar_cor_ao_entrar(self)).call_deferred()
 
@@ -329,6 +330,7 @@ func setup_player_spawn() -> void:
 	
 	# Inicia a exibição do texto introdutório
 	_agendar_tutorial_amuleto(is_chapter_1)
+	_agendar_tutorial_realidade()
 	_play_intro_text()
 
 
@@ -1090,6 +1092,107 @@ func _rodar_tutorial_amuleto() -> void:
 
 	var overlay = load("res://scripts/ui/tutorial_overlay.gd").new()
 	overlay.name = "TutorialAmuleto"
+	get_tree().root.add_child(overlay)
+	overlay.mostrar(textura, textos)
+
+
+## A REALIDADE (R3/H), explicada no começo do Capítulo 2: o que muda com e sem
+## o amuleto, e por que Maycow vira lekroso sem ele. Mesmo esquema do tutorial
+## do amuleto: uma vez por save, depois de TUTORIAL_AMULETO_ESPERA s de jogo.
+const TUTORIAL_REALIDADE := "realidade_cap2"
+const TUTORIAL_REALIDADE_TEXTOS := ["TUTORIAL_REALIDADE_2", "TUTORIAL_REALIDADE_3",
+	"TUTORIAL_REALIDADE_4", "TUTORIAL_REALIDADE_5"]
+
+func _agendar_tutorial_realidade() -> void:
+	if Eventos.capitulo_atual() != Eventos.CAPITULO_2:
+		return
+	if SaveManager.tutorial_visto(TUTORIAL_REALIDADE):
+		return
+	_rodar_tutorial_realidade()
+
+
+func _rodar_tutorial_realidade() -> void:
+	if not await _esperar_gameplay(TUTORIAL_AMULETO_ESPERA):
+		return
+	while not GlobalUtils.active_messages.is_empty():
+		if not await _esperar_gameplay(0.5):
+			return
+	SaveManager.marcar_tutorial(TUTORIAL_REALIDADE)
+	var info: Dictionary = SaveManager.item_db.get("amuleto", {})
+	var textura: Texture2D = load(info.get("icon_path", "")) if info.has("icon_path") else null
+	if textura == null:
+		textura = load(TUTORIAL_AMULETO_IMAGEM)
+	var textos: Array = [tr("TUTORIAL_REALIDADE_1_PAD" if GlobalEvents.usando_controle else "TUTORIAL_REALIDADE_1_KEY")]
+	for chave in TUTORIAL_REALIDADE_TEXTOS:
+		textos.append(tr(chave))
+	var overlay = load("res://scripts/ui/tutorial_overlay.gd").new()
+	overlay.name = "TutorialRealidade"
+	get_tree().root.add_child(overlay)
+	overlay.mostrar(textura, textos)
+
+
+## O AMULETO QUEBRADO (Cap. 5): saindo da igreja depois de acordar, o Maycow
+## quebra o amuleto no adro (`cutscene_amuleto_quebrado.gd`) e a cidade
+## recarrega com ele já parasita. Na volta: a cartela do capítulo e a
+## explicação do que mudou.
+const CutsceneAmuletoQuebrado := preload("res://scripts/stages/stage_1/cutscene_amuleto_quebrado.gd")
+const TUTORIAL_AMALDICOADO := "amaldicoado_cap5"
+const TUTORIAL_AMALDICOADO_TEXTOS := ["TUTORIAL_AMALDICOADO_1", "TUTORIAL_AMALDICOADO_2",
+	"TUTORIAL_AMALDICOADO_3"]
+const AMALDICOADO_ESPERA := 4.0
+
+func _amuleto_quebrado() -> void:
+	if Eventos.amuleto_a_quebrar():
+		_rodar_amuleto_quebrado()
+	elif CutsceneAmuletoQuebrado.mostrar_cartela:
+		CutsceneAmuletoQuebrado.mostrar_cartela = false
+		_cartela_amaldicoado()
+
+
+func _rodar_amuleto_quebrado() -> void:
+	GlobalEvents.in_cutscene = true
+	# o chão do Terrain3D monta uns quadros depois da cena abrir
+	for _i in 20:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	var jogador := get_node_or_null("Player") as CharacterBody3D
+	if jogador == null:
+		GlobalEvents.in_cutscene = false
+		return
+	var cena = CutsceneAmuletoQuebrado.new()
+	cena.name = "cutscene_amuleto_quebrado"
+	add_child(cena)
+	cena.rodar(self, jogador)
+
+
+func _cartela_amaldicoado() -> void:
+	await get_tree().create_timer(1.2).timeout
+	if not is_inside_tree():
+		return
+	await _titulo_do_capitulo("TXT_CHAPTER_5", "TXT_CHAPTER_5_SUBTITULO")
+	if SaveManager.tutorial_visto(TUTORIAL_AMALDICOADO):
+		return
+	# alguns segundos de jogo (o parasita conta aqui, ao contrário de
+	# `_esperar_gameplay`) e a tela limpa
+	var restante := AMALDICOADO_ESPERA
+	while restante > 0.0 or not GlobalUtils.active_messages.is_empty():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if get_tree().paused or GlobalEvents.in_cutscene:
+			continue
+		restante -= get_process_delta_time()
+	SaveManager.marcar_tutorial(TUTORIAL_AMALDICOADO)
+	var info: Dictionary = SaveManager.item_db.get("amuleto", {})
+	var textura: Texture2D = load(info.get("icon_path", "")) if info.has("icon_path") else null
+	if textura == null:
+		textura = load(TUTORIAL_AMULETO_IMAGEM)
+	var textos: Array = []
+	for chave in TUTORIAL_AMALDICOADO_TEXTOS:
+		textos.append(tr(chave))
+	var overlay = load("res://scripts/ui/tutorial_overlay.gd").new()
+	overlay.name = "TutorialAmaldicoado"
 	get_tree().root.add_child(overlay)
 	overlay.mostrar(textura, textos)
 

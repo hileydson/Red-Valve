@@ -11,19 +11,16 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 ## a tela escurece rápido entre um e outro.
 
 ## [de, olhando, até, olhando, segundos]
+##
+## Dois planos longos e lentos (eram quatro de ~3 s, corridos demais — pedido
+## de 2026-12-03): o pátio inteiro e o corredor norte com o povo indo embora.
 const PLANOS := [
 	# o pátio, do alto do canto do portão: a quadra, os bancos, gente conversando
 	[Vector3(3.0, 6.5, 47.0), Vector3(16.0, 0.5, 30.0),
-		Vector3(5.0, 5.2, 41.0), Vector3(14.0, 0.8, 24.0), 3.6],
+		Vector3(4.6, 5.6, 42.5), Vector3(15.0, 0.7, 26.0), 7.5],
 	# o corredor norte, rasteiro, alguém vindo na direção da câmera
 	[Vector3(62.0, 1.5, 12.5), Vector3(20.0, 1.4, 12.9),
-		Vector3(55.0, 1.6, 12.8), Vector3(20.0, 1.5, 12.9), 3.2],
-	# a secretaria: duas pessoas no fim do turno
-	[Vector3(72.0, 2.1, 8.5), Vector3(65.5, 1.2, 6.0),
-		Vector3(71.0, 1.9, 3.0), Vector3(65.5, 1.3, 6.0), 3.0],
-	# o corredor sul, longo, até a última sala
-	[Vector3(4.0, 2.2, 55.5), Vector3(60.0, 1.0, 54.5),
-		Vector3(10.0, 2.0, 54.0), Vector3(60.0, 1.1, 54.5), 3.2],
+		Vector3(57.5, 1.6, 12.7), Vector3(20.0, 1.5, 12.9), 7.0],
 ]
 
 
@@ -38,13 +35,13 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	for i in PLANOS.size():
 		var p: Array = PLANOS[i]
 		plantar(p[0], p[1])
-		await escurecer(0.0, 0.45)
+		await escurecer(0.0, 0.7)
 		if not vale():
 			break
 		var ate: float = p[4] - 0.8
 		await plano(p[0], p[1], p[2], p[3], ate)
 		if not vale():
 			break
-		await escurecer(1.0, 0.35)
+		await escurecer(1.0, 0.6)
 	# de volta pro Maycow, na tela preta
 	encerrar(1.0)

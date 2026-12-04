@@ -198,39 +198,36 @@ func _rodar() -> void:
 	_som.play()
 	create_tween().tween_property(_som, "volume_db", -10.0, 2.5)
 
-	var total := 0.0
-	for f in FALAS:
-		total += float(f[1])
-	total += 2.4
 	_posicionar_camera(0.0)
 	var abre := create_tween()
 	abre.tween_property(_cortina, "color:a", 0.0, 1.6)
+	await abre.finished
 
-	var relogio := 0.0
-	var i := -1
-	var fim_da_fala := 1.2
-	while relogio < total:
+	# A conversa no jeito do Resident (scripts/ui/dialogo_re.gd): caixa preta
+	# embaixo, letra a letra, e cada frase espera o prompt. A câmera continua
+	# a mesma de antes — pelas costas dela, girando e descendo —, só que
+	# avança um passo a cada frase, sempre se mexendo devagar.
+	var nome_dela := "Drizzi"
+	var falas: Array = []
+	for f in FALAS:
+		falas.append([nome_dela, tr(String(f[0]))])
+	var dialogo = load("res://scripts/ui/dialogo_re.gd").new()
+	add_child(dialogo)
+	var alvo := [0.0]
+	dialogo.frase.connect(func(i: int) -> void:
+		alvo[0] = float(i + 1) / float(FALAS.size()))
+	var acabou := [false]
+	dialogo.acabou.connect(func() -> void: acabou[0] = true)
+	dialogo.falar(falas)
+	var k := 0.0
+	while not acabou[0]:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-		if get_tree().paused:
-			continue
 		var dt := get_process_delta_time()
-		relogio += dt
-		_posicionar_camera(clampf(relogio / total, 0.0, 1.0))
-		if Input.is_action_just_pressed("ui_accept") and i >= 0 and relogio > fim_da_fala - float(FALAS[i][1]) + 0.6:
-			_pular = true
-		if relogio >= fim_da_fala or _pular:
-			_pular = false
-			i += 1
-			if i >= FALAS.size():
-				_mostrar_fala("")
-				if relogio < total - 1.2:
-					relogio = total - 1.2
-				fim_da_fala = INF
-				continue
-			_mostrar_fala(tr(String(FALAS[i][0])))
-			fim_da_fala = relogio + float(FALAS[i][1])
+		# chega perto do passo da frase e segue escorregando bem devagar
+		k = move_toward(k, alvo[0], dt * 0.12)
+		_posicionar_camera(clampf(k, 0.0, 1.0))
 	var fecha := create_tween().set_parallel(true)
 	fecha.tween_property(_cortina, "color:a", 1.0, 1.6)
 	fecha.tween_property(_som, "volume_db", -40.0, 1.6)

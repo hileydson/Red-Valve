@@ -164,7 +164,9 @@ func descoberto(x: float, z: float) -> bool:
 func ponto_visivel(p: Dictionary) -> bool:
 	if not MapaDados.ponto_visivel(p):
 		return false
-	if p.get("sempre_visivel", false):
+	# a interrogação (e o "?" dos itens) existe pra chamar o jogador: aparece
+	# mesmo com a área ainda na névoa
+	if p.get("sempre_visivel", false) or String(p.get("tipo", "")) in ["interrogacao", "item"]:
 		return true
 	return descoberto(float(p.get("x", 0.0)), float(p.get("z", 0.0)))
 

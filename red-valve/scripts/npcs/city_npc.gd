@@ -378,7 +378,7 @@ func _physics_process(delta: float) -> void:
 			if _parada_relogio <= 0.0:
 				_soltar_ponto()
 
-	move_and_slide()
+	_mover_sem_subir()
 	_animate(delta)
 
 

@@ -120,6 +120,8 @@ func encerrar(fade_in: float = 1.2) -> void:
 
 
 func _exit_tree() -> void:
+	if _dialogo != null and is_instance_valid(_dialogo):
+		_dialogo.queue_free()
 	# a cena saiu no meio (morte, troca de cena): o input não pode ficar preso
 	if not _acabou:
 		GlobalEvents.in_cutscene = false
@@ -238,6 +240,66 @@ func esperar(segundos: float) -> void:
 	if not is_inside_tree():
 		return
 	await get_tree().create_timer(segundos, false).timeout
+
+
+# ==================== conversa no jeito do Resident ====================
+## A caixa preta embaixo, letra a letra, prompt piscando (scripts/ui/
+## dialogo_re.gd). `fala` mostra; `esperar_fala` segura a cena ate' o jogador
+## mandar seguir, com a camera variando um pouco a cada frase (mais perto, mais
+## longe, de lado) e sempre se mexendo devagar; `fechar_falas` tira a caixa.
+const DialogoRE := preload("res://scripts/ui/dialogo_re.gd")
+var _dialogo = null
+var _variacao_n := 0
+
+func fala(nome: String, chave: String) -> void:
+	if _dialogo == null or not is_instance_valid(_dialogo):
+		_dialogo = DialogoRE.new()
+		get_tree().root.add_child(_dialogo)
+		_dialogo.abrir()
+	_dialogo.mostrar([nome, tr(chave)])
+
+
+## Espera a confirmacao da fala na tela. `passo(k)` (opcional) e' o plano da
+## camera: k vai de 0 a 1 em `ritmo` segundos e para; o deslocamento da frase
+## e o passeio vem por cima.
+func esperar_fala(passo: Callable = Callable(), ritmo: float = 4.0) -> void:
+	if _dialogo == null or not is_instance_valid(_dialogo) or not is_instance_valid(cam):
+		return
+	_variacao_n += 1
+	var tipo := _variacao_n % 4
+	var base_pos := cam.global_position
+	var frente := -cam.global_basis.z
+	var lado := cam.global_basis.x
+	var desvio := Vector3.ZERO
+	match tipo:
+		0: desvio = frente * randf_range(0.25, 0.45)      # mais perto
+		1: desvio = -frente * randf_range(0.3, 0.55)      # mais longe
+		2: desvio = lado * randf_range(0.35, 0.6)         # de lado
+		3: desvio = -lado * randf_range(0.35, 0.6) + Vector3.UP * 0.12
+	var t := 0.0
+	while not _dialogo.confirmada():
+		await get_tree().process_frame
+		if not vale() or not is_instance_valid(_dialogo):
+			return
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		if passo.is_valid():
+			passo.call(clampf(t / ritmo, 0.0, 1.0))
+			base_pos = cam.global_position
+		var entra := suave(clampf(t / 1.6, 0.0, 1.0))
+		var passeio := Vector3(sin(t * 0.37), sin(t * 0.29) * 0.4, cos(t * 0.31)) * 0.06
+		cam.global_position = base_pos + desvio * entra + passeio
+
+
+func fechar_falas() -> void:
+	if _dialogo != null and is_instance_valid(_dialogo):
+		var d = _dialogo
+		_dialogo = null
+		await d.fechar()
+		if is_instance_valid(d):
+			d.queue_free()
 
 
 ## Uma fala na parte de baixo da tela, como legenda.

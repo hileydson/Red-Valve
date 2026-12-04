@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cfoo4jyqovbk8"
-path="res://.godot/imported/mov_f8998eca14.gltf-637cc05641651040425ec9c7d19a366d.scn"
+uid="uid://cptdrkoo3v6m3"
+path="res://.godot/imported/mov_3878e74d2d.gltf-58b6b1b4486d1d1a96d7d96e11e39510.scn"
 
 [deps]
 
-source_file="res://assets/3d_model/stages/escola/pecas/mov_f8998eca14.gltf"
-dest_files=["res://.godot/imported/mov_f8998eca14.gltf-637cc05641651040425ec9c7d19a366d.scn"]
+source_file="res://assets/3d_model/stages/escola/pecas/mov_3878e74d2d.gltf"
+dest_files=["res://.godot/imported/mov_3878e74d2d.gltf-58b6b1b4486d1d1a96d7d96e11e39510.scn"]
 
 [params]
 

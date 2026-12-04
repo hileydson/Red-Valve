@@ -9,7 +9,7 @@ extends Node3D
 ## `evento_dona_nice.gd`; fora da luta elas nao existem.
 
 const ITEM := "pistol_ammo"
-const QUANTIDADE := 12
+const QUANTIDADE := 5
 const REAPARECE := 22.0
 ## Selecao (realce, prompt e sons) igual a de todo item de cenario.
 const ItemSelecionavel := preload("res://scripts/stages/hospital/item_selecionavel.gd")

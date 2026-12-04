@@ -68,7 +68,8 @@ static func disponivel(arvore: SceneTree) -> bool:
 	var no := arvore.get_first_node_in_group("mapa_cidade")
 	if no == null:
 		return false
-	if not GlobalEvents.is_maycow_normal and no.get("so_maycow_normal") != false:
+	if not GlobalEvents.is_maycow_normal and no.get("so_maycow_normal") != false \
+			and not Eventos.maycow_amaldicoado():
 		return false
 	return true
 

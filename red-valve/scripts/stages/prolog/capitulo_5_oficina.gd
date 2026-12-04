@@ -76,7 +76,7 @@ func iniciar(dono: Node3D) -> void:
 	oficina = dono
 	player = oficina.get_node_or_null("Player") as CharacterBody3D
 	GlobalEvents.in_cutscene = false
-	GlobalEvents.is_maycow_normal = true
+	GlobalEvents.is_maycow_normal = not Eventos.maycow_amaldicoado()  # Cap. 5: amuleto quebrado = parasita
 	GlobalUtils.esconder_objetivo()
 	# o filme do prólogo (a câmera que treme, o Husk em câmera lenta) não roda
 	oficina.set_process(false)

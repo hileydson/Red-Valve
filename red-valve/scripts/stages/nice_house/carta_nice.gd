@@ -47,6 +47,7 @@ func _ler() -> void:
 	var tela = LeituraDiario.new()
 	tela.arquivo = ARQUIVO
 	tela.model_path = MODELO
+	tela.tamanho_modelo = LeituraDiario.TAMANHO_CARTA
 	get_tree().root.add_child(tela)
 	visible = false
 	await tela.fechado

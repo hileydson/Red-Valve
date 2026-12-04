@@ -933,13 +933,15 @@ func _configurar_lanterna() -> void:
 	# um punhado de metros; o que vem depois disso ela só insinua.
 	# (2026-10-28: "um pouco mais forte e um pouco mais longe" — 4,6 / 14 m /
 	# 1,5 viraram 5,5 / 18 m / 1,3.)
-	lanterna.light_energy = 5.5
+	# (2026-12-03: "mais distante e mais focado, igual no Resident" — o facho
+	# fecha de 18 para 15 graus, vai de 18 a 30 m e cai mais devagar.)
+	lanterna.light_energy = 6.5
 	lanterna.light_indirect_energy = 0.55
 	lanterna.light_volumetric_fog_energy = 1.1
-	lanterna.spot_range = 18.0
-	lanterna.spot_angle = 18.0
-	lanterna.spot_angle_attenuation = 1.15   # miolo forte com borda que derrete
-	lanterna.spot_attenuation = 1.3          # morre antes do fim do alcance
+	lanterna.spot_range = 30.0
+	lanterna.spot_angle = 15.0
+	lanterna.spot_angle_attenuation = 0.9    # miolo largo e borda definida
+	lanterna.spot_attenuation = 0.85         # alcança longe antes de morrer
 	lanterna.shadow_enabled = true
 	lanterna.shadow_bias = 0.04
 	lanterna.shadow_normal_bias = 1.4
@@ -962,7 +964,7 @@ func _configurar_lanterna() -> void:
 	_lanterna_halo.light_energy = 1.35
 	_lanterna_halo.light_indirect_energy = 0.35
 	_lanterna_halo.light_volumetric_fog_energy = 0.6
-	_lanterna_halo.spot_range = 10.5
+	_lanterna_halo.spot_range = 14.0
 	_lanterna_halo.spot_angle = 44.0
 	_lanterna_halo.spot_angle_attenuation = 0.35
 	_lanterna_halo.spot_attenuation = 1.2
@@ -1439,6 +1441,10 @@ func _exit_tree() -> void:
 
 
 func _ready():
+	# Capítulo 5 depois do amuleto quebrado: o Maycow é o parasita em toda cena
+	# (o modelo sai daqui, antes do _ready da cena)
+	if Eventos.maycow_amaldicoado():
+		GlobalEvents.is_maycow_normal = false
 	_sincroniza_flags_de_teste()
 	_configurar_lanterna()
 	_lanterna_ao_entrar.call_deferred()

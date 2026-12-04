@@ -406,7 +406,7 @@ def escrever_cena(colisoes, props, plano, lista_luminarias, nav, rabiscos):
              instancia=id_modelo,
              props=[("transform", C.transform_pos((p["x"], p["y"], p["z"]),
                                                   p["giro"], p["escala"]))])
-        lx, lz = p["bloqueia"]
+        lx, lz = p["bloqueia"][0], p["bloqueia"][1]
         ident = c.forma(lx, 1.2, lz)
         c.no("ce%d" % i, tipo="CollisionShape3D", pai="colisao_entulho",
              props=[("transform", C.transform_pos((p["x"], 0.6, p["z"]))),
@@ -449,6 +449,18 @@ def escrever_cena(colisoes, props, plano, lista_luminarias, nav, rabiscos):
                     ("collision_layer", "0"), ("monitorable", "false")])
         c.no("forma", tipo="CollisionShape3D", pai=papel + "/area",
              props=[("shape", 'SubResource("%s")' % ident)])
+
+    # ---- a escada de cada boca: encostada no painel do fim da rampa. O
+    # jogador nao sobe por ela (quem leva e' o prompt), mas sem ela a boca
+    # parecia so' um monte de terra — nada dizia que dali se sobe (2026-12-03).
+    id_escada = c.externo("PackedScene",
+                          "res://assets/3d_model/polyhaven/ladder_sectioned_01/ladder_sectioned_01_1k.gltf")
+    for (papel, (x, z), dx) in (("entrada", PO.BOCA_ENTRADA, -1.0),
+                                ("saida", PO.BOCA_SAIDA, 1.0)):
+        # base no 4o degrau da rampa (y 0,6), topo deitado no painel preto
+        c.no("escada_" + papel, pai=".", instancia=id_escada,
+             props=[("transform", C.transform_geral((x + dx * 2.75, 0.6, z),
+                                                    math.pi * 0.5 * dx, 0.24, 0.0, 1.3))])
 
     # ---- a porta red valve (o +Z dela olha pro +X: pra dentro da camara). O
     # nome do no' e' o ponto de chegada de quem volta do inferno por ela.

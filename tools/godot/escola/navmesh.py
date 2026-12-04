@@ -112,7 +112,7 @@ def bloqueios(props):
     for p in props:
         if not p.get("bloqueia"):
             continue
-        lx, lz = p["bloqueia"]
+        lx, lz = p["bloqueia"][0], p["bloqueia"][1]
         saida.append((p["x"] - lx * 0.5, p["x"] + lx * 0.5,
                       p["z"] - lz * 0.5, p["z"] + lz * 0.5))
     return saida

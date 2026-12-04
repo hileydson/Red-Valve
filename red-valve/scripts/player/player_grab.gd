@@ -213,14 +213,17 @@ func _sequencia(inimigo: Node3D) -> void:
 		return
 
 	# --- o inimigo chega ---
+	# Quem tem `agarrao_rapido` (o lekroso) ja' entra agarrando: sem a
+	# chegada lenta em que ele ficava parado na frente antes de pegar.
+	var rapido: bool = inimigo.get("agarrao_rapido") == true
 	_congelar_inimigo(inimigo, true)
 	fp.tocar(&"defesa")
 	var posto := _ponto_na_frente(inimigo, 1.05)
-	_mover_inimigo(inimigo, posto, 0.45)
+	_mover_inimigo(inimigo, posto, 0.12 if rapido else 0.45)
 	_rosnar(inimigo)
 	fp.mirar(olho - frente * 0.10, _cabeca(inimigo), 6.0, 7.0)
 	fp.tremer(0.006, 0.5)
-	await _esperar(0.55)
+	await _esperar(0.12 if rapido else 0.55)
 	if not _vale_continuar(fp):
 		_sair(fp, inimigo)
 		return

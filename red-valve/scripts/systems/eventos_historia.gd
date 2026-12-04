@@ -150,6 +150,10 @@ const CAP4_CONCLUIDO := "cap4_concluido"
 ## Saiu da igreja depois de acordar nela. Até aqui ele não corre, a estamina
 ## não volta e o jogo não dá orientação nenhuma.
 const CAP5_SAIU_IGREJA := "cap5_saiu_igreja"
+## Do lado de fora da igreja, na chuva: o Maycow quebra o amuleto no chão e o
+## braço esquerdo pega fogo (`cutscene_amuleto_quebrado.gd`). Daqui até levar o
+## Jimmy ao hospital ele é o Maycow parasita (`maycow_amaldicoado`).
+const CAP5_AMALDICOADO := "cap5_amaldicoado"
 ## A primeira travessia da red valve da oficina (a cena em primeira pessoa,
 ## a mesma da escola) até o começo do inferno 1.
 const CAP5_RED_VALVE_OFICINA := "cap5_red_valve_oficina"
@@ -255,6 +259,8 @@ const CATALOGO := [
 
 	{"id": CAP5_SAIU_IGREJA, "cap": CAPITULO_5, "rotulo": "DEBUG_EVT_CAP5_SAIU_IGREJA",
 		"depende": [CAP4_CONCLUIDO]},
+	{"id": CAP5_AMALDICOADO, "cap": CAPITULO_5, "rotulo": "DEBUG_EVT_CAP5_AMALDICOADO",
+		"depende": [CAP5_SAIU_IGREJA]},
 	{"id": CAP5_RED_VALVE_OFICINA, "cap": CAPITULO_5, "rotulo": "DEBUG_EVT_CAP5_RED_VALVE",
 		"depende": [CAP5_SAIU_IGREJA]},
 	{"id": CAP5_PODER_FIRE_CROSS, "cap": CAPITULO_5, "rotulo": "DEBUG_EVT_CAP5_PODER_FIRE_CROSS",
@@ -717,6 +723,20 @@ func conversa_na_oficina() -> bool:
 ## O fim do Capítulo 5: o Jimmy segue o Maycow da oficina até o Jonny, no
 ## hospital. A cidade fica sem amuleto (dia claro, gente, nada de monstro nem
 ## de sombra), todo lugar fechado menos o hospital — que é o claro, o de gente.
+## O amuleto quebrado: no Capítulo 5, do lado de fora da igreja até levar o
+## Jimmy ao hospital, o Maycow é o parasita e não volta a ser o normal. Toda
+## cena que punha `is_maycow_normal = true` pergunta isto antes.
+func maycow_amaldicoado() -> bool:
+	return feito(CAP5_AMALDICOADO) and not levando_jimmy() and not feito(CAP5_FIM)
+
+
+## A cena do amuleto quebrado ainda não aconteceu (acabou de sair da igreja).
+func amuleto_a_quebrar() -> bool:
+	# save antigo que já passou da oficina sem esta cena: não volta pra trás
+	return feito(CAP5_SAIU_IGREJA) and not feito(CAP5_AMALDICOADO) \
+		and not feito(CAP5_RED_VALVE_OFICINA)
+
+
 func levando_jimmy() -> bool:
 	return feito(CAP5_CONVERSA_OFICINA) and not feito(CAP5_FIM)
 

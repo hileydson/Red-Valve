@@ -50,8 +50,8 @@ const PULPITO_SLAIN := Vector3(-0.3, 0.4, 426.0)
 ## aberta o facho bate rasante a 7 m e some: aqui ela ganha força e alcance.
 ## Só nesta cena — o player é instanciado de novo em cada uma.
 @export var lanterna_energia: float = 10.0
-@export var lanterna_alcance: float = 24.0
-@export var lanterna_angulo: float = 22.0
+@export var lanterna_alcance: float = 32.0
+@export var lanterna_angulo: float = 17.0
 @export var halo_energia: float = 2.4
 @export var halo_alcance: float = 13.0
 

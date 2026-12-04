@@ -125,6 +125,7 @@ func _ready() -> void:
 	marca.dono = self
 	marca.malhas = _malhas
 	add_child(marca)
+	_ponto_no_mapa()
 
 	var area := get_node_or_null("area") as Area3D
 	if area == null:
@@ -209,8 +210,10 @@ func _nota_de_mira(camera: Camera3D) -> float:
 		return INF
 	var ponto := global_position + Vector3.UP * ALTURA_DA_MIRA
 	# De costas pro balcao nao se pega nada.
+	# Atras da camera (no chao, aos pes do Maycow — a camera de 3a pessoa
+	# nao olha tao pra baixo): ainda vale, so' perde pra qualquer item a' vista.
 	if camera.is_position_behind(ponto):
-		return INF
+		return 5.0
 
 	var tela := camera.unproject_position(ponto)
 	var janela := Vector2(camera.get_viewport().get_visible_rect().size)
@@ -343,6 +346,21 @@ func _chave_mensagem() -> String:
 	return "pegar_" + name
 
 
+## O "?" no mapa (minimapa e aba MAPA): branco translúcido pra item comum,
+## amarelo pra arma. Some junto com o item (o ponto e' filho dele).
+const ARMAS := ["pistol", "shotgun", "mk3", "granola", "cogblade"]
+const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
+
+func _ponto_no_mapa() -> void:
+	for c in get_children():
+		if c.get_script() == PontoNoMapa:
+			return
+	var ponto = PontoNoMapa.new()
+	ponto.tipo = "interrogacao" if ARMAS.has(_id_do_item()) else "item"
+	ponto.sempre_visivel = true
+	add_child(ponto)
+
+
 func _pegar() -> void:
 	_pegando = true
 	_player_perto = false
@@ -354,9 +372,17 @@ func _pegar() -> void:
 
 	var id := _id_do_item()
 	var quantidade := int(get_meta("quantidade", 1))
+	# pacote de bala da pistola e' sempre de 5 (ver municao_espalhada.gd)
+	if id == "pistol_ammo":
+		quantidade = 5
 	# A pergunta tem de ser feita ANTES de somar: e' ela que decide se esta e' a
-	# primeira vez que este item entra no inventario.
-	var primeira_vez := not SaveManager.tem_item(id)
+	# primeira vez que este item entra no inventario. "Ja' esta' no inventario"
+	# nao basta: a municao gasta sai dele, e o proximo cartucho virava "primeira
+	# vez" de novo — a lembranca fica no save (`item_obtido_<id>`).
+	var chave_vista := "item_obtido_" + id
+	var primeira_vez := not SaveManager.tem_item(id) and not SaveManager.tutorial_visto(chave_vista)
+	if not SaveManager.tutoriais_vistos.has(chave_vista):
+		SaveManager.tutoriais_vistos.append(chave_vista)
 
 	SaveManager.add_item(id, quantidade)
 	SaveManager.marcar_pickup(_id_do_pickup())

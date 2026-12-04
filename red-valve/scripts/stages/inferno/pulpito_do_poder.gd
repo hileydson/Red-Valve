@@ -54,6 +54,13 @@ var _chama: Node3D
 
 func _ready() -> void:
 	_montar()
+	# o "?" amarelo no mapa: poder da cogblade e' o que o jogador vem buscar
+	if evento == "" or not Eventos.feito(evento):
+		var ponto = load("res://scripts/ui/ponto_no_mapa.gd").new()
+		ponto.name = "ponto_no_mapa"
+		ponto.tipo = "interrogacao"
+		ponto.sempre_visivel = true
+		add_child(ponto)
 	# a colisão do cenário só existe depois do primeiro quadro de física
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -164,6 +171,8 @@ func _pegar_chama() -> void:
 		return
 	if is_instance_valid(_selecao):
 		_selecao.queue_free()
+	if has_node("ponto_no_mapa"):
+		get_node("ponto_no_mapa").queue_free()
 	await get_tree().create_timer(2.0, false).timeout
 	_mostrar_poder_novo()
 	await get_tree().create_timer(1.0, false).timeout

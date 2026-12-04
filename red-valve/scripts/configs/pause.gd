@@ -214,7 +214,7 @@ func _on_config_pressed() -> void:
 func pode_salvar() -> bool:
 	if not SaveManager.prolog_finished:
 		return false
-	if not GlobalEvents.is_maycow_normal:
+	if not GlobalEvents.is_maycow_normal and not Eventos.maycow_amaldicoado():
 		return false
 	var cena := get_tree().current_scene
 	if not is_instance_valid(cena) or cena.scene_file_path != CENA_STAGE_1:

@@ -68,8 +68,9 @@ const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 @export var car_scene: PackedScene
 ## Carros na memoria. Poucos de proposito: a cidade nao e uma avenida.
 @export var car_pool_size: int = 8
-## Quantos rodam ao mesmo tempo.
-@export var max_active_cars: int = 5
+## Quantos rodam ao mesmo tempo. Eram 5, e se juntavam colados nos
+## cruzamentos, um caos (2026-12-03): 2 já dão vida à rua.
+@export var max_active_cars: int = 2
 ## Anel onde os carros nascem. Maior que o das pessoas: carro cobre distancia
 ## rapido e nascer perto demais fica na cara.
 @export var car_spawn_ring_min: float = 30.0
@@ -79,7 +80,7 @@ const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 ## Alem disso o carro some mesmo estando na tela.
 @export var car_despawn_distance: float = 110.0
 ## Distancia minima entre dois carros recem nascidos.
-@export var car_min_spacing: float = 25.0
+@export var car_min_spacing: float = 45.0
 ## Nome do no das ruas da cidade.
 @export var road_node_name: String = "Roads"
 ## Alternativa ao nome: nos de rua marcados neste grupo.

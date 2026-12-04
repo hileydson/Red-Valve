@@ -1,4 +1,4 @@
-[gd_scene load_steps=499 format=3]
+[gd_scene load_steps=500 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="e0"]
 [ext_resource type="PackedScene" path="res://scenes/configs/pause.tscn" id="e1"]
@@ -23,12 +23,13 @@
 [ext_resource type="PackedScene" path="res://assets/3d_model/polyhaven/cement_bag/cement_bag_1k.gltf" id="e20"]
 [ext_resource type="PackedScene" path="res://assets/3d_model/stages/escola/pecas_porao/bulbo_5cc96b1375.gltf" id="e21"]
 [ext_resource type="PackedScene" path="res://assets/3d_model/stages/escola/pecas_porao/bulbo_54472a2b3a.gltf" id="e22"]
-[ext_resource type="PackedScene" path="res://scenes/effects/porta_red_valve.tscn" id="e23"]
-[ext_resource type="PackedScene" path="res://assets/3d_model/player/lanterna/lanterna.glb" id="e24"]
-[ext_resource type="Texture2D" path="res://assets/images/textures/pichacao/pichacao_parede.png" id="e25"]
-[ext_resource type="Shader" path="res://shaders/post_process/escola_lente.gdshader" id="e26"]
-[ext_resource type="AudioStream" path="res://assets/sounds/escola/goteira_porao.ogg" id="e27"]
-[ext_resource type="AudioStream" path="res://assets/sounds/escola/atmosfera_fantasma.ogg" id="e28"]
+[ext_resource type="PackedScene" path="res://assets/3d_model/polyhaven/ladder_sectioned_01/ladder_sectioned_01_1k.gltf" id="e23"]
+[ext_resource type="PackedScene" path="res://scenes/effects/porta_red_valve.tscn" id="e24"]
+[ext_resource type="PackedScene" path="res://assets/3d_model/player/lanterna/lanterna.glb" id="e25"]
+[ext_resource type="Texture2D" path="res://assets/images/textures/pichacao/pichacao_parede.png" id="e26"]
+[ext_resource type="Shader" path="res://shaders/post_process/escola_lente.gdshader" id="e27"]
+[ext_resource type="AudioStream" path="res://assets/sounds/escola/goteira_porao.ogg" id="e28"]
+[ext_resource type="AudioStream" path="res://assets/sounds/escola/atmosfera_fantasma.ogg" id="e29"]
 
 [sub_resource type="Environment" id="ambiente"]
 background_mode = 0
@@ -1400,7 +1401,7 @@ cull_mode = 2
 shading_mode = 1
 specular_mode = 2
 albedo_color = Color(0.550, 0.550, 0.550, 1)
-albedo_texture = ExtResource("e25")
+albedo_texture = ExtResource("e26")
 texture_repeat = false
 uv1_scale = Vector3(0.125000, 0.140351, 1)
 uv1_offset = Vector3(0.128906, 0.001096, 0)
@@ -1420,7 +1421,7 @@ cull_mode = 2
 shading_mode = 1
 specular_mode = 2
 albedo_color = Color(0.550, 0.550, 0.550, 1)
-albedo_texture = ExtResource("e25")
+albedo_texture = ExtResource("e26")
 texture_repeat = false
 uv1_scale = Vector3(0.187500, 0.105263, 1)
 uv1_offset = Vector3(0.699219, 0.248904, 0)
@@ -1440,7 +1441,7 @@ cull_mode = 2
 shading_mode = 1
 specular_mode = 2
 albedo_color = Color(0.550, 0.550, 0.550, 1)
-albedo_texture = ExtResource("e25")
+albedo_texture = ExtResource("e26")
 texture_repeat = false
 uv1_scale = Vector3(0.187500, 0.105263, 1)
 uv1_offset = Vector3(0.509766, 0.248904, 0)
@@ -1460,7 +1461,7 @@ cull_mode = 2
 shading_mode = 1
 specular_mode = 2
 albedo_color = Color(0.550, 0.550, 0.550, 1)
-albedo_texture = ExtResource("e25")
+albedo_texture = ExtResource("e26")
 texture_repeat = false
 uv1_scale = Vector3(0.250000, 0.140351, 1)
 uv1_offset = Vector3(0.382812, 0.001096, 0)
@@ -1480,7 +1481,7 @@ cull_mode = 2
 shading_mode = 1
 specular_mode = 2
 albedo_color = Color(0.550, 0.550, 0.550, 1)
-albedo_texture = ExtResource("e25")
+albedo_texture = ExtResource("e26")
 texture_repeat = false
 uv1_scale = Vector3(0.125000, 0.140351, 1)
 uv1_offset = Vector3(0.255859, 0.001096, 0)
@@ -1500,7 +1501,7 @@ cull_mode = 2
 shading_mode = 1
 specular_mode = 2
 albedo_color = Color(0.550, 0.550, 0.550, 1)
-albedo_texture = ExtResource("e25")
+albedo_texture = ExtResource("e26")
 texture_repeat = false
 uv1_scale = Vector3(0.125000, 0.140351, 1)
 uv1_offset = Vector3(0.001953, 0.001096, 0)
@@ -1581,7 +1582,7 @@ material = SubResource("pich_mat_3")
 size = Vector2(1.70, 1.70)
 
 [sub_resource type="ShaderMaterial" id="lente_mat"]
-shader = ExtResource("e26")
+shader = ExtResource("e27")
 shader_parameter/barril = 0.0
 shader_parameter/aberracao = 1.8
 shader_parameter/exposicao = 1.0
@@ -5399,7 +5400,13 @@ monitorable = false
 [node name="forma" type="CollisionShape3D" parent="boca_saida/area"]
 shape = SubResource("f432")
 
-[node name="red_valve" parent="." instance=ExtResource("e23")]
+[node name="escada_entrada" parent="." instance=ExtResource("e23")]
+transform = Transform3D(0.00000, -0.30901, -1.26274, 0.00000, 1.26274, -0.30901, 1.30000, 0.00000, 0.00000, 3.25000, 0.60000, 8.00000)
+
+[node name="escada_saida" parent="." instance=ExtResource("e23")]
+transform = Transform3D(0.00000, 0.30901, 1.26274, 0.00000, 1.26274, -0.30901, -1.30000, 0.00000, 0.00000, 80.75000, 0.60000, 74.00000)
+
+[node name="red_valve" parent="." instance=ExtResource("e24")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 24.00, 0.0, 42.00)
 cena_destino = "res://scenes/stages/inferno_4/inferno_4.tscn"
 ponto_destino = "spawn_entrada"
@@ -5412,7 +5419,7 @@ transform = Transform3D(0.00000, 0.00000, 1.00000, 0.00000, 1.00000, 0.00000, -1
 
 [node name="lanterna_no_chao" type="Node3D" parent="."]
 
-[node name="modelo" parent="lanterna_no_chao" instance=ExtResource("e24")]
+[node name="modelo" parent="lanterna_no_chao" instance=ExtResource("e25")]
 transform = Transform3D(-0.15949, 0.00000, 0.01276, 0.00000, 0.16000, 0.00000, -0.01276, 0.00000, -0.15949, 11.00000, 0.05200, 8.60000)
 
 [node name="facho" type="SpotLight3D" parent="lanterna_no_chao"]
@@ -5725,7 +5732,7 @@ mouse_filter = 2
 
 [node name="goteira_0" type="AudioStreamPlayer3D" parent="sons"]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 28.77469, 1.80000, 19.24306)
-stream = ExtResource("e27")
+stream = ExtResource("e28")
 volume_db = -8.0
 unit_size = 3.0
 max_distance = 16.0
@@ -5734,7 +5741,7 @@ autoplay = true
 
 [node name="goteira_1" type="AudioStreamPlayer3D" parent="sons"]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 77.69525, 1.80000, 27.23812)
-stream = ExtResource("e27")
+stream = ExtResource("e28")
 volume_db = -8.0
 unit_size = 3.0
 max_distance = 16.0
@@ -5743,7 +5750,7 @@ autoplay = true
 
 [node name="goteira_2" type="AudioStreamPlayer3D" parent="sons"]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 42.55766, 1.80000, 40.67738)
-stream = ExtResource("e27")
+stream = ExtResource("e28")
 volume_db = -8.0
 unit_size = 3.0
 max_distance = 16.0
@@ -5752,7 +5759,7 @@ autoplay = true
 
 [node name="goteira_3" type="AudioStreamPlayer3D" parent="sons"]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 36.69600, 1.80000, 71.61486)
-stream = ExtResource("e27")
+stream = ExtResource("e28")
 volume_db = -8.0
 unit_size = 3.0
 max_distance = 16.0
@@ -5760,6 +5767,6 @@ max_polyphony = 1
 autoplay = true
 
 [node name="atmosfera" type="AudioStreamPlayer" parent="sons"]
-stream = ExtResource("e28")
+stream = ExtResource("e29")
 volume_db = -17.0
 autoplay = true

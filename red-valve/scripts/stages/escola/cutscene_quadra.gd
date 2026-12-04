@@ -19,6 +19,9 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 
 const SOM_TROVAO := "res://assets/sounds/cenarios/trovao.ogg"
 const SOM_SUMIR := "res://assets/sounds/igreja/teleporte_some.ogg"
+const SOM_CORACAO := "res://assets/sounds/igreja/batimento_lento.ogg"
+const SOM_ZUMBIDO := "res://assets/sounds/escola/zumbido_eletrico.ogg"
+const SOM_GRITO := "res://assets/sounds/igreja/grito_monstro.ogg"
 const TELEPORTE := preload("res://scripts/effects/teleporte_dona_nice.gd")
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 
@@ -116,6 +119,11 @@ func _eles_indo_embora() -> void:
 # ============================================================ 2) o olhar
 
 func _ela_olha_pra_tras() -> void:
+	# ela percebe o Maycow: a musica leve morre e entra a tensao; o coracao
+	# bate e as lampadas da quadra zumbem
+	GlobalUtils.tocar_musica(GlobalUtils.MUSICA_NICE, -7.0, 1.2)
+	_tocar_som(SOM_CORACAO, -4.0, 1.0)
+	_tocar_som(SOM_ZUMBIDO, -12.0, 0.8)
 	_andando = false
 	jonny.tocar(&"escola/parado_de_mao", 0.3)
 	dona.tocar(&"escola/olhar_tras", 0.25)
@@ -313,6 +321,9 @@ func _o_grizzolito() -> void:
 	grizzolito.visible = true
 	_nuvem(CANTO + Vector3.UP, 2.6)
 	_tocar_som(SOM_SUMIR, 0.0, 0.6)
+	_tocar_som(SOM_GRITO, -3.0, 0.7)
+	# a trilha da luta comeca aqui e vai ate' ele cair (atravessa a arena)
+	GlobalUtils.tocar_musica(GlobalUtils.MUSICA_GRIZZOLITO, -9.0, 1.0)
 	if filtro:
 		# ele surge da fumaça: a lente puxa vermelho e o plano fecha nele
 		filtro.clarao(Color(1.0, 0.25, 0.18), 0.3, 0.6)

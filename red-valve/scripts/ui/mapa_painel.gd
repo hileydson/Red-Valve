@@ -50,6 +50,8 @@ const COR_TIPO := {
 const COR_PADRAO := Color(0.85, 0.85, 0.85)
 ## Mesmo amarelo do minimapa: "tem coisa aqui e o jogo não vai dizer o quê".
 const COR_INTERROGACAO := Color(1.0, 0.86, 0.25)
+## "?" de item comum: branco translúcido (ver minimap.gd).
+const COR_ITEM := Color(1.0, 1.0, 1.0, 0.45)
 
 @onready var _painel: Control = $Painel
 @onready var _mapa: ColorRect = $Painel/Mapa
@@ -167,7 +169,7 @@ func _do_perfil(perfil: Node, prop: String, padrao: float) -> float:
 func _criar_marcadores() -> void:
 	for p in _dados.pontos + MapaDados.pontos_vivos(get_tree(), _fonte):
 		var tipo := String(p.get("tipo", ""))
-		if tipo == "interrogacao":
+		if tipo == "interrogacao" or tipo == "item":
 			_marcas.add_child(_interrogacao(p))
 			continue
 		var cor: Color = COR_TIPO.get(tipo, COR_PADRAO)
@@ -186,11 +188,13 @@ func _interrogacao(dados: Dictionary) -> Control:
 	no.set_meta("mundo", Vector2(float(dados["x"]), float(dados["z"])))
 	no.set_meta("ponto", dados)
 
+	var de_item := String(dados.get("tipo", "")) == "item"
+	var cor: Color = COR_ITEM if de_item else COR_INTERROGACAO
 	var lb := Label.new()
 	lb.text = "?"
-	lb.add_theme_font_size_override("font_size", 34)
-	lb.add_theme_color_override("font_color", COR_INTERROGACAO)
-	lb.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 1))
+	lb.add_theme_font_size_override("font_size", 24 if de_item else 34)
+	lb.add_theme_color_override("font_color", cor)
+	lb.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, cor.a))
 	lb.add_theme_constant_override("outline_size", 10)
 	lb.position = Vector2(-10.0, -27.0)
 	no.add_child(lb)

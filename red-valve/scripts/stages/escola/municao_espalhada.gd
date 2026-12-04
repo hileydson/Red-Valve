@@ -101,9 +101,15 @@ static func espalhar(cena: Node3D, itens: Array, alturas_exatas: bool = false,
 		_criar(cena, id, chao, int(it[2]), String(it[3]) if it.size() > 3 else "municao")
 
 
+## O pacote de bala da pistola e' SEMPRE de 5 (pedido de 2026-12-03): havia
+## caixa de 6, 8 e 12 espalhada.
+const PACOTE_PISTOLA := 5
+
 static func _criar(cena: Node3D, id: String, pos: Vector3, quantidade: int,
 		tipo: String = "municao") -> void:
 	var t: Dictionary = TIPOS.get(tipo, TIPOS["municao"])
+	if String(t["item"]) == "pistol_ammo":
+		quantidade = PACOTE_PISTOLA
 	var no := Node3D.new()
 	no.name = id
 	no.set_meta("id", id)

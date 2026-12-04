@@ -159,6 +159,8 @@ func _escola_clara() -> void:
 	versoes = EscolaVersoes.new(escola)
 	escola.add_child(versoes)
 	versoes.preparar_clara()
+	# a escola ainda de gente: musica leve e baixa ate' ela virar
+	GlobalUtils.tocar_musica(GlobalUtils.MUSICA_ESCOLA, -21.0, 3.0, escola)
 	_povoar()
 	if not Eventos.feito(Eventos.CAP1_FALOU_DO_JONNY):
 		_criar_professora()
@@ -243,10 +245,14 @@ func _conversar() -> void:
 		player.cutscene_set_player_control(false)
 	if is_instance_valid(professora):
 		professora.falando = true
+	# conversa no jeito do Resident: caixa preta embaixo, letra a letra, e
+	# cada frase espera o prompt (ver scripts/ui/dialogo_re.gd)
+	var falas: Array = []
 	for chave in ["CAP1_107_MAYCOW_1", "CAP1_107_PROF_1", "CAP1_107_PROF_2", "CAP1_107_MAYCOW_2"]:
-		GlobalUtils.show_center_message("dialogo_107", tr(chave), 20)
-		await _segurar_fala(3.4)
-	GlobalUtils.hide_center_message("dialogo_107")
+		falas.append(tr(chave))
+	var dialogo = load("res://scripts/ui/dialogo_re.gd").new()
+	get_tree().root.add_child(dialogo)
+	await dialogo.falar(falas)
 	if is_instance_valid(professora):
 		professora.falando = false
 	if is_instance_valid(player):
@@ -328,6 +334,7 @@ func _ator(cena: String, clipes: String) -> Node3D:
 
 ## A cena carregou já na luta (save, game over): sem cutscene, direto nela.
 func _comecar_luta() -> void:
+	GlobalUtils.tocar_musica(GlobalUtils.MUSICA_GRIZZOLITO, -9.0, 1.5)
 	SaveManager.amuleto_equipado = true
 	SaveManager.current_mp = maxf(SaveManager.current_mp, SaveManager.max_mp * 0.5)
 	grizzolito = (load(CENA_GRIZZOLITO) as PackedScene).instantiate() as Node3D
@@ -343,9 +350,19 @@ func _comecar_luta() -> void:
 	_soltar_luta()
 
 
+## Quatro seringas de sangue espalhadas pela quadra durante a luta com o
+## Grizzolito (pega uma vez cada, como todo item espalhado).
+const SERINGAS_QUADRA := [
+	["quadra_seringa_1", Vector3(13.5, 0.03, 22.5), 1, "seringa"],
+	["quadra_seringa_2", Vector3(33.0, 0.03, 34.0), 1, "seringa"],
+	["quadra_seringa_3", Vector3(13.0, 0.03, 34.0), 1, "seringa"],
+	["quadra_seringa_4", Vector3(33.5, 0.03, 23.0), 1, "seringa"],
+]
+
 func _soltar_luta() -> void:
 	if not is_instance_valid(grizzolito):
 		return
+	Municao.espalhar(escola, SERINGAS_QUADRA)
 	grizzolito.visible = true
 	grizzolito.comecar()
 	_esperando_volta_da_arena = true

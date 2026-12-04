@@ -18,6 +18,7 @@ class_name ArquivosDados
 ##   diario_do_jimmy          -> diario_jimmy.gd, ao ler o diario na casa do Jimmy
 ##   carta_da_dona_nice       -> carta_nice.gd, ao ler a carta na casa da Dona Nice
 ##   carta_da_enfermeira      -> carta_enfermeira.gd, ao ler a carta no balcao do hospital
+##   inimigo_* / chefe_*      -> arquivos_de_inimigos.gd, a 1a vez que o inimigo e' visto
 ##
 ## O que o jogador ja abriu mora em SaveManager.arquivos_desbloqueados; aqui so
 ## existe o conteudo.
@@ -95,6 +96,63 @@ const CATALOGO := [
 			["CARTA_ENFERMEIRA_5_1", "CARTA_ENFERMEIRA_5_2", "CARTA_ENFERMEIRA_5_3", "CARTA_ENFERMEIRA_5_4"],
 		],
 	},
+	# --- OS INIMIGOS: um arquivo por tipo, a primeira vez que o Maycow o vê
+	# (arquivos_de_inimigos.gd). "imagem" é a foto no painel; as fotos saem de
+	# tools/menu/gerar_fotos_inimigos.tscn.
+	{
+		"id": "inimigo_lekroso",
+		"titulo": "FILE_LEKROSO_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_lekroso.png",
+		"paragrafos": [["FILE_LEKROSO_1"], ["FILE_LEKROSO_2"], ["FILE_LEKROSO_3"]],
+	},
+	{
+		"id": "inimigo_zumbi",
+		"titulo": "FILE_ZUMBI_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_zumbi.png",
+		"paragrafos": [["FILE_ZUMBI_1"], ["FILE_ZUMBI_2"], ["FILE_ZUMBI_3"]],
+	},
+	{
+		"id": "inimigo_cobalt_husker",
+		"titulo": "FILE_COBALT_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_cobalt_husker.png",
+		"paragrafos": [["FILE_COBALT_1"], ["FILE_COBALT_2"], ["FILE_COBALT_3"]],
+	},
+	{
+		"id": "inimigo_vizinho",
+		"titulo": "FILE_VIZINHO_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_vizinho.png",
+		"paragrafos": [["FILE_VIZINHO_1"], ["FILE_VIZINHO_2"], ["FILE_VIZINHO_3"]],
+	},
+	{
+		"id": "inimigo_shadow_seraph",
+		"titulo": "FILE_SERAPH_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_shadow_seraph.png",
+		"paragrafos": [["FILE_SERAPH_1"], ["FILE_SERAPH_2"], ["FILE_SERAPH_3"]],
+	},
+	{
+		"id": "inimigo_shadow_rock",
+		"titulo": "FILE_ROCK_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_shadow_rock.png",
+		"paragrafos": [["FILE_ROCK_1"], ["FILE_ROCK_2"], ["FILE_ROCK_3"]],
+	},
+	{
+		"id": "chefe_grizzolito",
+		"titulo": "FILE_GRIZZOLITO_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/chefe_grizzolito.png",
+		"paragrafos": [["FILE_GRIZZOLITO_1"], ["FILE_GRIZZOLITO_2"], ["FILE_GRIZZOLITO_3"]],
+	},
+	{
+		"id": "chefe_dona_nice",
+		"titulo": "FILE_DONA_NICE_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/chefe_dona_nice.png",
+		"paragrafos": [["FILE_DONA_NICE_1"], ["FILE_DONA_NICE_2"], ["FILE_DONA_NICE_3"]],
+	},
+	{
+		"id": "chefe_drizzi",
+		"titulo": "FILE_DRIZZI_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/chefe_drizzi.png",
+		"paragrafos": [["FILE_DRIZZI_1"], ["FILE_DRIZZI_2"], ["FILE_DRIZZI_3"]],
+	},
 ]
 
 
@@ -104,6 +162,14 @@ static func por_id(id: String) -> Dictionary:
 		if arq["id"] == id:
 			return arq
 	return {}
+
+
+## A foto do arquivo (os dos inimigos), ou null.
+static func imagem(id: String) -> Texture2D:
+	var caminho := String(por_id(id).get("imagem", ""))
+	if caminho == "" or not ResourceLoader.exists(caminho):
+		return null
+	return load(caminho) as Texture2D
 
 
 ## Titulo ja traduzido.

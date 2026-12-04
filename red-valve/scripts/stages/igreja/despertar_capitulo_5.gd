@@ -172,7 +172,8 @@ func rodar(dono: Node3D, evento: Node) -> void:
 	var clareia := create_tween()
 	clareia.tween_property(_preto, "modulate:a", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
 	await _esperar(1.8)
-	await _titulo_do_capitulo("TXT_CHAPTER_5", "TXT_CHAPTER_5_SUBTITULO")
+	# a cartela do Capítulo 5 ("Amaldiçoado") vem depois do amuleto quebrado,
+	# na cidade (cutscene_amuleto_quebrado.gd)
 	queue_free()
 
 

@@ -208,22 +208,25 @@ func _conversa() -> void:
 	for fala in FALAS:
 		var quem: String = fala[0]
 		var dur: float = fala[2]
-		legenda(String(fala[1]), dur - 0.1)
+		fala("Maycow" if quem == "m" else "Drizzi", String(fala[1]))
 		var qual := plano_d
 		if quem == "d":
 			plano_d += 1
 		# o rosto dele de perto: o fundo some; os planos dela são largos
 		foco(1.8 if quem == "m" else (6.5 if qual % 2 == 0 else 6.0), 3.0 if quem == "m" else 8.0,
 			0.06 if quem == "m" else 0.04)
-		await fase(dur, func(k: float) -> void:
+		# cada frase espera o prompt; o plano anda no ritmo da fala e a camera
+		# varia um pouco a cada uma (ver `esperar_fala`)
+		await esperar_fala(func(k: float) -> void:
 			if quem == "m":
 				_plano_dele(k)
 			elif qual % 2 == 0:
 				_plano_alto(k)
 			else:
-				_plano_dos_pes(k))
+				_plano_dos_pes(k), dur)
 		if not vale():
 			return
+	await fechar_falas()
 
 
 ## Ela se desfaz no ar; ele fica ajoelhado.

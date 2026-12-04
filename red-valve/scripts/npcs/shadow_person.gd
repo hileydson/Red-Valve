@@ -582,9 +582,46 @@ func _physics_process(delta: float) -> void:
 				state = State.WANDER
 				_pick_wander_target()
 
-	move_and_slide()
+	_mover_sem_subir()
 	_vigiar_parede(delta)
 	_animate(delta)
+
+
+## NADA DE TELHADO: a cápsula subia em telhado baixo (casa em encosta, laje
+## colada no chão) e o `_keep_on_road` só a trazia de volta fora da vista — na
+## frente do jogador ela seguia lá em cima e caía. Agora o passo que deixa a
+## pessoa a mais de ALTURA_MAX_SOBRE_O_CHAO acima do asfalto (ou do terreno,
+## fora da rua) é desfeito na hora, e ela escolhe outro rumo pela rua.
+const ALTURA_MAX_SOBRE_O_CHAO := 0.9
+static var _terreno: Node = null
+
+func _mover_sem_subir() -> void:
+	var antes := global_position
+	move_and_slide()
+	if global_position.y <= antes.y + 0.001:
+		return
+	var chao := _altura_do_chao(global_position)
+	if is_nan(chao) or global_position.y - chao <= ALTURA_MAX_SOBRE_O_CHAO:
+		return
+	global_position = antes
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if state in [State.WANDER, State.LEAVE]:
+		_pick_wander_target()
+
+
+func _altura_do_chao(p: Vector3) -> float:
+	if ShadowRoads.is_road(p):
+		var y := ShadowRoads.road_y(p)
+		if not is_nan(y):
+			return y
+	if not is_instance_valid(_terreno) and is_inside_tree() and get_tree().current_scene:
+		_terreno = get_tree().current_scene.find_child("Terrenasso", true, false)
+	if is_instance_valid(_terreno) and _terreno.get("data") != null:
+		var h: float = _terreno.data.get_height(p)
+		if not is_nan(h):
+			return h
+	return NAN
 
 
 ## Andando e travado numa parede (o alvo e' em linha reta e o caminho cortava

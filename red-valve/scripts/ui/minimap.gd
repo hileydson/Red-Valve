@@ -79,6 +79,9 @@ const COR_PADRAO := Color(0.85, 0.85, 0.85)
 ## Amarelo de interrogação: nenhum tipo de ponto usa esta cor, então "amarelo"
 ## passa a significar "tem coisa aqui e o jogo não vai dizer o quê".
 const COR_INTERROGACAO := Color(1.0, 0.86, 0.25)
+## "?" de ITEM (bala, seringa...): branco translúcido, sutil — só pra dizer
+## que vale procurar por ali. Arma e poder da cogblade usam o amarelo.
+const COR_ITEM := Color(1.0, 1.0, 1.0, 0.45)
 
 @onready var _raiz: Control = $Raiz
 @onready var _mini: ColorRect = $Raiz/Mapa
@@ -175,8 +178,9 @@ func _criar_marcadores() -> void:
 		no.set_meta("mundo", Vector2(float(p["x"]), float(p["z"])))
 		no.set_meta("ponto", p)
 		var tipo := String(p.get("tipo", ""))
-		if tipo == "interrogacao":
-			no.add_child(_interrogacao(20))
+		if tipo == "interrogacao" or tipo == "item":
+			no.add_child(_interrogacao(20 if tipo == "interrogacao" else 15,
+				COR_INTERROGACAO if tipo == "interrogacao" else COR_ITEM))
 			_marcas.add_child(no)
 			continue
 		var cor: Color = COR_TIPO.get(tipo, COR_PADRAO)
@@ -215,13 +219,13 @@ func atualizar_pontos_vivos() -> void:
 ## `position` negativo e não `anchors`: um Label solto dentro de um Control de
 ## tamanho zero não tem retângulo para se ancorar, então o jeito de centrá-lo
 ## no ponto é descontar metade do próprio tamanho.
-static func _interrogacao(tamanho: int) -> Label:
+static func _interrogacao(tamanho: int, cor: Color = COR_INTERROGACAO) -> Label:
 	var lb := Label.new()
 	lb.text = "?"
 	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lb.add_theme_font_size_override("font_size", tamanho)
-	lb.add_theme_color_override("font_color", COR_INTERROGACAO)
-	lb.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, 1))
+	lb.add_theme_color_override("font_color", cor)
+	lb.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.02, cor.a))
 	lb.add_theme_constant_override("outline_size", max(4, tamanho / 3))
 	lb.position = Vector2(-tamanho * 0.28, -tamanho * 0.78)
 	return lb
@@ -335,8 +339,13 @@ func _pos_marcas(centro: Vector2) -> void:
 		var d := (_dados.uv(m.x, m.y) - centro) / raio_uv
 		var q := Vector2(d.x * c - d.y * s, d.x * s + d.y * c)
 		if q.length() > 0.94:
-			no.visible = false
-			continue
+			# o "?" amarelo (para onde ir, arma, poder) nao some longe: fica
+			# preso na borda, apontando a direcao. O resto some.
+			var ponto: Dictionary = no.get_meta("ponto", {})
+			if String(ponto.get("tipo", "")) != "interrogacao":
+				no.visible = false
+				continue
+			q = q.normalized() * 0.94
 		no.visible = true
 		no.position = meio + q * meio
 

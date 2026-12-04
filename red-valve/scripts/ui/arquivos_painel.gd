@@ -15,6 +15,8 @@ const COR_BORDA := Color(0.35, 0.35, 0.35, 1.0)
 
 var _lista_vbox: VBoxContainer
 var _titulo_label: Label
+## A foto dos arquivos de inimigo (os outros não têm).
+var _foto: TextureRect
 var _corpo_label: Label
 var _corpo_scroll: ScrollContainer
 var _vazio_label: Label
@@ -72,6 +74,13 @@ func _montar() -> void:
 	_titulo_label.add_theme_color_override("font_color", COR_ITEM_SEL)
 	_titulo_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	texto_vbox.add_child(_titulo_label)
+
+	_foto = TextureRect.new()
+	_foto.custom_minimum_size = Vector2(0, 300)
+	_foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_foto.visible = false
+	texto_vbox.add_child(_foto)
 
 	_corpo_scroll = ScrollContainer.new()
 	_corpo_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -202,11 +211,14 @@ func _mostrar_selecionado() -> void:
 	if _ids.is_empty():
 		_titulo_label.text = ""
 		_corpo_label.text = ""
+		_foto.visible = false
 		return
 
 	var id := String(_ids[_indice])
 	_titulo_label.text = ArquivosDados.titulo(id)
 	_corpo_label.text = ArquivosDados.corpo(id)
+	_foto.texture = ArquivosDados.imagem(id)
+	_foto.visible = _foto.texture != null
 	_corpo_scroll.scroll_vertical = 0
 
 

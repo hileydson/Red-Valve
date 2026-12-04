@@ -17,7 +17,7 @@ var _lampadas: Array[Dictionary] = []
 
 func _ready() -> void:
 	GlobalEvents.in_cutscene = false
-	GlobalEvents.is_maycow_normal = true
+	GlobalEvents.is_maycow_normal = not Eventos.maycow_amaldicoado()  # Cap. 5: amuleto quebrado = parasita
 	GlobalEvents.set_minimum_nevoa()
 	# as escritas dela (paredes, bilhete) dizem a chave do CSV na metadata
 	for escrita in find_children("*", "Label3D", false, false):

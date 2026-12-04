@@ -57,6 +57,23 @@ func sumir(peca: String, ancora: String, ponto_rest: Vector3) -> void:
 
 
 ## Um membro que caiu nao entra mais no sorteio dos tiques.
+## O TIRO: a parte atingida tomba pra tras (eixo em MUNDO), rapido, e volta.
+## Entra na mesma fila dos tiques, entao some sozinho.
+func impacto(nome: String, eixo_mundo: Vector3, graus: float) -> void:
+	var sk := get_skeleton()
+	if sk == null or _ossos_perdidos.has(nome):
+		return
+	var i := sk.find_bone(nome)
+	if i < 0 or eixo_mundo.length() < 0.01:
+		return
+	var base := sk.global_basis * sk.get_bone_global_pose(i).basis
+	var eixo := (base.inverse() * eixo_mundo).normalized()
+	_tiques.append({
+		"osso": i, "eixo": eixo, "angulo": graus,
+		"t": 0.0, "ataque": 0.035, "segura": 0.07, "volta": 0.35,
+	})
+
+
 func perdeu_osso(nome: String) -> void:
 	_ossos_perdidos[nome] = true
 	_candidatos.clear()

@@ -31,7 +31,7 @@ var _lampadas_piscando: Array[Dictionary] = []
 
 func _ready() -> void:
 	GlobalEvents.in_cutscene = false
-	GlobalEvents.is_maycow_normal = true
+	GlobalEvents.is_maycow_normal = not Eventos.maycow_amaldicoado()  # Cap. 5: amuleto quebrado = parasita
 	# A poeira fina do ar é a mesma da the_house: partículas do próprio player.
 	GlobalEvents.set_minimum_nevoa()
 

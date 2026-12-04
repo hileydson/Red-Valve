@@ -668,15 +668,17 @@ def _placas(det, props):
         x, y, z = pp["pos"]
         # plaquinha do tamanho do nome (o mais comprido entre EN e PT)
         letras = max(len(t) for t in _textos_do_csv().get(pp["chave"], ("x" * 12,)))
-        larg = max(0.34, letras * 48 * 0.0012 * 0.56 + 0.10)
-        pecas = [(0.0, 0.0, 0.0, larg, 0.13, 0.018, "mat_placa"),
-                 (0.0, 0.0, -0.006, larg + 0.03, 0.16, 0.008, "mat_metal_escuro")]
+        # letra maior (64 x 0,0016: ~10 cm) — com 48 x 0,0012 o numero da sala
+        # nao se lia nem de perto, ainda mais com o filtro PS1 (2026-12-03)
+        larg = max(0.42, letras * 64 * 0.0016 * 0.56 + 0.12)
+        pecas = [(0.0, 0.0, 0.0, larg, 0.17, 0.018, "mat_placa"),
+                 (0.0, 0.0, -0.006, larg + 0.03, 0.20, 0.008, "mat_metal_escuro")]
         p = MOB.caixas_solto(falso, pecas, x, z, pp["giro"], "porta_%d" % i,
                              dy=y - P.cota())
         saida.append(p)
         nx, nz = math.sin(pp["giro"]), math.cos(pp["giro"])
         det.texto(pp["chave"], "placa", (x + nx * 0.011, y, z + nz * 0.011),
-                  pp["giro"], 48, (0.10, 0.12, 0.11, 0.95), px=0.0012)
+                  pp["giro"], 64, (0.04, 0.05, 0.05, 1.0), px=0.0016)
     for (i, sd) in enumerate(det.saidas):
         x, y, z = sd["pos"]
         p = MOB.caixas_solto(falso, [(0.0, 0.0, 0.0, 0.66, 0.26, 0.07,
@@ -811,12 +813,15 @@ def escrever_cena(colisoes, props, portas, plano_luz, lista_luminarias, nav,
                                                     p.get("incl_z", 0.0),
                                                     p.get("escala", 1.0)))])
         if p.get("bloqueia"):
-            lx, lz = p["bloqueia"]
-            ident = c.forma(lx, 1.6, lz)
+            lx, lz = p["bloqueia"][0], p["bloqueia"][1]
+            # altura do movel quando declarada (bancada 0,92, estante 2,1);
+            # sem ela, os 1,6 m de sempre
+            h = p["bloqueia"][2] if len(p["bloqueia"]) > 2 else 1.6
+            ident = c.forma(lx, h, lz)
             c.no("cm%d" % n_bloqueio, tipo="CollisionShape3D",
                  pai="colisao_mobilia",
                  props=[("transform",
-                         C.transform_pos((p["x"], p["y"] + 0.8, p["z"]))),
+                         C.transform_pos((p["x"], p["y"] + h * 0.5, p["z"]))),
                         ("shape", 'SubResource("%s")' % ident)])
             n_bloqueio += 1
 

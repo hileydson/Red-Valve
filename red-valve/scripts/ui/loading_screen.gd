@@ -70,6 +70,15 @@ func load_scene(path: String) -> void:
 	tween.chain().tween_callback(func(): _start_threaded_load())
 
 func _start_threaded_load() -> void:
+	# Recarregar a MESMA cena (a stage_1 depois do amuleto quebrado) com ela
+	# ainda viva pega do cache os mesmos sub-recursos — e o Terrain3D que sai
+	# esvazia o Terrain3DAssets que o novo divide com ele: chão em xadrez.
+	# Atrás da tela de loading, a cena velha sai primeiro.
+	var atual := get_tree().current_scene
+	if atual and atual.scene_file_path == next_scene_path:
+		get_tree().unload_current_scene()
+		await get_tree().process_frame
+		await get_tree().process_frame
 	elapsed_load_time = 0.0
 	ResourceLoader.load_threaded_request(next_scene_path)
 	is_loading = true

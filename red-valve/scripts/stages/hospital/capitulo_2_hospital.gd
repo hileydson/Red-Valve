@@ -135,6 +135,8 @@ func _hospital_claro() -> void:
 	versoes = HospitalVersoes.new(hospital)
 	hospital.add_child(versoes)
 	versoes.preparar_clara()
+	# levando o Jonny pra ser atendido: musica urgente ate' o hospital virar
+	GlobalUtils.tocar_musica(GlobalUtils.MUSICA_HOSPITAL, -13.0, 2.0, hospital)
 	for m in MAPAS:
 		MapaNevoa.revelar_tudo(m)
 	_povoar()
@@ -319,6 +321,7 @@ func _tampo() -> Vector3:
 # ==============================================================================
 
 func _transformacao(colo: Node) -> void:
+	GlobalUtils.parar_musica(2.5)
 	var cena = CutsceneTransforma.new()
 	cena.name = "cutscene_hospital_transforma"
 	cena.versoes = versoes
