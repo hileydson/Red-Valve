@@ -68,6 +68,12 @@ func _entrar() -> void:
 		jogador.cutscene_set_hud_enabled(false)
 	if jogador.has_method("cutscene_set_model_hidden"):
 		jogador.cutscene_set_model_hidden(true)
+	# as mãos e a arma de primeira pessoa do parasita são filhas da câmera
+	# dele, e o corpo (escondido) vai junto com a mão do pastor: sem apagar, a
+	# pistola aparecia boiando na cena do agarrão
+	var cam_j = jogador.get("camera")
+	if cam_j is Node3D:
+		(cam_j as Node3D).visible = false
 	var cam := get_viewport().get_camera_3d()
 	var partida := cam.global_transform if cam else Transform3D(Basis.IDENTITY, _olho())
 	if jogador.has_method("cutscene_set_camera_current"):
@@ -237,10 +243,14 @@ func _sair() -> void:
 	Engine.time_scale = 1.0
 	GlobalEvents.agarrao_rodando = false
 	if cinematica:
+		# a cutscene do trono acende a câmera dele de novo no fim dela
 		# a cutscene do trono devolve tudo ela mesma (escurece e abre a luta)
 		return
 	GlobalEvents.in_cutscene = false
 	if is_instance_valid(jogador):
+		var cj = jogador.get("camera")
+		if cj is Node3D:
+			(cj as Node3D).visible = true
 		jogador.velocity = Vector3.ZERO
 		if jogador.has_method("cutscene_set_model_hidden"):
 			jogador.cutscene_set_model_hidden(false)
@@ -319,6 +329,7 @@ func _ferir(fracao: float) -> void:
 	GlobalEvents.in_cutscene = false
 	jogador.take_damage(dano)
 	GlobalEvents.in_cutscene = estava
+	Poderes.sangue_na_tela(jogador, clampf(fracao * 6.0, 0.6, 1.0))
 
 
 func _sangue_no_pescoco(forca: float) -> void:

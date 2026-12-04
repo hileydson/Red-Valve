@@ -52,6 +52,11 @@ const FOGO_CORPO := preload("res://scenes/effects/parasite_fire.tscn")
 const TELEPORTE := preload("res://scripts/effects/teleporte_dona_nice.gd")
 
 const MODELO := "res://assets/3d_model/enemies/the_anti_lopes_boss.glb"
+## O material que vem no .glb é TRANSPARENTE (alpha com pré-passo de
+## profundidade, sem cull, metálico 1): girando, a textura atravessava o próprio
+## corpo. Como na cena da intro (`the_anti_lopes.tscn`), troca por um material
+## liso só com a textura — opaco, sólido.
+const TEXTURA := "res://assets/3d_model/enemies/the_anti_lopes_boss_texture_0.png"
 const ESCALA := 1.6
 const SONS := "res://assets/sounds/pastor/"
 const SOM_PASSO := "res://assets/sounds/enemies/the_cobalt_husker/steps.mp3"
@@ -166,6 +171,10 @@ func _ready() -> void:
 	modelo.rotation.y = PI
 	modelo.scale = Vector3.ONE * ESCALA
 	add_child(modelo)
+	var solido := StandardMaterial3D.new()
+	solido.albedo_texture = load(TEXTURA)
+	for mi in modelo.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = solido
 	esqueleto = modelo.find_child("Skeleton3D", true, false) as Skeleton3D
 	anim = modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_montar_clipes()
@@ -383,27 +392,148 @@ func _vivo() -> bool:
 	return is_inside_tree() and not dead and _ativo
 
 
+## Ele não fica em cima o tempo todo: vem em ONDAS. Uma onda é uma pressão
+## curta (uns golpes e poderes seguidos), e depois um RESPIRO em que ele vaga
+## pela praça ou some e reaparece noutro canto do mapa, provocando — o Maycow
+## tem de ir atrás dele pra acabar a luta. Cada fase encurta o respiro e
+## alonga a pressão.
 func _cerebro() -> void:
 	while _vivo():
-		if _fase_pendente > 0:
-			var f := _fase_pendente
-			_fase_pendente = 0
-			await _rugido_de_fase(f)
-			continue
-		if not is_instance_valid(player) or GlobalEvents.in_cutscene or int(player.get("current_health")) <= 0:
-			_vel_desejada = Vector3.ZERO
-			_tocar("parado", 0.3)
-			await get_tree().create_timer(0.3, false).timeout
-			continue
-		var acao := _escolher()
-		if acao == "":
-			await _perseguir(_rng.randf_range(0.35, 0.8))
-		else:
+		var golpes := _rng.randi_range(2, 3) + (fase - 1)
+		while golpes > 0 and _vivo():
+			if await _pausa_obrigatoria():
+				continue
+			var acao := _escolher()
+			if acao == "":
+				await _perseguir(_rng.randf_range(0.4, 0.9))
+				continue
 			_espera[acao] = Time.get_ticks_msec() / 1000.0 + _recarga(acao)
 			await _fazer(acao)
-		# um respiro curto (encurta a cada fase)
-		if _vivo():
-			await _perseguir(_rng.randf_range(0.15, 0.5) / float(fase))
+			golpes -= 1
+			if _vivo():
+				await _perseguir(_rng.randf_range(0.3, 0.7) / float(fase))
+		if _vivo() and not await _pausa_obrigatoria():
+			await _respirar([0.0, 8.0, 6.0, 4.5][fase] * _rng.randf_range(0.85, 1.2))
+
+
+## A mudança de fase (o rugido) e a espera enquanto o Maycow está numa
+## cutscene/agarrão ou morto. true = esperou (o laço recomeça).
+func _pausa_obrigatoria() -> bool:
+	if _fase_pendente > 0:
+		var f := _fase_pendente
+		_fase_pendente = 0
+		await _rugido_de_fase(f)
+		return true
+	if not is_instance_valid(player) or GlobalEvents.in_cutscene or int(player.get("current_health")) <= 0:
+		_vel_desejada = Vector3.ZERO
+		_tocar("parado", 0.3)
+		await get_tree().create_timer(0.3, false).timeout
+		return true
+	return false
+
+
+## O respiro: some e surge noutro canto do mapa, ou vaga pela praça andando
+## (sem olhar pro Maycow), e provoca de longe. Chegar colado nele no meio do
+## respiro tem resposta: um golpe e a pressão volta.
+func _respirar(segundos: float) -> void:
+	var serie := _serie
+	var fim := Time.get_ticks_msec() / 1000.0 + segundos
+	if _rng.randf() < 0.45 + 0.1 * (fase - 1):
+		await _sumir_pra_longe()
+	while Time.get_ticks_msec() / 1000.0 < fim and _vivo() and serie == _serie:
+		if _fase_pendente > 0:
+			return
+		var destino := _ponto_de_vagar()
+		_olhar_para = destino
+		_tocar("andar", 0.3, 0.85)
+		var t := 0.0
+		while t < 4.5 and _vivo() and serie == _serie and Time.get_ticks_msec() / 1000.0 < fim:
+			var falta := destino - global_position
+			falta.y = 0.0
+			if falta.length() < 0.6:
+				break
+			_vel_desejada = falta.normalized() * 2.0
+			if _dist_jogador() < 2.6 and _pode("golpe"):
+				_olhar_para = Vector3.INF
+				_vel_desejada = Vector3.ZERO
+				_espera["golpe"] = Time.get_ticks_msec() / 1000.0 + _recarga("golpe")
+				await _golpe()
+				return
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+		_vel_desejada = Vector3.ZERO
+		_olhar_para = Vector3.INF
+		if not _vivo() or serie != _serie:
+			return
+		# parado, encarando: às vezes provoca (o machado no alto e a risada)
+		if _rng.randf() < 0.4:
+			_tocar("provocar", 0.25, 1.0)
+			falar("riso")
+			await _ate(2.2, serie)
+			_tocar("parado", 0.3)
+		else:
+			_tocar("parado", 0.3)
+			await _ate(_rng.randf_range(0.8, 1.6), serie)
+	_olhar_para = Vector3.INF
+
+
+## Some e surge longe do Maycow, noutro canto da praça.
+func _sumir_pra_longe() -> void:
+	var serie := _serie
+	var destino := _ponto_longe()
+	if destino == Vector3.INF:
+		return
+	_vel_desejada = Vector3.ZERO
+	TELEPORTE.criar(get_parent(), global_position, 1.4, false)
+	Poderes.som_3d(get_parent(), SOM_TELEPORTE_SOME, 0.0, 0.8)
+	modelo.visible = false
+	_trocar_zonas(false)
+	if not await _ate(0.9, serie):
+		modelo.visible = true
+		_trocar_zonas(true)
+		return
+	global_position = destino
+	TELEPORTE.criar(get_parent(), global_position, 1.4, true)
+	Poderes.som_3d(self, SOM_TELEPORTE_SURGE, 0.0, 0.8)
+	modelo.visible = true
+	_trocar_zonas(true)
+	falar("riso")
+
+
+## Um ponto da praça pra andar: perto de onde ele está, sem ir em cima do
+## Maycow (fica a 8–22 m dele).
+func _ponto_de_vagar() -> Vector3:
+	for i in 16:
+		var a := _rng.randf() * TAU
+		var p := global_position + Vector3(cos(a), 0.0, sin(a)) * _rng.randf_range(4.0, 10.0)
+		if _na_praca(p) and _dist_xz(p, player.global_position) > 8.0 and _dist_xz(p, player.global_position) < 22.0:
+			return _no_chao(p)
+	return global_position
+
+
+## Um ponto da praça longe do Maycow (18–32 m) e de onde ele está.
+func _ponto_longe() -> Vector3:
+	if not is_instance_valid(player):
+		return Vector3.INF
+	for i in 24:
+		var a := _rng.randf() * TAU
+		var r := sqrt(_rng.randf()) * 42.0
+		var p := Vector3(cos(a) * r, 0.0, sin(a) * r + 2.0)
+		var d := _dist_xz(p, player.global_position)
+		if _na_praca(p) and d > 18.0 and d < 32.0 and _dist_xz(p, global_position) > 10.0:
+			var c := _no_chao(p)
+			if absf(c.y) < 1.5:
+				return c
+	return Vector3.INF
+
+
+## Dentro da praça (o círculo de 105 m em volta do meio, fora do zigurate).
+func _na_praca(p: Vector3) -> bool:
+	return Vector2(p.x, p.z - 2.0).length() < 44.0 and p.z > -24.0
+
+
+func _dist_xz(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _fazer(acao: String) -> void:
@@ -443,7 +573,7 @@ func _escolher() -> String:
 	var opcoes := []   # [acao, peso]
 	if _deve_escudar() and _pode("escudo"):
 		return "escudo"
-	if d < 2.6:
+	if d < 2.3:
 		opcoes += [["golpe", 3.0], ["combo", 2.5], ["esmagar", 1.5]]
 		if _pode("agarrao") and _jogador_no_chao():
 			opcoes.append(["agarrao", 2.2])
@@ -452,11 +582,11 @@ func _escolher() -> String:
 	elif d < 17.0:
 		opcoes += [["investida", 2.5], ["salto", 2.0], ["bolas", 2.0], ["pilares", 2.0]]
 		if fase >= 2:
-			opcoes.append(["teleporte", 1.5])
+			opcoes.append(["teleporte", 0.8])
 	else:
 		opcoes += [["salto", 3.0], ["bolas", 2.0], ["pilares", 1.5]]
 		if fase >= 2:
-			opcoes.append(["teleporte", 2.5])
+			opcoes.append(["teleporte", 1.2])
 	var validas := []
 	var total := 0.0
 	for o in opcoes:
@@ -487,7 +617,7 @@ func _perseguir(segundos: float) -> void:
 	var t := 0.0
 	while t < segundos and _vivo() and serie == _serie:
 		var d := _dist_jogador()
-		if d > 3.2:
+		if d > 2.1:
 			var vel := (5.6 if d > 7.0 else 3.0) * _ritmo()
 			if _clipe != ("correr" if d > 7.0 else "andar"):
 				_tocar("correr" if d > 7.0 else "andar", 0.25, _ritmo() * (1.25 if d > 7.0 else 1.0))
@@ -523,7 +653,7 @@ func _golpe() -> void:
 	_vento()
 	if not await _ate(0.3 / r, serie):
 		return
-	_acertar(3.4, 70.0, 14, 3.0)
+	_acertar(2.5, 60.0, 14, 3.0)
 	await _ate(0.75 / r, serie)
 
 
@@ -540,7 +670,7 @@ func _combo() -> void:
 		_vento()
 		if not await _ate(0.3 / r, serie):
 			return
-		_acertar(3.3, 75.0, 10, 2.0)
+		_acertar(2.4, 65.0, 10, 2.0)
 	_vel_desejada = Vector3.ZERO
 	await _ate(0.7 / r, serie)
 
@@ -558,13 +688,13 @@ func _estocada() -> void:
 	_vel_desejada = _para_jogador() * 2.0
 	if not await _ate(0.12 / r, serie):
 		return
-	_acertar(3.5, 70.0, 13, 3.0)
+	_acertar(2.6, 60.0, 13, 3.0)
 	if not await _ate(0.8 / r, serie):
 		return
 	_vento()
 	if not await _ate(0.25 / r, serie):
 		return
-	_acertar(3.3, 70.0, 12, 3.5)
+	_acertar(2.5, 60.0, 12, 3.5)
 	_vel_desejada = Vector3.ZERO
 	await _ate(0.6 / r, serie)
 
@@ -583,14 +713,14 @@ func _esmagar() -> void:
 	_tremer(0.6)
 	Poderes.som_3d(self, SONS + "chao_pancada.ogg", 2.0, randf_range(0.9, 1.05))
 	Poderes.explosao(get_parent(), onde + Vector3.UP * 0.2, 0.8)
-	Poderes.anel_de_choque(get_parent(), onde, 8.0 + 2.0 * (fase - 1), 14)
-	_acertar(3.8, 60.0, 18, 4.0, 0.8)
+	Poderes.anel_de_choque(get_parent(), onde, 5.5 + 1.5 * (fase - 1), 12)
+	_acertar(2.6, 55.0, 18, 4.0, 0.8)
 	_rachar_chao(onde)
 	await _ate(1.1 / r, serie)
 
 
 func _agarrao() -> void:
-	if not _jogador_no_chao() or _dist_jogador() > 2.8:
+	if not _jogador_no_chao() or _dist_jogador() > 2.3:
 		return
 	var serie := _serie
 	_ocupado = true
@@ -603,7 +733,7 @@ func _agarrao() -> void:
 		_ocupado = false
 		return
 	_vel_desejada = Vector3.ZERO
-	if _dist_jogador() > 2.7 or not _jogador_no_chao() or player.get("invulnerable") == true:
+	if _dist_jogador() > 2.2 or not _jogador_no_chao() or player.get("invulnerable") == true:
 		# errou: a mão fecha no ar
 		create_tween().tween_property(pose, "agarrar", 0.0, 0.4)
 		await _ate(0.5, serie)
@@ -640,7 +770,7 @@ func _investida() -> void:
 		_vel_desejada = dir * 14.0
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
-		if not acertou and _dist_jogador() < 2.0:
+		if not acertou and _dist_jogador() < 1.6:
 			acertou = true
 			Poderes.ferir(player, 18, global_position, 8.0, 1.6, 1.2)
 			_tremer(0.5)
@@ -700,9 +830,9 @@ func _salto(entrada: bool = false) -> void:
 	_tremer(0.9)
 	Poderes.som_3d(self, SONS + "chao_pancada.ogg", 4.0, 0.8)
 	Poderes.explosao(get_parent(), global_position + Vector3.UP * 0.3, 1.4)
-	Poderes.anel_de_choque(get_parent(), global_position, 10.0, 16 if not entrada else 8)
+	Poderes.anel_de_choque(get_parent(), global_position, 7.5, 14 if not entrada else 0)
 	_rachar_chao(global_position)
-	if not entrada and _dist_jogador() < 3.2:
+	if not entrada and _dist_jogador() < 2.5:
 		Poderes.ferir(player, 20, global_position, 5.0, 1.2, 1.2)
 	await _ate(1.0 / r, _serie if entrada else serie)
 

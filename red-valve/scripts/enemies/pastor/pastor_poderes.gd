@@ -53,12 +53,23 @@ static func ferir(jogador: Node3D, dano: int, de: Vector3, empurrao: float = 2.5
 		var cena := jogador.get_tree().current_scene
 		if cena:
 			Sangue.estouro(cena, peito, dir + Vector3.UP * 0.4, sangue)
-			for i in int(2 + sangue * 3.0):
-				var p := peito + dir * randf_range(0.4, 1.8) + Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6))
+			# em primeira pessoa o peito fica atrás da câmera: o jorro tem de
+			# sair NA FRENTE dos olhos dele, pra ele ver o próprio sangue
+			var cam := jogador.get_viewport().get_camera_3d()
+			if cam:
+				var olho := cam.global_position
+				var frente := -cam.global_basis.z
+				for k in 2:
+					var onde := olho + frente * randf_range(0.35, 0.6) + Vector3.DOWN * randf_range(0.15, 0.3) \
+						+ cam.global_basis.x * randf_range(-0.25, 0.25)
+					Sangue.estouro(cena, onde, frente * 0.6 + Vector3.UP * 0.5 + dir * 0.4, 0.9 * sangue)
+			for i in int(4 + sangue * 5.0):
+				var p := peito + dir * randf_range(0.2, 2.2) + Vector3(randf_range(-0.8, 0.8), 0.0, randf_range(-0.8, 0.8))
 				var chao = Sangue.chao(jogador.get_world_3d(), p + Vector3.UP * 1.2, 4.0)
 				if chao:
-					Sangue.mancha(jogador.get_tree(), chao["position"], chao["normal"], randf_range(0.3, 0.8) * sangue)
-		_som(jogador, SOM_CARNE, -4.0, randf_range(0.8, 1.0))
+					Sangue.mancha(jogador.get_tree(), chao["position"], chao["normal"], randf_range(0.4, 1.1) * sangue)
+		sangue_na_tela(jogador, clampf(0.45 + 0.03 * dano, 0.5, 1.0) * sangue)
+		_som(jogador, SOM_CARNE, -2.0, randf_range(0.75, 0.95))
 	if empurrao > 0.0:
 		empurrar(jogador, dir, empurrao, altura)
 	return true
@@ -103,6 +114,68 @@ static func empurrar(corpo: Node3D, dir: Vector3, metros: float, altura: float =
 		tw.tween_method(func(k: float) -> void:
 			if is_instance_valid(corpo):
 				corpo.global_position = de.lerp(ate, k) + Vector3.UP * altura * 4.0 * k * (1.0 - k), 0.0, 1.0, t)
+
+
+# =================================================================== sangue na tela
+
+const RESPINGOS_TELA := [
+	"res://assets/images/vfx/sangue_respingo_1.png",
+	"res://assets/images/vfx/sangue_respingo_2.png",
+	"res://assets/images/vfx/sangue_respingo_3.png",
+]
+
+## O sangue NA LENTE de quem está em primeira pessoa: respingos grandes nas
+## bordas (escorrendo um pouco e sumindo) e a vinheta vermelha do player
+## fechando mais que no dano comum.
+static func sangue_na_tela(jogador: Node, forca: float = 1.0) -> void:
+	if not is_instance_valid(jogador) or not jogador.is_inside_tree():
+		return
+	var arvore := jogador.get_tree()
+	var camada := arvore.root.get_node_or_null("sangue_na_lente") as CanvasLayer
+	if camada == null:
+		camada = CanvasLayer.new()
+		camada.name = "sangue_na_lente"
+		camada.layer = 80
+		arvore.root.add_child(camada)
+	var tela := jogador.get_viewport().get_visible_rect().size
+	var quantos := int(round(lerpf(2.0, 5.0, clampf(forca, 0.0, 1.0))))
+	for i in quantos:
+		var r := TextureRect.new()
+		r.texture = load(RESPINGOS_TELA[randi() % RESPINGOS_TELA.size()])
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var lado := tela.y * randf_range(0.22, 0.42) * (0.75 + 0.35 * forca)
+		r.size = Vector2(lado, lado)
+		r.pivot_offset = r.size * 0.5
+		# nas bordas (o meio da tela fica livre pra mirar)
+		var borda := randi() % 4
+		var x := randf_range(-0.1, 1.0) * tela.x
+		var y := randf_range(-0.1, 1.0) * tela.y
+		match borda:
+			0: x = randf_range(-0.15, 0.12) * tela.x
+			1: x = randf_range(0.78, 0.98) * tela.x
+			2: y = randf_range(-0.15, 0.1) * tela.y
+			3: y = randf_range(0.7, 0.92) * tela.y
+		r.position = Vector2(x, y) - r.size * 0.3
+		r.rotation = randf() * TAU
+		# a cor é a da textura (vermelho escuro de sangue); tingir escurecia
+		r.modulate = Color(1.0, 1.0, 1.0, 0.92)
+		camada.add_child(r)
+		var tw := r.create_tween().set_parallel(true)
+		tw.tween_property(r, "position:y", r.position.y + randf_range(20.0, 70.0), 2.6).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(r, "modulate:a", 0.0, 1.6).set_delay(1.2 + randf() * 0.8)
+		tw.chain().tween_callback(r.queue_free)
+	# a vinheta do player, mais forte e mais longa
+	var vinheta = jogador.get("blood_overlay")
+	if vinheta is CanvasItem and (vinheta as CanvasItem).material is ShaderMaterial:
+		var mat := (vinheta as CanvasItem).material as ShaderMaterial
+		var tw2 := (vinheta as Node).create_tween()
+		tw2.tween_interval(0.02)
+		# um tanto acima do dano comum (0,4): mais que isso a vinheta pinta a
+		# tela inteira de vermelho e esconde os respingos
+		tw2.tween_method(func(v: float) -> void: mat.set_shader_parameter("multiplier", v),
+			0.45 + 0.15 * forca, 0.0, 1.6).set_trans(Tween.TRANS_CUBIC)
 
 
 # =================================================================== bola de fogo
@@ -272,7 +345,13 @@ class AnelDeChoque extends Node3D:
 				# no chão (não pulou por cima) e dentro da faixa do anel
 				if absf(d - r) < 1.1 and rel.y < 2.2 and rel.y > -1.5:
 					_acertou = true
-					P.ferir(j, dano, global_position, 3.5, 0.9, 0.8)
+					if dano > 0:
+						P.ferir(j, dano, global_position, 3.5, 0.9, 0.8)
+					else:
+						# só a onda (a chegada dele): empurra, não fere
+						var dir := rel
+						dir.y = 0.0
+						P.empurrar(j, dir.normalized(), 3.0, 0.6)
 		if k >= 1.0:
 			queue_free()
 

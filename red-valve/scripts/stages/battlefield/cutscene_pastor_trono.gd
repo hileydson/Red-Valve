@@ -47,6 +47,11 @@ func rodar(dono: Node3D, jogador: CharacterBody3D, chefe: CharacterBody3D, a_tac
 	trono = pos_trono
 	travar(dono, jogador, 50.0, "arena")
 	esconder_modelo(true)
+	# as mãos e a arma de primeira pessoa (filhas da câmera dele) boiariam no
+	# lugar do Maycow, ao lado do dublê
+	var cam_j = jogador.get("camera")
+	if cam_j is Node3D:
+		(cam_j as Node3D).visible = false
 	_onde_maycow = _chao(jogador.global_position)
 	_para_trono = trono - _onde_maycow
 	_para_trono.y = 0.0
@@ -309,6 +314,9 @@ func _luz_de_cena() -> void:
 
 func _limpar() -> void:
 	Engine.time_scale = 1.0
+	var cam_j = player.get("camera") if is_instance_valid(player) else null
+	if cam_j is Node3D:
+		(cam_j as Node3D).visible = true
 	for l in _luzes:
 		if is_instance_valid(l):
 			l.queue_free()
