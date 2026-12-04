@@ -184,6 +184,10 @@ def montar():
                 alt = larg * arte["px"][1] / float(arte["px"][0])
                 if not _livre_de_vao(m, c, larg * 0.5):
                     continue
+                # inteira na parede: nem passa da quina, nem entra na que cruza
+                perp = m["coord"] + lado * m["esp"] * 0.5
+                if not P.parede_inteira(m["eixo"], perp, c - larg * 0.5, c + larg * 0.5):
+                    continue
                 y0, y1 = ALTURA[papel]
                 # "alto" so' cabe onde o pe-direito e' livre: dentro de sala o
                 # forro esta' em 3,50 e a peca de 2 m de altura sairia por ele

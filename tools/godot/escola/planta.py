@@ -431,6 +431,38 @@ def muros(andar=None):
     return muros_da_escola()
 
 
+def parede_inteira(eixo, perp, a, b, folga=0.10):
+    """O trecho [a, b] da face de parede que corre em `eixo` ("x" ou "z") e
+    fica em `perp` (a coordenada da FACE, do lado em que a peca vai) existe
+    inteiro: ha' muro cobrindo de a - folga ate' b + folga (pode ser mais de um
+    muro emendado) e nenhuma parede cruza o trecho desse lado.
+
+    E' o que segura cartaz, desenho e pichacao de passar da quina: o comodo
+    pode ser mais comprido que a parede (o corredor que dobra, a junta com o
+    outro corredor), e a peca pendurada ali ficava metade no ar."""
+    trechos = []
+    for m in muros():
+        if m["eixo"] != eixo:
+            continue
+        for lado in (-1.0, 1.0):
+            if abs(m["coord"] + lado * m["esp"] * 0.5 - perp) < 0.15:
+                trechos.append((m["a"], m["b"]))
+    trechos.sort()
+    ate = a - folga
+    for (ta, tb) in trechos:
+        if ta <= ate + 0.01 and tb > ate:
+            ate = tb
+    if ate < b + folga - 0.01:
+        return False
+    for m in muros():
+        if m["eixo"] == eixo:
+            continue
+        m0, m1 = m["coord"] - m["esp"] * 0.5, m["coord"] + m["esp"] * 0.5
+        if m1 > a - folga and m0 < b + folga and m["a"] - 0.01 <= perp <= m["b"] + 0.01:
+            return False
+    return True
+
+
 def cota(andar=1):
     return ANDAR_1
 

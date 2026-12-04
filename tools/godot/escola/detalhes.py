@@ -152,6 +152,13 @@ def _cabe_na_parede(s, lado, centro, largura, y0, y1, ocup, profundidade=0.45):
     a, b = extensao(s, lado)
     if centro - largura * 0.5 < a + 0.15 or centro + largura * 0.5 > b - 0.15:
         return False
+    # o comodo pode ser mais comprido que a parede (a quina onde os corredores
+    # se encontram): a peca tem de caber na parede de verdade
+    face = ponto_na_parede(s, lado, centro, 0, 0.0)
+    eixo = "x" if lado in ("n", "s") else "z"
+    if not P.parede_inteira(eixo, face[2] if eixo == "x" else face[0],
+                            centro - largura * 0.5, centro + largura * 0.5):
+        return False
     for (va, vb, vy0, vy1) in vaos_da_face(s, lado):
         if va - 0.25 < centro + largura * 0.5 and centro - largura * 0.5 < vb + 0.25 \
                 and vy0 - 0.15 < y1 and y0 < vy1 + 0.15:
