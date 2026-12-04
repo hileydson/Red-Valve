@@ -384,6 +384,11 @@ func _ready() -> void:
 	var arquivos_de_inimigos: Node = load("res://scripts/systems/arquivos_de_inimigos.gd").new()
 	arquivos_de_inimigos.name = "ArquivosDeInimigos"
 	add_child(arquivos_de_inimigos)
+	# a trilha do Capítulo 5 (teclado do amuleto -> metal dos infernos -> metal
+	# da última luta), escolhida a cada cena e a cada evento
+	var trilha_cap5: Node = load("res://scripts/systems/trilha_capitulo_5.gd").new()
+	trilha_cap5.name = "TrilhaCapitulo5"
+	add_child(trilha_cap5)
 	
 	message_vbox = VBoxContainer.new()
 	message_vbox.set_anchors_preset(Control.PRESET_CENTER)

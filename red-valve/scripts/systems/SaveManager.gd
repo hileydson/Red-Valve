@@ -681,6 +681,12 @@ func save_game(scene_path: String = ""):
 	var jogador_vivo := _jogador_da_cena() if is_inside_tree() else null
 	if jogador_vivo != null and int(jogador_vivo.current_health) > 0:
 		sangue_salvo = int(jogador_vivo.current_health)
+		# O player.tscn novo nasce com a vida cheia e só recebe o sangue que
+		# vinha da cena anterior quando a HUD dele nasce (2 quadros depois do
+		# _ready). As cenas que salvam ao abrir (a cidade) gravavam a vida
+		# CHEIA nesse meio tempo, e morrer/carregar devolvia todo o sangue.
+		if not jogador_vivo.has_node("PlayerHUD"):
+			sangue_salvo = sangue_entre_cenas
 
 	var save_data = {
 		"current_stage": current_stage,

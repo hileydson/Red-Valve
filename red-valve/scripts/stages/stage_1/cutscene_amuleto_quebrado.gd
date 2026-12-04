@@ -41,6 +41,11 @@ const FOGO := preload("res://scenes/effects/hand_fire.tscn")
 const MUSICA := "res://assets/sounds/musicas/teclado_amuleto.ogg"
 const SONS := "res://assets/sounds/amuleto_quebrado/"
 const SOM_FOGO_LACO := "res://assets/sounds/capitulo_4/fogo_rugindo.ogg"
+## A chama saindo do braço (o pico dela é aos 0,8 s) e o grito de dor do
+## Maycow — os mesmos do fogo da arena 2 (Cap. 4).
+const SOM_ERUPCAO := "res://assets/sounds/capitulo_4/erupcao_fogo.ogg"
+const SOM_DOR := "res://assets/sounds/capitulo_4/grito_fogo.ogg"
+const PICO_DA_ERUPCAO := 0.75
 const CENA_CIDADE := "res://scenes/stages/stage_1/stage_1.tscn"
 const TAMANHO_AMULETO := 0.095
 ## Quanto o amuleto fica acima do osso da palma (a espessura da mão, e um
@@ -582,8 +587,18 @@ func _acender_mao() -> void:
 	_fogo_luz.light_energy = 0.0
 	cidade.add_child(_fogo_luz)
 	create_tween().tween_property(self, "_fogo_forca", 0.3, 0.9)
-	await _real(0.95)
-	# 2. o fuf: a chama toma a mão de uma vez
+	# o rugido da chama sai adiantado, pra o pico cair junto com o fuf
+	await _real(0.95 - PICO_DA_ERUPCAO)
+	_som(SOM_ERUPCAO, -1.0, 1.0)
+	await _real(PICO_DA_ERUPCAO)
+	# 2. o fuf: a chama toma a mão de uma vez, e ele grita de dor (só o começo
+	# do grito, cortado: é um "ahh!" de quem queimou, não o berro da arena)
+	var dor := _som(SOM_DOR, -4.0, 0.88)
+	if dor:
+		var corta := create_tween()
+		corta.tween_interval(1.2)
+		corta.tween_property(dor, "volume_db", -40.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		corta.tween_callback(dor.queue_free)
 	fp.piscar(Color(1.0, 0.55, 0.15), 0.4, 0.02, 0.5)
 	fp.tremer(0.014, 0.45)
 	var fogo = FOGO.instantiate()
@@ -602,9 +617,9 @@ func _acender_mao() -> void:
 		.set_ease(Tween.EASE_IN)
 	create_tween().tween_property(fogo, "light_energy", 5.0, 4.5).set_trans(Tween.TRANS_QUAD) \
 		.set_ease(Tween.EASE_IN)
-	var laco := _som(SOM_FOGO_LACO, -30.0, 1.0)
+	var laco := _som(SOM_FOGO_LACO, -20.0, 1.0)
 	if laco:
-		create_tween().tween_property(laco, "volume_db", -12.0, 3.5)
+		create_tween().tween_property(laco, "volume_db", -9.0, 2.5)
 	await _real(4.0)
 	if is_instance_valid(som):
 		som.volume_db = -14.0

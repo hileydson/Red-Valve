@@ -1151,6 +1151,17 @@ func _amuleto_quebrado() -> void:
 
 func _rodar_amuleto_quebrado() -> void:
 	GlobalEvents.in_cutscene = true
+	# Tela preta desde o primeiro quadro: a cutscene é de primeira pessoa e
+	# começa do preto, e nos quadros de espera abaixo aparecia o Maycow NORMAL
+	# de terceira pessoa na porta da igreja.
+	var tampa := CanvasLayer.new()
+	tampa.layer = 111
+	var preto := ColorRect.new()
+	preto.color = Color.BLACK
+	preto.set_anchors_preset(Control.PRESET_FULL_RECT)
+	preto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tampa.add_child(preto)
+	add_child(tampa)
 	# o chão do Terrain3D monta uns quadros depois da cena abrir
 	for _i in 20:
 		await get_tree().process_frame
@@ -1159,11 +1170,14 @@ func _rodar_amuleto_quebrado() -> void:
 	var jogador := get_node_or_null("Player") as CharacterBody3D
 	if jogador == null:
 		GlobalEvents.in_cutscene = false
+		tampa.queue_free()
 		return
 	var cena = CutsceneAmuletoQuebrado.new()
 	cena.name = "cutscene_amuleto_quebrado"
 	add_child(cena)
+	# o preto da própria cutscene já está na tela (ela abre dele)
 	cena.rodar(self, jogador)
+	tampa.queue_free()
 
 
 func _cartela_amaldicoado() -> void:

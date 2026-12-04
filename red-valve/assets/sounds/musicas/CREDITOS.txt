@@ -1,0 +1,12 @@
+Musicas de terceiros nesta pasta (as demais sao geradas por script).
+
+inferno_metal_rapido.ogg  — "Heavy Boss Battle 1" (200 BPM), de MintoDog
+    https://opengameart.org/content/heavy-boss-battle-1
+    Licenca: CC0 (dominio publico). Os infernos do Capitulo 5.
+
+batalha_final_metal.ogg   — "Heavy Boss Battle 2" (110 BPM), de MintoDog
+    https://opengameart.org/content/heavy-boss-battle-2
+    Licenca: CC0 (dominio publico). A luta da arena 3 (Capitulo 5).
+
+Os dois arquivos sao os .ogg originais, sem edicao (ja vem em laco exato:
+90 e 60 compassos).

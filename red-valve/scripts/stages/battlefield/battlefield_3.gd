@@ -431,6 +431,8 @@ func _ao_morrer_lutador() -> void:
 func _fim_da_luta() -> void:
 	GlobalEvents.in_cutscene = true
 	chuva_ativa = false
+	# o metal da última luta acaba com ela (`trilha_capitulo_5.gd`)
+	GlobalUtils.parar_musica(3.0)
 	var player := get_node_or_null("Player") as CharacterBody3D
 	if player:
 		player.set("invulnerable", true)
