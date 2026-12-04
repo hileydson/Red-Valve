@@ -249,7 +249,7 @@ func _passo_1_maos_na_chuva() -> void:
 	_mexer(self, "_entrada_esq", Vector3.ZERO, 2.3, 0.3)
 	_mexer(_pose_esq, "giro", 0.0, 2.4, 0.2)
 	# 2,2 s de mistura em câmera lenta ~ 5 s de verdade; depois um respiro
-	await _real(6.4)
+	await _real(5.6)
 	# a direita passa a ser guiada a partir de onde está (sem pulo)
 	var cam_inv := _ref.global_transform.affine_inverse()
 	_pose_dir.alvo_pulso = cam_inv * _pose_dir.pulso_mundo - _pose_dir.balanco
@@ -263,7 +263,7 @@ func _passo_1_maos_na_chuva() -> void:
 	_mexer(_pose_esq, "giro", GIRO_DA_ESQUERDA, 3.6, 0.0, true)
 	_mexer(_pose_dir, "alvo_pulso", PULSO_BOLSO, 2.6, 0.3, true)
 	await _real(3.4)
-	_voltar_ao_tempo_normal(2.5)
+	_voltar_ao_tempo_normal(1.4)
 
 
 ## A mão direita volta do bolso com o amuleto deitado na palma.
@@ -271,11 +271,11 @@ func _passo_2_amuleto() -> void:
 	_criar_amuletos()
 	_na_palma = true
 	_pose_dir.alvo_palma = PALMA_SEGURA
-	_mexer(_pose_dir, "alvo_pulso", PULSO_SEGURA, 1.25)
-	await _real(0.5)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_SEGURA, 1.0)
+	await _real(0.3)
 	# olha pro amuleto
-	fp.mirar(_olho, _no_espaco_da_camera(PULSO_SEGURA + Vector3(0, 0.0, -0.05)), 1.3, 1.3)
-	await _real(3.4)
+	fp.mirar(_olho, _no_espaco_da_camera(PULSO_SEGURA + Vector3(0, 0.0, -0.05)), 2.0, 2.0)
+	await _real(1.6)
 
 
 ## A raiva: a mão esquerda descendo com tudo na palma direita, com o amuleto
@@ -284,19 +284,19 @@ func _passo_2_amuleto() -> void:
 func _passo_3_quebrar() -> void:
 	# a direita vira a palma pra cima; a esquerda vem por cima um pouco depois,
 	# cada uma no seu ritmo
-	_mexer(_pose_dir, "alvo_pulso", PULSO_BATE, 0.85)
-	_mexer(_pose_dir, "alvo_palma", PALMA_BATE, 0.95)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_BATE, 0.5)
+	_mexer(_pose_dir, "alvo_palma", PALMA_BATE, 0.55)
 	_pose_esq.alvo_palma = PALMA_DE_CIMA
 	_pose_esq.direcao_antebraco = ANTEBRACO_DE_CIMA
-	_mexer(_pose_esq, "giro", 0.0, 0.7, 0.12)
+	_mexer(_pose_esq, "giro", 0.0, 0.45, 0.06)
 	_altura_do_golpe = ALTURA_ARMADO + 0.1
 	_golpeando = true
-	create_tween().tween_property(self, "_balanco_forca", 0.35, 0.6)
-	_mexer(_pose_esq, "peso", 1.0, 0.8, 0.15)
-	_mexer(self, "_altura_do_golpe", ALTURA_ARMADO, 0.9, 0.1)
-	fp.tocar(&"defesa", 0.0, 0.5)
-	fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06)), 2.0, 2.0)
-	await _real(1.3)
+	create_tween().tween_property(self, "_balanco_forca", 0.35, 0.4)
+	_mexer(_pose_esq, "peso", 1.0, 0.5, 0.08)
+	_mexer(self, "_altura_do_golpe", ALTURA_ARMADO, 0.55, 0.05)
+	fp.tocar(&"defesa", 0.0, 0.3)
+	fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06)), 3.2, 3.2)
+	await _real(0.65)
 	for g in GOLPES:
 		var raiva := float(g) / float(GOLPES - 1)
 		# arma (o esforço sai junto com o braço subindo)
@@ -317,11 +317,11 @@ func _passo_3_quebrar() -> void:
 		var cede := create_tween()
 		cede.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE + Vector3(0, -0.02, 0), 0.05)
 		cede.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE, 0.2).set_trans(Tween.TRANS_SINE)
-		await _real(lerpf(0.5, 0.32, raiva) if g < GOLPES - 1 else 1.1)
+		await _real(lerpf(0.5, 0.32, raiva) if g < GOLPES - 1 else 0.8)
 	# a esquerda sai de cima
 	var sai := create_tween()
-	sai.tween_property(self, "_altura_do_golpe", ALTURA_ARMADO, 0.5).set_trans(Tween.TRANS_SINE)
-	await _real(0.5)
+	sai.tween_property(self, "_altura_do_golpe", ALTURA_ARMADO, 0.35).set_trans(Tween.TRANS_SINE)
+	await _real(0.35)
 	_golpeando = false
 	create_tween().tween_property(self, "_balanco_forca", 1.0, 1.0)
 
@@ -330,12 +330,12 @@ func _passo_3_quebrar() -> void:
 ## esquerda volta pro clipe (é por ele que o `hand_fire` acha a mão).
 func _passo_4_fogo() -> void:
 	_pose_dir.alvo_palma = PALMA_SEGURA
-	_mexer(_pose_dir, "alvo_pulso", PULSO_SEGURA + Vector3(0.1, -0.09, 0.0), 0.9)
-	_mexer(_pose_esq, "peso", 0.0, 1.1, 0.12)
-	await _real(0.5)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_SEGURA + Vector3(0.1, -0.09, 0.0), 0.6)
+	_mexer(_pose_esq, "peso", 0.0, 0.7, 0.08)
+	await _real(0.3)
 	_pose_esq.direcao_antebraco = Vector3.ZERO
-	fp.mirar(_olho, _no_espaco_da_camera(Vector3(-0.1, -0.03, -0.3)), 1.0, 1.0)
-	await _real(0.9)
+	fp.mirar(_olho, _no_espaco_da_camera(Vector3(-0.1, -0.03, -0.3)), 1.7, 1.7)
+	await _real(0.45)
 	await _acender_mao()
 
 
@@ -346,8 +346,8 @@ func _passo_4_fogo() -> void:
 func _passo_5_olhar() -> void:
 	fp.tocar(&"guardar", 0.45, 1.2)
 	fp.mirar(_olho, _olho + _frente * 6.0, 0.7, 0.7)
-	_mexer(_pose_dir, "alvo_pulso", PULSO_BOLSO, 2.4, 0.3)
-	await _real(2.0)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_BOLSO, 2.0, 0.2)
+	await _real(1.5)
 
 
 ## Em vez de escurecer de primeira pessoa: a tela borra, e no meio do borrão a
@@ -355,8 +355,8 @@ func _passo_5_olhar() -> void:
 ## recua até mostrar as costas dele e continua se afastando devagar; quando a
 ## animação dele (uma vez só) está acabando, a tela escurece rápido.
 func _passo_6_terceira_pessoa() -> void:
-	fp.borrar(1.0, 1.1)
-	await _real(1.0)
+	fp.borrar(1.0, 0.8)
+	await _real(0.7)
 	var duracao := _montar_duble()
 	_cam3 = Camera3D.new()
 	_cam3.name = "camera_terceira_pessoa"
@@ -605,7 +605,7 @@ func _acender_mao() -> void:
 	var laco := _som(SOM_FOGO_LACO, -30.0, 1.0)
 	if laco:
 		create_tween().tween_property(laco, "volume_db", -12.0, 3.5)
-	await _real(4.8)
+	await _real(4.0)
 	if is_instance_valid(som):
 		som.volume_db = -14.0
 
