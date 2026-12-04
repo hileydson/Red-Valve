@@ -32,6 +32,7 @@ const INIMIGOS := [
 	{"id": "chefe_dona_nice", "cena": "res://scenes/enemies/dona_nice/boss_dona_nice.tscn", "giro": 0.0},
 	{"id": "chefe_drizzi", "cena": "res://scenes/enemies/drizzi/drizzi_monstro.tscn", "giro": 0.0},
 	{"id": "chefe_pastor", "cena": "res://scenes/enemies/pastor/pastor_seco.tscn", "giro": 0.0},
+	{"id": "chefe_leo", "cena": "res://scenes/enemies/leo_weak/leo_weak.tscn", "giro": 180.0},
 ]
 
 var _cam: Camera3D

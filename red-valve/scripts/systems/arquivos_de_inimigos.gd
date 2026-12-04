@@ -30,6 +30,7 @@ const ARQUIVO_DO_TIPO := {
 	"grizzolito": "chefe_grizzolito",
 	"drizzi": "chefe_drizzi",
 	"pastor": "chefe_pastor",
+	"leo": "chefe_leo",
 }
 
 var _relogio := 0.0
@@ -75,6 +76,8 @@ static func tipo_do_inimigo(corpo: Node) -> String:
 		return "drizzi"
 	if caminho.contains("/pastor/"):
 		return "pastor"
+	if caminho.contains("/leo_weak/"):
+		return "leo"
 	if caminho.contains("boss_dona_nice"):
 		return "dona_nice"
 	if caminho.ends_with("folded_neighbor.gd"):

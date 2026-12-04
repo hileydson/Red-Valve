@@ -186,8 +186,16 @@ cidade, e o cemitério. O objetivo é voltar ao portal Red Valve no calabouço d
    um mapa ao outro, nos dois sentidos.
 3. **A catedral.** No fim do Inferno 3, o portal da catedral também está selado e pede mais **100
    iron rusks**. Aberto, ele não volta mais para o calabouço: leva à **Arena 2**, o Adro Partido.
-4. **A Arena 2.** É o lugar de um chefe. *(O chefe ainda não existe: por enquanto, dois zumbis e um
-   Husk lutam no lugar dele.)* Quem luta ali é o Maycow do outro lado, o parasita, e ele vence.
+4. **A Arena 2 e o Leo Weaky.** A praça está vazia. Quando o Maycow chega perto do adro, uma risada
+   aguda vem do alto da ruína: agachado num pináculo está **Leo Weaky**, um dos Anti-Lopes. Deste lado
+   ele era o miúdo que todo mundo chamava de fraco, o que apanhava calado; a travessia o esticou e
+   curvou — braços que passam dos joelhos, a espinha cheia de espinhos, uma fome que não acaba. Ele
+   diz que a Boca, a coisa que cospe fogo embaixo da grelha, está com fome faz tempo, e que hoje ela
+   come o Maycow. Salta lá de cima até a grelha, ergue as mãos e puxa a labareda da Boca. A luta só
+   acaba com ele morto: ele pula de ruína em ruína, rasga com as unhas, cai em cima de quem corre,
+   joga fogo, e de tempos em tempos volta à grelha, chama a labareda e passa um tempo em chamas, mais
+   forte. Lekrosos e zumbis surgem aos pares. Quem luta ali é o Maycow do outro lado, o parasita, e
+   ele vence.
 5. **O fogo.** Exausto, Maycow cai de joelhos no meio do adro, em cima da grelha por onde a coisa lá
    embaixo cospe fogo. Depois de uns instantes só de fôlego, as labaredas sobem e o tomam. Em câmera
    lenta, com o amuleto apertado na mão, ele queima inteiro, e tudo se apaga sobre o amuleto.

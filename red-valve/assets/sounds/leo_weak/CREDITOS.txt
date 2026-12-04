@@ -1,0 +1,15 @@
+Sons do Leo Weaky, o chefe da arena 2 (Capitulo 4).
+Compostos por tools/audio/gerar_sons_leo.py a partir de sons que o jogo
+ja tinha (nada baixado):
+
+  assets/sounds/capitulo_4/erupcao_fogo.ogg
+  assets/sounds/capitulo_4/fogo_rugindo.ogg
+  assets/sounds/enemies/growl_2.mp3
+  assets/sounds/enemies/inimigo_1_voice_attack.mp3
+  assets/sounds/enemies/scary_smile.mp3
+  assets/sounds/enemies/seco_scream.mp3
+  assets/sounds/enemies/zombies/zombie_dead.mp3
+  assets/sounds/enemies/zombies/zombie_girl_attack.mp3
+  assets/sounds/pastor/*  (a voz do Pastor, levada pra cima; ver o CREDITOS.txt de la)
+
+O vento da garra e os baques sao sintetizados.

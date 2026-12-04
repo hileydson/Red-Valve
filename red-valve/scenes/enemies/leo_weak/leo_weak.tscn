@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/leo_weak/leo_weak.gd" id="1_leo"]
+
+[node name="leo_weak" type="CharacterBody3D" groups=["enemies"]]
+editor_description = "Leo Weaky, o chefe da arena 2 (Capitulo 4). Tudo e' montado pelo script: o modelo (leo_weak_rig.glb, de tools/blender/leo_weak/), as caixas de acerto e o cerebro. A luta e' do batalha_do_leo.gd."
+script = ExtResource("1_leo")

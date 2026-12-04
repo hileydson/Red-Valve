@@ -35,7 +35,7 @@ const ANGULO_MAX := 50.0
 ## O contorno so' e' posto em quem esta ate' esta distancia.
 const ALCANCE_CONTORNO := 40.0
 ## Chefes nao sao finalizados (pastas dos scripts deles).
-const PASTAS_DE_CHEFE := ["/dona_nice/", "/drizzi/", "/grizzolito/", "/pastor/"]
+const PASTAS_DE_CHEFE := ["/dona_nice/", "/drizzi/", "/grizzolito/", "/pastor/", "/leo_weak/"]
 ## Camadas do cenario pra linha de visada (cenario 1 + chao 2).
 const MASCARA_CENARIO := 3
 ## Tempo do bote: o jogador anda ate o inimigo e a camera vira pra ele.

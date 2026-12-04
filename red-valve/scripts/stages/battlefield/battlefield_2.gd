@@ -20,9 +20,10 @@ extends Node3D
 ## tempos em tempos a coisa lá embaixo cospe fogo pelas barras.
 ##
 ## CAPÍTULO 4: quem chega pela porta da catedral do inferno 3
-## (`Eventos.luta_arena_2`) luta aqui no lugar do chefe, que ainda não existe:
-## dois zumbis e um Husk surgem queimando à frente dele. Mortos os três, a cena
-## do fogo (`cutscene_fogo_arena_2.gd`) e o despertar na igreja.
+## (`Eventos.luta_arena_2`) encontra aqui o LEO WEAKY, o chefe da arena
+## (`batalha_do_leo.gd`): a praça vazia até o Maycow chegar perto do adro, a
+## intro, e a luta, que só acaba com ele morto. Daí a cena do fogo
+## (`cutscene_fogo_arena_2.gd`) e o despertar na igreja.
 
 ## A layer em que o chão do jogo vive. O player é `CharacterBody3D` com
 ## `collision_mask = 2`: ele SÓ enxerga a layer 2. O importador de .glb cria o
@@ -92,85 +93,33 @@ func _ready() -> void:
 	_preparar_fogareu()
 	_soltar_gargulas()
 	if Eventos.luta_arena_2():
-		_luta_do_capitulo_4()
+		_batalha_do_leo()
 
 
 # ==============================================================================
-# CAPÍTULO 4 — A LUTA NO LUGAR DO CHEFE
+# CAPÍTULO 4 — O LEO WEAKY
 #
-# O chefe desta arena ainda não foi feito. Até ele existir, a luta é com dois
-# zumbis e um Husk, que surgem queimando (o teleporte da Dona Nice) nos
-# marcadores do nó `enemies` à frente de quem chega (o jogador nasce em z 33
-# olhando pro -Z). Eles já nascem atrás dele: a praça tem 80 m e o alcance de
-# fábrica do zumbi é 15.
+# Quem monta tudo (o Leo empoleirado no alto da ruína, a intro quando o Maycow
+# chega perto do adro, os comuns aos pares, a munição) é o
+# `batalha_do_leo.gd`. Morto o Leo, ele chama o `_fim_da_luta` daqui.
 # ==============================================================================
-const CENA_ZUMBI := "res://scenes/enemies/zombie_1.tscn"
-const CENA_HUSK := "res://scenes/enemies/the_cobalt_husker.tscn"
 const CENA_IGREJA := "res://scenes/stages/igreja/igreja_interior.tscn"
-const TELEPORTE := preload("res://scripts/effects/teleporte_dona_nice.gd")
 const CutsceneFogo := preload("res://scripts/stages/battlefield/cutscene_fogo_arena_2.gd")
 const FiltroCinema := preload("res://scripts/cutscenes/filtro_cinema.gd")
-## [cena, marcador] de cada um.
-const LUTADORES := [[CENA_ZUMBI, "enemy_2"], [CENA_ZUMBI, "enemy_11"], [CENA_HUSK, "enemy_7"]]
-## Respiro entre chegar (cuspido pelo portal) e eles surgirem.
-const LUTA_ESPERA := 2.4
-const LUTA_ALCANCE := 200.0
+const BatalhaDoLeo := preload("res://scripts/stages/battlefield/batalha_do_leo.gd")
 
-## Quem manda na Boca durante a cena do fogo: o ciclo sorteado para, sem dano.
+## Quem manda na Boca: na cena do fogo e na luta do Leo o ciclo sorteado
+## para (na luta a labareda é dele: `boca_avisar` / `boca_cuspir`).
 var fogareu_da_cena := false
-var _lutadores: Array[Node] = []
 var _luta_acabou := false
+var batalha: Node
 
 
-func _luta_do_capitulo_4() -> void:
-	await get_tree().create_timer(LUTA_ESPERA, false).timeout
-	if not is_inside_tree():
-		return
-	var raiz := get_node_or_null("enemies")
-	if raiz == null:
-		push_warning("arena 2: sem o nó `enemies` — cena regerada sem os marcadores?")
-		return
-	for par in LUTADORES:
-		var marca := raiz.get_node_or_null(String(par[1])) as Node3D
-		if marca == null:
-			continue
-		var casca := (load(String(par[0])) as PackedScene).instantiate() as Node3D
-		raiz.add_child(casca)
-		casca.global_position = marca.global_position + Vector3.UP * 0.3
-		casca.global_rotation = marca.global_rotation
-		TELEPORTE.criar(self, marca.global_position, 1.0, true)
-		# a raiz das cenas de inimigo é uma casca sem script: quem tem `dead`
-		# e `died` é o filho "enemy" (ver o battlefield.gd da arena 1)
-		var corpo := _corpo_do_inimigo(casca)
-		if corpo == null:
-			continue
-		if not corpo.is_in_group("enemies"):
-			corpo.add_to_group("enemies")
-		corpo.set("distance_to_aproach", LUTA_ALCANCE)
-		corpo.set("activation_distance", LUTA_ALCANCE)
-		corpo.died.connect(_ao_morrer_lutador)
-		_lutadores.append(corpo)
-		await get_tree().create_timer(0.45, false).timeout
-
-
-func _corpo_do_inimigo(no: Node) -> Node:
-	if "dead" in no and no.has_signal("died"):
-		return no
-	for filho in no.get_children():
-		var c := _corpo_do_inimigo(filho)
-		if c:
-			return c
-	return null
-
-
-func _ao_morrer_lutador() -> void:
-	if _luta_acabou or _lutadores.size() < LUTADORES.size():
-		return
-	for corpo in _lutadores:
-		if is_instance_valid(corpo) and not corpo.dead:
-			return
-	_luta_acabou = true
-	_fim_da_luta()
+func _batalha_do_leo() -> void:
+	batalha = BatalhaDoLeo.new()
+	batalha.name = "batalha_do_leo"
+	add_child(batalha)
+	batalha.montar(self)
 
 
 ## O último caiu: câmera lenta no golpe, a tela vai ao preto e a cena do fogo
@@ -296,6 +245,7 @@ func _preparar_lampadas() -> void:
 func _process(delta: float) -> void:
 	_tempo += delta
 	_fogareu_passo(delta)
+	_boca_do_chefe_passo(delta)
 	for lamp in _lampadas_piscando:
 		var luz: Light3D = lamp["luz"]
 		if not is_instance_valid(luz):
@@ -413,3 +363,74 @@ func _queimar() -> void:
 	for corpo in _area_fogareu.get_overlapping_bodies():
 		if corpo.has_method("take_damage"):
 			corpo.take_damage(FOGAREU_DANO)
+
+
+# ==============================================================================
+# A BOCA NAS MÃOS DO CHEFE
+#
+# Na luta do Leo o ciclo sorteado fica parado (`fogareu_da_cena`) e quem chama
+# a Boca é ele: o aviso (a brasa subindo e o chiado) enquanto ele ergue as
+# mãos, e o jato quando ele as baixa. O dano é do chefe, não daqui (a área do
+# fogaréu queimaria ele também).
+# ==============================================================================
+var _boca_chefe := 0          # 0 nada, 1 avisando, 2 cuspindo
+var _boca_chefe_t := 0.0
+var _boca_chefe_dur := 0.0
+
+
+func boca_avisar(ligar: bool) -> void:
+	if _jato == null:
+		return
+	if ligar:
+		_boca_chefe = 1
+		_boca_chefe_t = 0.0
+		_luz_boca_presa = true
+		if _aviso:
+			_aviso.emitting = true
+		if _chiado and not _chiado.playing:
+			_chiado.play()
+	elif _boca_chefe == 1:
+		_boca_chefe = 0
+		_soltar_boca_do_chefe()
+
+
+func boca_cuspir(duracao: float) -> void:
+	if _jato == null:
+		return
+	_boca_chefe = 2
+	_boca_chefe_t = 0.0
+	_boca_chefe_dur = duracao
+	_luz_boca_presa = true
+	if _aviso:
+		_aviso.emitting = false
+	_jato.emitting = true
+	if _estouro:
+		_estouro.play()
+
+
+func _boca_do_chefe_passo(delta: float) -> void:
+	if _boca_chefe == 0:
+		return
+	_boca_chefe_t += delta
+	if _boca_chefe == 1:
+		var t := clampf(_boca_chefe_t / 1.8, 0.0, 1.0)
+		_acender_boca(1.0 + 4.0 * t * t + 1.2 * t * sin(_tempo * 34.0), 1.0 + 0.45 * t)
+	else:
+		var q := clampf(1.0 - _boca_chefe_t / maxf(_boca_chefe_dur, 0.1), 0.0, 1.0)
+		_acender_boca(2.5 + 4.5 * q + randf_range(-0.6, 0.6), 1.45 + q * 0.35)
+		if _boca_chefe_t >= _boca_chefe_dur:
+			_boca_chefe = 0
+			_soltar_boca_do_chefe()
+
+
+func _soltar_boca_do_chefe() -> void:
+	if _jato:
+		_jato.emitting = false
+	if _aviso:
+		_aviso.emitting = false
+	if _chiado:
+		_chiado.stop()
+	_luz_boca_presa = false
+	if _luz_boca:
+		_luz_boca.light_energy = _luz_boca_energia
+		_luz_boca.omni_range = _luz_boca_alcance
