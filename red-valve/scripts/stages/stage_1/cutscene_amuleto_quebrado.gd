@@ -2,39 +2,76 @@ extends Node
 
 ## O AMULETO QUEBRADO (Capítulo 5, saindo da igreja depois de acordar).
 ##
-## Primeira pessoa, na chuva, em câmera lenta, com um teclado lento por baixo:
+## Primeira pessoa, na chuva, com um teclado lento por baixo:
 ##
-##   1. as mãos sobem na chuva; ele olha pras mãos e pra frente, duas vezes;
-##   2. a mão direita vai ao bolso e volta com o amuleto, a aura roxa em volta;
-##   3. ele se ajoelha, joga o amuleto no chão e bate nele até ele rachar — a
-##      aura vai diminuindo a cada golpe, mas não apaga;
-##   4. o braço esquerdo começa a pegar fogo, devagar; ele olha pro braço;
-##   5. pega o amuleto de volta. Preto.
+##   1. em câmera lenta, ele olha devagar pras mãos e, ainda mais devagar,
+##      pra frente — e as mãos giram mostrando as palmas (a direita no sentido
+##      horário, a esquerda no anti-horário);
+##   2. a mão direita vai ao bolso e volta com o amuleto deitado na palma, a
+##      aura roxa em volta;
+##   3. de raiva, ele bate uma mão na outra com o amuleto no meio: esforço na
+##      garganta, a câmera treme, a magia da aura estoura a cada pancada. Na
+##      quarta o amuleto racha (vira o modelo meio quebrado) e a aura vai
+##      minguando, mas não apaga;
+##   4. a mão esquerda pega fogo: faísca, o "fuf", e a chama crescendo braço
+##      acima (`_acender_mao`);
+##   5. a mão em chamas sai, ele guarda o amuleto olhando pra frente e a tela
+##      escurece devagar.
 ##
 ## Daí o evento `CAP5_AMALDICOADO` fecha, a cidade recarrega com o Maycow
 ## parasita (`Eventos.maycow_amaldicoado`), e a stage_1 mostra a cartela
 ## "CAPÍTULO 5 — Amaldiçoado" e a explicação (`mostrar_cartela`).
 ##
-## As mãos são as de `player_cutscene_fp.tscn` com os clipes que já existem
-## (defesa, guardar, pistola_sacar, arremesso, chao, levantar); a câmera anda
-## por `mirar`. O amuleto não vai em BoneAttachment (a escala do esqueleto das
-## mãos estragaria o tamanho): ele é posto no osso `arma` a cada quadro.
+## As mãos são as de `player_cutscene_fp.tscn`. Os clipes dão os dedos; a
+## posição e o giro de cada mão vêm de `pose_da_mao_fp.gd` (um
+## SkeletonModifier3D por mão), porque nenhum clipe junta as palmas ou mostra a
+## palma pra cima. Os alvos dele são no espaço da CÂMERA — a mão é filha dela,
+## e mirar a câmera num osso da mão faria a câmera correr atrás pra sempre.
 
 signal terminou
 
 const CENA_FP := "res://scenes/player/cutscene_fp/player_cutscene_fp.tscn"
 const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
-const FOGO := preload("res://scenes/effects/parasite_fire.tscn")
+const PoseDaMao := preload("res://scripts/player/pose_da_mao_fp.gd")
+const EstouroMagia := preload("res://scripts/effects/estouro_magia_amuleto.gd")
+const FOGO := preload("res://scenes/effects/hand_fire.tscn")
 const MUSICA := "res://assets/sounds/musicas/teclado_amuleto.ogg"
-const SOM_BATIDA := "res://assets/sounds/igreja/cabecada.ogg"
-const SOM_RACHA := "res://assets/sounds/igreja/transformacao_ossos.ogg"
-const SOM_FOGO := "res://assets/sounds/common/fire_cracling.mp3"
-const SOM_CAI := "res://assets/sounds/igreja/gota_impacto.ogg"
+const SONS := "res://assets/sounds/amuleto_quebrado/"
+const SOM_FOGO_LACO := "res://assets/sounds/capitulo_4/fogo_rugindo.ogg"
 const CENA_CIDADE := "res://scenes/stages/stage_1/stage_1.tscn"
-const TAMANHO_AMULETO := 0.1
+const TAMANHO_AMULETO := 0.095
+## Quanto o amuleto fica acima do osso da palma (a espessura da mão, e um
+## pouco mais: a borda de trás ainda entrava na palma).
+const ACIMA_DA_PALMA := 0.039
 const CAMERA_LENTA := 0.45
 const GOLPES := 6
+## Em que pancada o amuleto racha (vira o modelo meio quebrado).
+const GOLPE_QUE_RACHA := 4
 const ALTURA_DO_OLHO := 1.62
+## Quanto a mão esquerda gira no começo, mostrando a palma (rad; ~70°).
+const GIRO_DA_ESQUERDA := 1.2
+const ROXO := Color(0.62, 0.28, 1.0)
+## Que voz e que pancada sai em cada golpe: as seis vozes são diferentes e as
+## três pancadas voltam em outra ordem, pra não soar como um laço.
+const ESFORCO_DO_GOLPE := [1, 4, 2, 6, 3, 5]
+const PANCADA_DO_GOLPE := [1, 3, 2, 3, 1, 2]
+
+## Poses no espaço da câmera (x da mão DIREITA; a esquerda espelha).
+const PULSO_SEGURA := Vector3(0.04, -0.15, -0.27)
+## Pra onde a mão direita vai quando sai do quadro (o bolso, atrás e embaixo).
+const PULSO_BOLSO := Vector3(0.22, -0.48, 0.02)
+const PALMA_SEGURA := Vector3(-0.3, 0.6, 0.8)
+const PULSO_FOGO := Vector3(-0.11, -0.09, -0.27)
+## A palma de baixo (direita) na hora das pancadas, e a de cima (esquerda).
+const PULSO_BATE := Vector3(0.03, -0.17, -0.28)
+const PALMA_BATE := Vector3(-0.15, 1.0, 0.35)
+const PALMA_DE_CIMA := Vector3(0.15, -1.0, -0.2)
+## Altura da palma de cima sobre a de baixo: armada e encostada.
+const ALTURA_ARMADO := 0.13
+const ALTURA_CONTATO := 0.028
+## O antebraço esquerdo descendo de cima (curto na tela), não atravessado.
+const ANTEBRACO_DE_CIMA := Vector3(0.5, -0.3, -0.8)
+const PALMA_FOGO := Vector3(0.35, 0.25, 0.9)
 
 ## A stage_1 recarregada mostra a cartela e a explicação (ver stage_1.gd).
 static var mostrar_cartela := false
@@ -45,15 +82,27 @@ var fp: Node3D
 var _cam: Camera3D
 var _sk_esq: Skeleton3D
 var _sk_dir: Skeleton3D
+var _pose_esq
+var _pose_dir
+## Os dois amuletos: o inteiro e o meio quebrado (troca na pancada que racha).
 var _amuleto: Node3D
+var _amuleto_quebrado: Node3D
 var _aura: Node3D
-var _na_mao := false
+var _na_palma := false
+## Nas pancadas a mão esquerda segue a palma direita (`_colar_amuleto`).
+var _golpeando := false
+var _altura_do_golpe := 0.13
 var _preto: ColorRect
 var _camada: CanvasLayer
-var _sons: Array = []
 var _olho := Vector3.ZERO
 var _frente := Vector3.FORWARD
-var _chao := Vector3.ZERO
+## O fogo da mão esquerda (partículas e luz que seguem a mão).
+var _fogo_nos: Array = []
+var _fogo_luz: OmniLight3D
+var _fogo_forca := 0.0
+## As mãos mexendo um pouco com a respiração (`_process`); menos nas pancadas.
+var _balanco_forca := 1.0
+var _relogio := 0.0
 
 
 func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
@@ -85,131 +134,174 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	_frente = -player.global_basis.z
 	_frente.y = 0.0
 	_frente = _frente.normalized() if _frente.length() > 0.01 else Vector3.FORWARD
-	var piso := _piso_embaixo(player.global_position)
-	_olho = piso + Vector3.UP * ALTURA_DO_OLHO
-	_chao = _piso_embaixo(piso + Vector3.UP * 0.5 + _frente * 0.72)
+	_olho = _piso_embaixo(player.global_position) + Vector3.UP * ALTURA_DO_OLHO
 
 	fp = (load(CENA_FP) as PackedScene).instantiate() as Node3D
 	cidade.add_child(fp)
 	fp.plantar(_olho, _olho + _frente * 6.0)
 	fp.assumir_camera()
 	fp.maos_visiveis(true)
-	fp.tocar(&"idle")
+	# começa SEM as mãos na frente: o clipe de guardar, parado no fim
+	fp.tocar(&"guardar", 1.0, 0.0)
+	fp.animador.seek(fp.animador.current_animation_length, true)
 	_cam = fp.camera
+	# nada de foto parada: a câmera respira e as mãos acompanham (`_process`)
+	fp.respiro = 1.4
 	for sk in fp.find_children("*", "Skeleton3D", true, false):
+		var pose = PoseDaMao.new()
+		pose.camera = _cam
 		if String(sk.get_parent().name) == "Armature":
 			_sk_esq = sk
+			pose.lado = -1.0
+			_pose_esq = pose
 		else:
 			_sk_dir = sk
+			pose.lado = 1.0
+			_pose_dir = pose
+		sk.add_child(pose)
+	# o amuleto e o fogo colam na mão logo depois da pose (ver pose_da_mao_fp)
+	_pose_dir.modification_processed.connect(_colar_amuleto)
+	_pose_esq.modification_processed.connect(_seguir_o_fogo)
 	_chuva_nas_maos()
 
 	await _passo_1_maos_na_chuva()
 	await _passo_2_amuleto()
 	await _passo_3_quebrar()
-	await _passo_4_braco()
-	await _passo_5_pegar()
+	await _passo_4_fogo()
+	await _passo_5_olhar()
 	_terminar()
 
 
 # ============================================================ os passos
 
+## Olhando pra frente, sem as mãos. Ele olha pra baixo devagar e as mãos vão
+## subindo pro quadro; daí olha pra frente, e enquanto a esquerda gira (a
+## palma vindo pra ele) a direita vai saindo pra trás, pro bolso.
 func _passo_1_maos_na_chuva() -> void:
 	Engine.time_scale = CAMERA_LENTA
 	await _real(0.4)
-	create_tween().set_ignore_time_scale().tween_property(_preto, "color:a", 0.0, 2.2)
-	fp.tocar(&"defesa", 0.5, 0.6)
-	# olha pras mãos
-	var maos := _olho + _frente * 0.9 + Vector3.DOWN * 0.95
-	fp.mirar(_olho, maos, 2.0, 1.6)
-	await _real(3.4)
-	for i in 2:
-		fp.mirar(_olho, _olho + _frente * 6.0, 2.0, 1.3)
-		await _real(2.0)
-		fp.mirar(_olho, maos, 2.0, 1.3)
-		await _real(2.0)
-	fp.mirar(_olho, _olho + _frente * 6.0, 2.0, 1.4)
-	await _real(1.4)
-	_voltar_ao_tempo_normal(2.0)
+	create_tween().set_ignore_time_scale().tween_property(_preto, "color:a", 0.0, 3.0)
+	await _real(2.2)
+	# pra baixo, devagar; as mãos sobem no meio do caminho
+	var maos := _olho + _frente * 0.9 + Vector3.DOWN * 0.9
+	fp.mirar(_olho, maos, 0.8, 0.8)
+	await _real(1.2)
+	fp.tocar(&"defesa", 0.0, 2.2)
+	# 2,2 s de mistura em câmera lenta ~ 5 s de verdade; depois um respiro
+	await _real(6.4)
+	# a direita passa a ser guiada a partir de onde está (sem pulo)
+	var cam_inv := _cam.global_transform.affine_inverse()
+	_pose_dir.alvo_pulso = cam_inv * _pose_dir.pulso_mundo
+	_pose_dir.alvo_palma = cam_inv.basis * _pose_dir.normal_mundo
+	_pose_dir.peso = 1.0
+	# pra frente, ainda mais devagar
+	fp.mirar(_olho, _olho + _frente * 6.0 + Vector3.DOWN * 0.4, 0.35, 0.35)
+	var gira := create_tween().set_ignore_time_scale()
+	gira.tween_property(_pose_esq, "giro", GIRO_DA_ESQUERDA, 5.5) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var sai := create_tween().set_ignore_time_scale()
+	sai.tween_property(_pose_dir, "alvo_pulso", PULSO_BOLSO, 4.5) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.6)
+	await _real(6.5)
+	_voltar_ao_tempo_normal(2.5)
 
 
+## A mão direita volta do bolso com o amuleto deitado na palma.
 func _passo_2_amuleto() -> void:
-	# a mão vai ao bolso (as duas descem) e só a direita volta, com ele
-	fp.tocar(&"guardar", 0.9, 0.3)
-	await _real(1.0)
-	_criar_amuleto()
-	_na_mao = true
-	fp.tocar(&"pistola_sacar", 0.55, 0.3)
-	await _real(0.6)
-	# olha pra mão direita: ponto FIXO (a mão é filha da câmera — mirar no
-	# osso faria a câmera correr atrás dela)
-	var lado := _frente.cross(Vector3.UP).normalized()
-	fp.mirar(_olho, _olho + _frente * 1.0 + lado * 0.28 + Vector3.DOWN * 0.42, 1.6, 1.6)
-	await _real(2.6)
+	_criar_amuletos()
+	_na_palma = true
+	_pose_dir.alvo_palma = PALMA_SEGURA
+	var sobe := create_tween()
+	sobe.tween_property(_pose_dir, "alvo_pulso", PULSO_SEGURA, 1.4) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await _real(0.5)
+	# olha pro amuleto
+	fp.mirar(_olho, _no_espaco_da_camera(PULSO_SEGURA + Vector3(0, 0.0, -0.05)), 1.3, 1.3)
+	await _real(3.4)
 
 
+## A raiva: a mão esquerda descendo com tudo na palma direita, com o amuleto
+## no meio. A direita fica com a palma pra cima (o amuleto de frente pra
+## câmera); a esquerda, palma pra baixo, sobe e desce em cima dela.
 func _passo_3_quebrar() -> void:
-	# ajoelha
-	var de_joelhos := _olho + Vector3.DOWN * 0.82 - _frente * 0.12
-	fp.mirar(de_joelhos, _chao + _frente * 0.35, 1.4, 1.4, 0.04)
-	fp.tremer(0.012, 0.5)
-	await _real(1.7)
-	# joga no chão
-	fp.tocar(&"arremesso", 1.1, 0.15)
-	await _real(0.42)
-	_na_mao = false
-	var cai := create_tween().set_parallel(true)
-	cai.tween_property(_amuleto, "global_position", _chao + Vector3.UP * 0.02, 0.32) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	cai.tween_property(_amuleto, "rotation", Vector3(PI * 0.5, randf() * TAU, 0.0), 0.32)
-	await _real(0.34)
-	_som(SOM_CAI, -2.0, 0.8)
-	fp.tremer(0.02, 0.3)
-	await _real(0.9)
-	# bate até rachar
-	var no_amuleto := _chao + _frente * 0.35
+	var direita := create_tween().set_parallel(true)
+	direita.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE, 0.8).set_trans(Tween.TRANS_SINE)
+	direita.tween_property(_pose_dir, "alvo_palma", PALMA_BATE, 0.8).set_trans(Tween.TRANS_SINE)
+	_pose_esq.alvo_palma = PALMA_DE_CIMA
+	_pose_esq.direcao_antebraco = ANTEBRACO_DE_CIMA
+	create_tween().tween_property(_pose_esq, "giro", 0.0, 0.6).set_trans(Tween.TRANS_SINE)
+	_altura_do_golpe = ALTURA_ARMADO + 0.1
+	_golpeando = true
+	create_tween().tween_property(self, "_balanco_forca", 0.35, 0.6)
+	create_tween().tween_property(_pose_esq, "peso", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+	create_tween().tween_property(self, "_altura_do_golpe", ALTURA_ARMADO, 0.8).set_trans(Tween.TRANS_SINE)
+	fp.tocar(&"defesa", 0.0, 0.5)
+	fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06)), 2.0, 2.0)
+	await _real(1.3)
 	for g in GOLPES:
-		# as mãos sobem no quadro (defesa) e descem com tudo (chao), e o
-		# corpo vai junto na pancada
-		fp.tocar(&"defesa", 1.0, 0.12)
-		fp.mirar(de_joelhos + Vector3.UP * 0.06, no_amuleto, 6.0, 6.0, 0.04)
-		await _real(0.34)
-		fp.tocar(&"chao", 2.6, 0.04)
-		fp.mirar(de_joelhos + _frente * 0.1 + Vector3.DOWN * 0.08, no_amuleto, 14.0, 14.0, 0.04)
+		var raiva := float(g) / float(GOLPES - 1)
+		# arma (o esforço sai junto com o braço subindo)
+		var arma := create_tween()
+		arma.tween_property(self, "_altura_do_golpe", ALTURA_ARMADO * lerpf(1.0, 1.3, raiva), 0.24) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		await _real(0.16)
-		_golpe(g)
-		await _real(0.36 if g < GOLPES - 1 else 0.9)
-	await _real(0.8)
+		_som(SONS + "esforco_%d.ogg" % ESFORCO_DO_GOLPE[g % ESFORCO_DO_GOLPE.size()],
+			-4.0 + raiva * 3.0, randf_range(0.95, 1.03))
+		await _real(0.12)
+		# desce com tudo
+		var desce := create_tween()
+		desce.tween_property(self, "_altura_do_golpe", ALTURA_CONTATO, 0.07) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await _real(0.07)
+		_pancada(g)
+		# a palma de baixo cede um pouco e volta
+		var cede := create_tween()
+		cede.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE + Vector3(0, -0.02, 0), 0.05)
+		cede.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE, 0.2).set_trans(Tween.TRANS_SINE)
+		await _real(lerpf(0.5, 0.32, raiva) if g < GOLPES - 1 else 1.1)
+	# a esquerda sai de cima
+	var sai := create_tween()
+	sai.tween_property(self, "_altura_do_golpe", ALTURA_ARMADO, 0.5).set_trans(Tween.TRANS_SINE)
+	await _real(0.5)
+	_golpeando = false
+	create_tween().tween_property(self, "_balanco_forca", 1.0, 1.0)
 
 
-func _passo_4_braco() -> void:
-	# o braço esquerdo começa a queimar, devagar; ele levanta e olha
-	fp.tocar(&"defesa", 0.6, 0.5)
-	await _real(0.6)
-	_acender_braco()
-	# o braço esquerdo, na pose de defesa, fica à esquerda e embaixo
-	var lado := _frente.cross(Vector3.UP).normalized()
-	var de_joelhos := _olho + Vector3.DOWN * 0.82 - _frente * 0.12
-	fp.mirar(de_joelhos, de_joelhos + _frente * 1.0 - lado * 0.3 + Vector3.DOWN * 0.18, 1.0, 1.0, -0.06)
-	await _real(5.0)
-
-
-func _passo_5_pegar() -> void:
-	fp.mirar(_olho + Vector3.DOWN * 0.82 - _frente * 0.12, _chao + _frente * 0.35, 1.6, 1.6)
-	fp.tocar(&"chao", 1.0, 0.3)
-	await _real(1.0)
-	_na_mao = true
-	fp.tocar(&"pistola_sacar", 0.8, 0.3)
+## A mão esquerda pega fogo; a direita fica com o amuleto, embaixo. A
+## esquerda volta pro clipe (é por ele que o `hand_fire` acha a mão).
+func _passo_4_fogo() -> void:
+	_pose_dir.alvo_palma = PALMA_SEGURA
+	var desce := create_tween().set_parallel(true)
+	desce.tween_property(_pose_dir, "alvo_pulso", PULSO_SEGURA + Vector3(0.1, -0.09, 0.0), 0.9) \
+		.set_trans(Tween.TRANS_SINE)
+	desce.tween_property(_pose_esq, "peso", 0.0, 1.0).set_trans(Tween.TRANS_SINE)
+	await _real(0.5)
+	_pose_esq.direcao_antebraco = Vector3.ZERO
+	fp.mirar(_olho, _no_espaco_da_camera(Vector3(-0.1, -0.03, -0.3)), 1.0, 1.0)
 	await _real(0.9)
-	fp.mirar(_olho, _olho + _frente * 6.0, 1.2, 1.2)
+	await _acender_mao()
+
+
+## A esquerda, em chamas, vai pra trás da câmera e, junto, ele guarda a mão
+## com o amuleto olhando pra frente; a tela escurece devagar. (Não volta a
+## olhar pro amuleto lá embaixo: ficava olhando pro chão e girando antes do
+## fim.)
+func _passo_5_olhar() -> void:
+	fp.tocar(&"guardar", 0.45, 1.2)
+	fp.mirar(_olho, _olho + _frente * 6.0, 0.7, 0.7)
+	var guarda := create_tween()
+	guarda.tween_property(_pose_dir, "alvo_pulso", PULSO_BOLSO, 2.4) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.3)
 	await _real(1.6)
 	var escurece := create_tween().set_ignore_time_scale()
-	escurece.tween_property(_preto, "color:a", 1.0, 1.8)
+	escurece.tween_property(_preto, "color:a", 1.0, 4.5).set_trans(Tween.TRANS_SINE)
 	await escurece.finished
+	await _real(0.6)
 
 
 func _terminar() -> void:
 	Engine.time_scale = 1.0
-	_na_mao = false
+	_na_palma = false
 	Eventos.concluir(Eventos.CAP5_AMALDICOADO, false)
 	mostrar_cartela = true
 	# volta pra porta da igreja, já como o parasita
@@ -220,111 +312,269 @@ func _terminar() -> void:
 	LoadingScreen.load_scene(CENA_CIDADE)
 
 
-# ============================================================ peças
+# ============================================================ o amuleto
 
-func _criar_amuleto() -> void:
-	_amuleto = Node3D.new()
-	_amuleto.name = "amuleto_quebrando"
-	cidade.add_child(_amuleto)
-	var peca := (load(AuraDoAmuleto.MODELO_AMULETO) as PackedScene).instantiate() as Node3D
-	_amuleto.add_child(peca)
-	var caixa := AuraDoAmuleto._caixa(peca, Transform3D.IDENTITY)
-	var maior := maxf(maxf(caixa.size.x, caixa.size.y), caixa.size.z) if caixa.has_volume() else 0.0
-	var fator := TAMANHO_AMULETO / maior if maior > 0.0 else 0.04
-	peca.scale = Vector3.ONE * fator
-	peca.position = -caixa.get_center() * fator
+func _criar_amuletos() -> void:
+	_amuleto = _montar_amuleto(AuraDoAmuleto.MODELO_AMULETO, "amuleto_inteiro")
 	_aura = AuraDoAmuleto.vestir(_amuleto, true)
-	_process(0.0)
+	_amuleto_quebrado = _montar_amuleto(AuraDoAmuleto.MODELO_AMULETO_QUEBRADO, "amuleto_meio_quebrado")
+	_amuleto_quebrado.visible = false
+	_colar_amuleto()
 
 
-func _process(_delta: float) -> void:
-	if _na_mao and is_instance_valid(_amuleto) and _sk_dir:
-		var osso := _sk_dir.find_bone("arma")
-		if osso < 0:
-			osso = _sk_dir.find_bone("mao")
-		var xf := _sk_dir.global_transform * _sk_dir.get_bone_global_pose(osso)
-		_amuleto.global_position = _amuleto.global_position.lerp(xf.origin, 0.6)
-		_amuleto.global_basis = xf.basis.orthonormalized()
+func _montar_amuleto(caminho: String, nome: String) -> Node3D:
+	var no := Node3D.new()
+	no.name = nome
+	cidade.add_child(no)
+	var peca := (load(caminho) as PackedScene).instantiate() as Node3D
+	no.add_child(peca)
+	# o quebrado é o MESMO modelo menos um pedaço: usa a medida do inteiro,
+	# senão ele encolhe e anda de lugar na troca
+	if caminho == AuraDoAmuleto.MODELO_AMULETO:
+		var caixa := AuraDoAmuleto._caixa(peca, Transform3D.IDENTITY)
+		var maior := maxf(maxf(caixa.size.x, caixa.size.y), caixa.size.z) if caixa.has_volume() else 0.0
+		_fator_inteiro = TAMANHO_AMULETO / maior if maior > 0.0 else 0.04
+		_centro_inteiro = caixa.get_center()
+	peca.scale = Vector3.ONE * _fator_inteiro
+	peca.position = -_centro_inteiro * _fator_inteiro
+	return no
 
 
-## Um golpe no amuleto: tremor, som, lascas, um pulso roxo — e a aura menor.
-func _golpe(i: int) -> void:
-	var forca := 1.0 + float(i) * 0.15
-	fp.tremer(0.035 * forca, 0.35)
-	_som(SOM_BATIDA, -1.0 + float(i), randf_range(0.7, 0.9))
-	GlobalUtils.vibrate_controller(null, 0.6, 0.6, 0.18)
-	fp.piscar(Color(0.55, 0.3, 1.0), 0.22, 0.02, 0.3)
-	_lascas(6 + i * 2)
+var _centro_inteiro := Vector3.ZERO
+var _fator_inteiro := 0.04
+
+
+## O amuleto deitado na palma direita, a frente dele (+Z do glTF) pra fora da
+## palma e o topo pros dedos.
+func _colar_amuleto() -> void:
+	if _pose_dir == null:
+		return
+	if _golpeando:
+		# a palma de cima fica sobre a de baixo, na altura do golpe
+		var pc: Vector3 = _cam.global_transform.affine_inverse() * _pose_dir.palma_mundo
+		_pose_esq.alvo_pulso = pc + Vector3(-0.035, _altura_do_golpe, 0.05)
+	if not _na_palma:
+		return
+	var n: Vector3 = _pose_dir.normal_mundo
+	var base := Basis.looking_at(-n, _pose_dir.dedos_mundo)
+	# o osso passa por dentro da mão: o amuleto sobe até a pele da palma e vai
+	# pro meio dela (estava afundado e puxado pro mindinho)
+	var pos: Vector3 = _pose_dir.palma_mundo + n * ACIMA_DA_PALMA \
+		+ _pose_dir.lateral_mundo * 0.009 + _pose_dir.dedos_mundo * 0.008
+	for a in [_amuleto, _amuleto_quebrado]:
+		if is_instance_valid(a):
+			a.global_transform = Transform3D(base, pos)
+
+
+## Uma pancada: esforço já saiu; aqui o impacto — tremor, magia, faíscas
+## roxas, a aura encolhendo e, na pancada certa, a rachadura.
+func _pancada(g: int) -> void:
+	var forca := 1.0 + float(g) * 0.12
+	fp.tremer(0.018 * forca, 0.32)
+	GlobalUtils.vibrate_controller(null, 0.5, 0.7, 0.16)
+	_som(SONS + "pancada_%d.ogg" % PANCADA_DO_GOLPE[g % PANCADA_DO_GOLPE.size()], -5.0, randf_range(0.92, 1.06))
+	var onde: Vector3 = _amuleto_quebrado.global_position if _amuleto_quebrado.visible \
+		else _amuleto.global_position
+	_estouro_magico(onde, forca)
+	fp.piscar(ROXO, 0.08 + 0.02 * g, 0.015, 0.25)
+	if g + 1 == GOLPE_QUE_RACHA:
+		_rachar(onde)
 	if is_instance_valid(_aura):
-		# a cada golpe ela encolhe; no fim fica uma brasa fraca, mas acesa
-		var alvo := maxf(1.0 - 0.13 * float(i + 1), 0.3)
-		create_tween().set_ignore_time_scale().tween_property(_aura, "scale", Vector3.ONE * alvo, 0.25)
-		# a luz e o miolo leem `_forca` todo quadro
-		create_tween().set_ignore_time_scale().tween_property(_aura, "_forca",
-			maxf(float(_aura.get("_forca")) * 0.8, 0.28), 0.25)
-	if is_instance_valid(_amuleto):
-		# trinca: o corpo dele afunda e entorta um pouco a cada pancada
-		_amuleto.rotate_object_local(Vector3.FORWARD, randf_range(-0.12, 0.12))
-		_amuleto.scale = Vector3(1.0 + 0.03 * i, 1.0 - 0.05 * i, 1.0 + 0.03 * i)
-	if i == GOLPES - 1:
-		_som(SOM_RACHA, 0.0, 0.9)
+		var alvo := maxf(1.0 - 0.12 * float(g + 1), 0.32)
+		create_tween().tween_property(_aura, "scale", Vector3.ONE * alvo, 0.22)
+		create_tween().tween_property(_aura, "_forca",
+			maxf(float(_aura.get("_forca")) * 0.8, AuraDoAmuleto.FORCA_QUEBRADO), 0.25)
 
 
-func _lascas(quantas: int) -> void:
-	var p := CPUParticles3D.new()
-	p.one_shot = true
-	p.emitting = false
-	p.amount = quantas
-	p.lifetime = 0.9
-	p.explosiveness = 1.0
-	p.direction = Vector3.UP
-	p.spread = 70.0
-	p.initial_velocity_min = 1.2
-	p.initial_velocity_max = 2.6
-	p.gravity = Vector3(0, -9.0, 0)
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.2
-	var m := BoxMesh.new()
-	m.size = Vector3(0.012, 0.004, 0.009)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.42, 0.18)
-	mat.metallic = 0.8
-	mat.emission_enabled = true
-	mat.emission = Color(0.5, 0.25, 0.9)
-	mat.emission_energy_multiplier = 0.6
-	m.material = mat
-	p.mesh = m
-	cidade.add_child(p)
-	p.global_position = _chao + Vector3.UP * 0.03
-	p.emitting = true
-	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
+func _rachar(onde: Vector3) -> void:
+	_som(SONS + "amuleto_racha.ogg", -3.0, 1.0)
+	fp.tremer(0.05, 0.5)
+	fp.piscar(Color(0.85, 0.7, 1.0), 0.3, 0.01, 0.6)
+	_estouro_magico(onde, 2.2)
+	var forca_da_aura := float(_aura.get("_forca")) if is_instance_valid(_aura) else 0.6
+	var escala := _aura.scale if is_instance_valid(_aura) else Vector3.ONE * 0.6
+	_amuleto.visible = false
+	_amuleto_quebrado.visible = true
+	_aura = AuraDoAmuleto.vestir(_amuleto_quebrado, true)
+	if is_instance_valid(_aura):
+		_aura.set("_forca", forca_da_aura)
+		_aura.scale = escala
 
 
-func _acender_braco() -> void:
-	if _sk_esq == null:
-		return
-	var malha: MeshInstance3D = null
-	for c in _sk_esq.get_children():
-		if c is MeshInstance3D:
-			malha = c
-			break
-	if malha == null:
-		return
+## O estouro da aura na pancada (`estouro_magia_amuleto.gd`: runas, bolha,
+## cristais, raios, faíscas e luz — tudo em 3D em volta das mãos).
+func _estouro_magico(onde: Vector3, forca: float) -> void:
+	EstouroMagia.criar(cidade, onde, forca, _cam)
+
+
+# ============================================================ o fogo
+
+## A mão esquerda pegando fogo, de verdade: faíscas soltando do pulso, o
+## "fuf" da chama tomando ar, e daí o fogo da mão (o `hand_fire` do trailer:
+## pele carbonizando, línguas de fogo, brasa, fumaça e luz) crescendo e
+## ficando cada vez mais forte.
+func _acender_mao() -> void:
+	var som := _som(SONS + "fogo_acende.ogg", -8.0, 1.0)
+	# 1. faíscas
+	var faiscas := _emissor(Color(1.0, 0.8, 0.35), Color(1.0, 0.3, 0.05, 0.0), 0.004, 0.009, 46, 0.6,
+		0.25, 0.8, Vector3(0, 0.6, 0))
+	faiscas.spread = 70.0
+	faiscas.emitting = true
+	_fogo_nos.append(faiscas)
+	_fogo_luz = OmniLight3D.new()
+	_fogo_luz.light_color = Color(1.0, 0.5, 0.15)
+	_fogo_luz.omni_range = 1.2
+	_fogo_luz.light_energy = 0.0
+	cidade.add_child(_fogo_luz)
+	create_tween().tween_property(self, "_fogo_forca", 0.3, 0.9)
+	await _real(0.95)
+	# 2. o fuf: a chama toma a mão de uma vez
+	fp.piscar(Color(1.0, 0.55, 0.15), 0.4, 0.02, 0.5)
+	fp.tremer(0.014, 0.45)
 	var fogo = FOGO.instantiate()
-	fogo.name = "fogo_braco"
-	fogo.mask_skeleton = _sk_esq
-	fogo.mask_bone_from = "antebraco"
-	fogo.mask_bone_to = "mao"
-	fogo.mask_radius = 0.07
-	fogo.flame_scale = 0.4
-	fogo.flame_opacity = 0.11
-	fogo.light_energy = 0.7
-	fogo.fade_in = 4.0
-	malha.add_child(fogo)
-	fogo.ignite(malha)
-	var s := _som(SOM_FOGO, -30.0, 1.0)
-	if s:
-		create_tween().tween_property(s, "volume_db", -10.0, 4.0)
+	fogo.name = "fogo_mao"
+	fogo.fade_in = 3.2
+	fogo.flame_scale = 1.45
+	fogo.light_energy = 2.0
+	_sk_esq.add_child(fogo)
+	fogo.ignite(_sk_esq)
+	var fumaca := _emissor(Color(0.22, 0.18, 0.15, 0.3), Color(0.1, 0.1, 0.1, 0.0), 0.05, 0.12, 16, 1.8,
+		0.05, 0.16, Vector3(0, 0.2, 0), false)
+	fumaca.emitting = true
+	_fogo_nos.append(fumaca)
+	# 3. cresce: a chama e a luz do fogo sobem até ficar forte
+	create_tween().tween_property(self, "_fogo_forca", 1.0, 3.5).set_trans(Tween.TRANS_QUAD) \
+		.set_ease(Tween.EASE_IN)
+	create_tween().tween_property(fogo, "light_energy", 5.0, 4.5).set_trans(Tween.TRANS_QUAD) \
+		.set_ease(Tween.EASE_IN)
+	var laco := _som(SOM_FOGO_LACO, -30.0, 1.0)
+	if laco:
+		create_tween().tween_property(laco, "volume_db", -12.0, 3.5)
+	await _real(4.8)
+	if is_instance_valid(som):
+		som.volume_db = -14.0
+
+
+## Um emissor de fogo (partículas no MUNDO: a chama sobe e fica pra trás).
+func _emissor(cor_a: Color, cor_b: Color, tam_min: float, tam_max: float, quantos: int,
+		vida: float, vel_min: float, vel_max: float, gravidade: Vector3, somar: bool = true) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = quantos
+	p.lifetime = vida
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.02
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = vel_min
+	p.initial_velocity_max = vel_max
+	p.gravity = gravidade
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.0
+	var curva := Curve.new()
+	curva.add_point(Vector2(0.0, 0.4))
+	curva.add_point(Vector2(0.3, 1.0))
+	curva.add_point(Vector2(1.0, 0.2))
+	p.scale_amount_curve = curva
+	var cores := Gradient.new()
+	cores.set_color(0, cor_a)
+	cores.set_color(1, cor_b)
+	p.color_ramp = cores
+	var q := QuadMesh.new()
+	q.size = Vector2(tam_max, tam_max)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if somar else BaseMaterial3D.BLEND_MODE_MIX
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _disco_macio()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material = m
+	p.mesh = q
+	p.set_meta("tam_min", tam_min)
+	p.set_meta("tam_max", tam_max)
+	p.set_meta("vel_max", vel_max)
+	p.emitting = false
+	cidade.add_child(p)
+	return p
+
+
+var _textura_disco: Texture2D
+
+func _disco_macio() -> Texture2D:
+	if _textura_disco:
+		return _textura_disco
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 64
+	t.height = 64
+	_textura_disco = t
+	return t
+
+
+## O fogo vai com a mão: os emissores ficam entre o pulso e os dedos (e, com
+## força, sobem pelo antebraço), maiores e mais rápidos conforme `_fogo_forca`.
+func _seguir_o_fogo() -> void:
+	if _fogo_nos.is_empty() or _pose_esq == null:
+		return
+	var w: Vector3 = _pose_esq.pulso_mundo
+	var e: Vector3 = _pose_esq.cotovelo_mundo
+	var dedos: Vector3 = _pose_esq.pontas_mundo
+	var f := _fogo_forca
+	# o foco desce da mão pro antebraço conforme o fogo cresce
+	var centro := dedos.lerp(w, 0.5).lerp(w.lerp(e, 0.35), f * 0.6)
+	var raio := lerpf(0.02, 0.07, f)
+	for p in _fogo_nos:
+		if not is_instance_valid(p):
+			continue
+		var cp := p as CPUParticles3D
+		cp.global_position = centro
+		cp.emission_sphere_radius = raio
+		var tmax := float(cp.get_meta("tam_max"))
+		var tmin := float(cp.get_meta("tam_min"))
+		(cp.mesh as QuadMesh).size = Vector2.ONE * lerpf(tmin, tmax * 1.4, f)
+		cp.initial_velocity_max = float(cp.get_meta("vel_max")) * lerpf(0.6, 1.5, f)
+	if _fogo_luz:
+		_fogo_luz.global_position = centro + Vector3.UP * 0.05
+		var tremula := 0.8 + 0.12 * sin(Time.get_ticks_msec() * 0.023) + 0.08 * sin(Time.get_ticks_msec() * 0.041)
+		_fogo_luz.light_energy = 3.2 * f * tremula
+
+
+# ============================================================ apoio
+
+## A respiração nas mãos: cada uma balança um pouco, atrasada em relação à
+## câmera e uma da outra (somado à pose por `pose_da_mao_fp.balanco`).
+func _process(delta: float) -> void:
+	if _pose_dir == null:
+		return
+	_relogio += delta
+	var t := _relogio
+	var folego := sin(t * TAU / 4.1 - 0.8)
+	var f := _balanco_forca
+	_pose_dir.balanco = Vector3(
+		sin(t * 0.61 + 0.3) * 0.003,
+		folego * 0.004 + sin(t * 0.83 + 1.7) * 0.0015,
+		sin(t * 0.47 + 2.2) * 0.003) * f
+	_pose_esq.balanco = Vector3(
+		sin(t * 0.57 + 1.9) * 0.003,
+		sin(t * TAU / 4.1 - 1.3) * 0.004 + sin(t * 0.77 + 0.4) * 0.0015,
+		sin(t * 0.51 + 0.9) * 0.003) * f
+
+
+func _espelho(v: Vector3) -> Vector3:
+	return Vector3(-v.x, v.y, v.z)
+
+
+## Um ponto do espaço da câmera, no mundo (pela câmera ALVO de agora).
+func _no_espaco_da_camera(v: Vector3) -> Vector3:
+	return _cam.global_transform * v
 
 
 ## Gotas caindo em volta das mãos, presas na câmera.
@@ -384,7 +634,6 @@ func _som(caminho: String, volume: float, tom: float) -> AudioStreamPlayer:
 	a.pitch_scale = tom
 	add_child(a)
 	a.play()
-	_sons.append(a)
 	return a
 
 

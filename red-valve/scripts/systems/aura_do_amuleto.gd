@@ -15,6 +15,14 @@ extends Node3D
 ##     AuraDoAmuleto.vestir(modelo_do_amuleto)    # mede o modelo e encaixa
 
 const MODELO_AMULETO := "res://assets/3d_model/player/Maycow Lopes/amuleto_power.glb"
+## Do amuleto quebrado no adro (Capítulo 5, `Eventos.CAP5_AMALDICOADO`) em
+## diante ele é este, em TODO lugar: inventário, HUD, visão, telas de item.
+## Modelo: tools/blender/amuleto/quebrar_amuleto.py; ícone: gerar_icones_itens.
+const MODELO_AMULETO_QUEBRADO := "res://assets/3d_model/player/Maycow Lopes/amuleto_quebrado.glb"
+const ICONE_AMULETO := "res://assets/images/menu/itens/amuleto_2d.png"
+const ICONE_AMULETO_QUEBRADO := "res://assets/images/menu/itens/amuleto_2d_quebrado.png"
+## A aura do amuleto quebrado: brasa fraca, mas acesa.
+const FORCA_QUEBRADO := 0.4
 const ROXO := Color(0.62, 0.28, 1.0)
 const LILAS := Color(0.78, 0.55, 1.0)
 ## A chama do segundo poder (o Cogblade Cut, no púlpito do cemitério).
@@ -65,6 +73,21 @@ static func chama(tamanho: float, cor_fogo: Color = ROXO, cor_miolo: Color = LIL
 	return a
 
 
+## O amuleto já foi quebrado (Capítulo 5 em diante)?
+static func amuleto_quebrado() -> bool:
+	return Eventos.feito(Eventos.CAP5_AMALDICOADO)
+
+
+## O modelo do amuleto como ele está agora (inteiro ou meio quebrado).
+static func modelo_atual() -> String:
+	return MODELO_AMULETO_QUEBRADO if amuleto_quebrado() else MODELO_AMULETO
+
+
+## O ícone 2D do amuleto como ele está agora.
+static func icone_atual() -> String:
+	return ICONE_AMULETO_QUEBRADO if amuleto_quebrado() else ICONE_AMULETO
+
+
 ## Põe a aura em volta de `modelo` (o amuleto), no tamanho dele. Mede a caixa
 ## das malhas no espaço do próprio modelo e centra a aura nela.
 static func vestir(modelo: Node3D, luz: bool = true, no_espaco_do_modelo: bool = false,
@@ -88,6 +111,10 @@ static func vestir(modelo: Node3D, luz: bool = true, no_espaco_do_modelo: bool =
 	a.local = no_espaco_do_modelo
 	a.cor = cor_fogo
 	a.cor_clara = cor_miolo
+	if amuleto_quebrado() and cor_fogo == ROXO:
+		# o quebrado ainda brilha, fraco
+		a.raio *= 0.75
+		a._forca = FORCA_QUEBRADO
 	modelo.add_child(a)
 	a.position = caixa.get_center()
 	return a
@@ -95,7 +122,7 @@ static func vestir(modelo: Node3D, luz: bool = true, no_espaco_do_modelo: bool =
 
 ## Este modelo é o amuleto, e ele já tem a aura? Veste. (Inventário e telas.)
 static func vestir_se_for_amuleto(caminho: String, modelo: Node3D) -> void:
-	if caminho == MODELO_AMULETO and Eventos.amuleto_com_aura():
+	if (caminho == MODELO_AMULETO or caminho == MODELO_AMULETO_QUEBRADO) and Eventos.amuleto_com_aura():
 		vestir(modelo, false, true)
 
 

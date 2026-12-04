@@ -1,5 +1,7 @@
 extends Node
 
+const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
+
 ## --- Batalha forçada pelo toque ---
 ## Quanto do sangue que o Maycow normal ainda tem vai embora no encostão.
 const TOQUE_FRACAO_DANO := 0.5
@@ -107,7 +109,7 @@ func _ensure_amuleto_visual() -> void:
 	if is_instance_valid(player.amuleto_node): return
 	if not player.camera: return
 
-	var amuleto_scene = load("res://assets/3d_model/player/Maycow Lopes/amuleto_power.glb")
+	var amuleto_scene = load(AuraDoAmuleto.modelo_atual())
 	if not amuleto_scene: return
 
 	var amuleto = amuleto_scene.instantiate()

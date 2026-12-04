@@ -362,6 +362,10 @@ func cogblade_como_arma() -> bool:
 
 func _ready():
 	self.process_mode = Node.PROCESS_MODE_ALWAYS
+	(func() -> void:
+		if not Eventos.mudou.is_connected(_ao_mudar_evento):
+			Eventos.mudou.connect(_ao_mudar_evento)
+		atualizar_amuleto()).call_deferred()
 	iron_rusks_display = iron_rusks
 	
 	var canvas = CanvasLayer.new()
@@ -781,6 +785,7 @@ func load_game(slot_id: int = -1) -> bool:
 				jonny_no_hospital = data.get("jonny_no_hospital", [])
 				jonny_deixado_em = data.get("jonny_deixado_em", "")
 				eventos_concluidos = data.get("eventos_concluidos", [])
+				atualizar_amuleto()
 				poderes_cogblade = data.get("poderes_cogblade", [])
 				# As mascaras vivas sao do save ANTERIOR: sem isto, a escola
 				# descoberta no slot 1 apareceria descoberta no slot 2.
@@ -879,9 +884,25 @@ func load_slot_data_only(slot_id: int = 1) -> bool:
 	jonny_no_hospital = data.get("jonny_no_hospital", [])
 	jonny_deixado_em = data.get("jonny_deixado_em", "")
 	eventos_concluidos = data.get("eventos_concluidos", [])
+	atualizar_amuleto()
 	poderes_cogblade = data.get("poderes_cogblade", [])
 	print("Game data loaded into memory from slot ", slot_id, " (no scene change)")
 	return true
+
+
+## O amuleto do item_db (ícone e modelo) acompanha a história: do amuleto
+## quebrado no Capítulo 5 em diante, todo lugar que lê o item mostra ele
+## quebrado (`AuraDoAmuleto.modelo_atual` / `icone_atual`). Roda ao carregar,
+## ao zerar e a cada evento que muda.
+func _ao_mudar_evento(_id: String, _feito: bool) -> void:
+	atualizar_amuleto()
+
+
+func atualizar_amuleto() -> void:
+	var aura: Script = load("res://scripts/systems/aura_do_amuleto.gd")
+	var info: Dictionary = item_db.get("amuleto", {})
+	info["icon_path"] = aura.icone_atual()
+	info["model_path"] = aura.modelo_atual()
 
 
 func reset_progress() -> void:
@@ -916,6 +937,7 @@ func reset_progress() -> void:
 	jonny_no_hospital = []
 	jonny_deixado_em = ""
 	eventos_concluidos = []
+	atualizar_amuleto()
 	poderes_cogblade = []
 	MapaNevoa.esquecer_tudo()
 

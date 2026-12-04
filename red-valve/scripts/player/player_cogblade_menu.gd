@@ -215,8 +215,8 @@ func _open_menu() -> void:
 	
 	_menu = load("res://scripts/ui/cogblade_radial_menu.gd").new()
 	_menu.options = _options
-	if ResourceLoader.exists(ICONE_AMULETO):
-		_menu.icon_texture = load(ICONE_AMULETO)
+	if ResourceLoader.exists(AuraDoAmuleto.icone_atual()):
+		_menu.icon_texture = load(AuraDoAmuleto.icone_atual())
 	_menu_layer.add_child(_menu)
 	
 	GlobalUtils.vibrate_controller(Input, 0.15, 0.15, 0.1)

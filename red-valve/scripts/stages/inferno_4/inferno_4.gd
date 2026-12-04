@@ -217,7 +217,7 @@ func _pegar_aura() -> void:
 ## novo e o nome dele entrando embaixo.
 func _mostrar_poder_novo() -> void:
 	var tela: CanvasLayer = load(CENA_ITEM_OBTIDO).instantiate()
-	tela.model_path = AuraDoAmuleto.MODELO_AMULETO
+	tela.model_path = AuraDoAmuleto.modelo_atual()
 	tela.aura = true
 	tela.texto = tr("PODER_NOVO_COGBLADE")
 	tela.destaque = tr(Eventos.rotulo_poder(Eventos.PODER_THROWN))

@@ -26,6 +26,9 @@ const ITENS := [
 		"giro": Vector3(70, 0, 0), "saida": "res://assets/images/menu/itens/relogio.png"},
 	{"nome": "amuleto", "modelo": "res://assets/3d_model/player/Maycow Lopes/amuleto_power.glb",
 		"giro": Vector3(0, 0, 0), "saida": "res://assets/images/menu/itens/amuleto_2d.png"},
+	# o mesmo amuleto, meio quebrado (Capitulo 5 em diante; tools/blender/amuleto/)
+	{"nome": "amuleto_quebrado", "modelo": "res://assets/3d_model/player/Maycow Lopes/amuleto_quebrado.glb",
+		"giro": Vector3(0, 0, 0), "saida": "res://assets/images/menu/itens/amuleto_2d_quebrado.png"},
 	{"nome": "lanterna", "modelo": "res://assets/3d_model/player/lanterna/lanterna.glb",
 		"giro": Vector3(15, 35, 0), "saida": "res://assets/images/menu/itens/lanterna_2d.png"},
 	{"nome": "cogblade", "modelo": "res://assets/3d_model/player/Crescent Cogblade/Crescent Cogblade.glb",

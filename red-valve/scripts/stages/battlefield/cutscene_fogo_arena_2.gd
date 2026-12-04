@@ -493,7 +493,7 @@ func _por_amuleto() -> void:
 	_amuleto = Node3D.new()
 	_amuleto.name = "amuleto_na_mao"
 	pivo.add_child(_amuleto)
-	var peca := (load(AuraDoAmuleto.MODELO_AMULETO) as PackedScene).instantiate() as Node3D
+	var peca := (load(AuraDoAmuleto.modelo_atual()) as PackedScene).instantiate() as Node3D
 	_amuleto.add_child(peca)
 	var caixa := AuraDoAmuleto._caixa(peca, Transform3D.IDENTITY)
 	var maior := maxf(maxf(caixa.size.x, caixa.size.y), caixa.size.z) if caixa.has_volume() else 0.0

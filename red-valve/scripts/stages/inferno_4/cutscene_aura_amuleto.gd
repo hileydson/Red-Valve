@@ -296,7 +296,7 @@ func _mirar(alvo: Vector3) -> void:
 
 
 func _montar_amuleto() -> void:
-	var cena_amuleto := load(AuraDoAmuleto.MODELO_AMULETO) as PackedScene
+	var cena_amuleto := load(AuraDoAmuleto.modelo_atual()) as PackedScene
 	if cena_amuleto == null:
 		return
 	_amuleto = Node3D.new()

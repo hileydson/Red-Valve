@@ -437,7 +437,7 @@ func _pegar_chama() -> void:
 ## A tela do poder novo: o amuleto com a aura vermelha e o nome do poder.
 func _mostrar_poder_novo() -> void:
 	var tela: CanvasLayer = load(CENA_ITEM_OBTIDO).instantiate()
-	tela.model_path = AuraDoAmuleto.MODELO_AMULETO
+	tela.model_path = AuraDoAmuleto.modelo_atual()
 	tela.aura = true
 	tela.cor_aura = AuraDoAmuleto.VERMELHO
 	tela.texto = tr("PODER_NOVO_COGBLADE")

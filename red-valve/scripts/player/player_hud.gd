@@ -1,5 +1,7 @@
 extends Node
 
+const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
+
 var player: CharacterBody3D
 
 func _ready() -> void:
@@ -217,7 +219,7 @@ void fragment() {
 	# estiver no pescoço (R3 / H tira e põe). Com arma na mão o contador de balas
 	# fica com o canto e o símbolo sobe pra cima dele (`update_ammo_ui`).
 	player.amulet_hud_icon = TextureRect.new()
-	player.amulet_hud_icon.texture = load("res://assets/images/menu/itens/amuleto_2d.png")
+	player.amulet_hud_icon.texture = load(AuraDoAmuleto.icone_atual())
 	player.amulet_hud_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player.amulet_hud_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	player.amulet_hud_icon.modulate = Color(1, 1, 1, 0.5)

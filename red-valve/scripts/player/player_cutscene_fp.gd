@@ -59,6 +59,10 @@ var _rolagem_atual: float = 0.0
 var _tremor_forca: float = 0.0
 var _tremor_tempo: float = 0.0
 var _tremor_relogio: float = 0.0
+## Respiração da câmera (0 = parada, 1 = o normal): sobe e desce com o fôlego
+## e deriva um pouco pros lados, como quem olha de verdade. Soma com o tremor.
+var respiro: float = 0.0
+var _respiro_relogio: float = 0.0
 
 var _anim_atual: StringName = &""
 
@@ -209,26 +213,41 @@ func tremer(forca: float, duracao: float) -> void:
 
 
 func _passo_do_tremor(delta: float) -> void:
+	var pos := Vector3.ZERO
+	var giro := Vector3.ZERO
+	if respiro > 0.0:
+		_respiro_relogio += delta
+		var t := _respiro_relogio
+		# fôlego (~4 s) e uma deriva lenta, de senos que não se repetem juntos
+		var folego := sin(t * TAU / 4.1)
+		pos = Vector3(
+			sin(t * 0.53 + 0.4) * 0.0025,
+			folego * 0.0045,
+			sin(t * TAU / 4.1 - 0.9) * 0.002) * respiro
+		giro = Vector3(
+			-folego * 0.0055 + sin(t * 0.37 + 1.1) * 0.004,
+			sin(t * 0.29 + 2.0) * 0.006 + sin(t * 0.71) * 0.002,
+			sin(t * 0.43 + 0.6) * 0.004) * respiro
 	if _tremor_tempo <= 0.0:
-		if suporte_tremor.position != Vector3.ZERO:
-			suporte_tremor.position = Vector3.ZERO
-			suporte_tremor.rotation = Vector3.ZERO
+		if suporte_tremor.position != pos or suporte_tremor.rotation != giro:
+			suporte_tremor.position = pos
+			suporte_tremor.rotation = giro
 		return
 	_tremor_tempo -= delta
 	_tremor_relogio += delta
 	var f := _tremor_forca * clampf(_tremor_tempo * 3.0, 0.0, 1.0)
-	suporte_tremor.position = Vector3(
+	suporte_tremor.position = pos + Vector3(
 		sin(_tremor_relogio * 61.0) * f,
 		sin(_tremor_relogio * 47.0 + 1.3) * f,
 		sin(_tremor_relogio * 53.0 + 2.1) * f * 0.5)
-	suporte_tremor.rotation = Vector3(
+	suporte_tremor.rotation = giro + Vector3(
 		sin(_tremor_relogio * 43.0) * f * 1.4,
 		sin(_tremor_relogio * 37.0 + 0.7) * f * 1.4,
 		sin(_tremor_relogio * 29.0 + 2.6) * f * 2.2)
 	if _tremor_tempo <= 0.0:
 		_tremor_forca = 0.0
-		suporte_tremor.position = Vector3.ZERO
-		suporte_tremor.rotation = Vector3.ZERO
+		suporte_tremor.position = pos
+		suporte_tremor.rotation = giro
 
 
 # ============================================================== maos
