@@ -9,14 +9,17 @@ extends Node
 ##      horário, a esquerda no anti-horário);
 ##   2. a mão direita vai ao bolso e volta com o amuleto deitado na palma, a
 ##      aura roxa em volta;
-##   3. de raiva, ele bate uma mão na outra com o amuleto no meio: esforço na
-##      garganta, a câmera treme, a magia da aura estoura a cada pancada. Na
-##      quarta o amuleto racha (vira o modelo meio quebrado) e a aura vai
+##   3. de raiva, ele bate uma mão na outra com o amuleto no meio, quatro vezes:
+##      esforço na garganta, a câmera treme (cada vez mais), a magia da aura
+##      estoura a cada pancada. Na última o amuleto racha (vira o modelo meio quebrado) e a aura vai
 ##      minguando, mas não apaga;
 ##   4. a mão esquerda pega fogo: faísca, o "fuf", e a chama crescendo braço
 ##      acima (`_acender_mao`);
-##   5. a mão em chamas sai, ele guarda o amuleto olhando pra frente e a tela
-##      escurece devagar.
+##   5. a mão em chamas sai e ele guarda o amuleto olhando pra frente; a tela
+##      borra e a câmera passa pra TERCEIRA pessoa: o Maycow parasita (um
+##      dublê do `maycow_lopes.glb`, braço esquerdo em chamas) de costas, a
+##      câmera saindo de perto da nuca e se afastando devagar; a animação dele
+##      roda uma vez e a tela escurece rápido junto com o fim dela.
 ##
 ## Daí o evento `CAP5_AMALDICOADO` fecha, a cidade recarrega com o Maycow
 ## parasita (`Eventos.maycow_amaldicoado`), e a stage_1 mostra a cartela
@@ -44,13 +47,26 @@ const TAMANHO_AMULETO := 0.095
 ## pouco mais: a borda de trás ainda entrava na palma).
 const ACIMA_DA_PALMA := 0.039
 const CAMERA_LENTA := 0.45
-const GOLPES := 6
-## Em que pancada o amuleto racha (vira o modelo meio quebrado).
+const GOLPES := 4
+## Em que pancada o amuleto racha (vira o modelo meio quebrado): a última.
 const GOLPE_QUE_RACHA := 4
+## O tremor de cada pancada (a primeira; cada uma soma `TREMOR_A_MAIS`).
+const TREMOR_DO_GOLPE := 0.012
+const TREMOR_A_MAIS := 0.008
 const ALTURA_DO_OLHO := 1.62
 ## Quanto a mão esquerda gira no começo, mostrando a palma (rad; ~70°).
 const GIRO_DA_ESQUERDA := 1.2
 const ROXO := Color(0.62, 0.28, 1.0)
+## O final em terceira pessoa: o dublê do parasita e onde a câmera passa (no
+## espaço DELE: x à direita, y pra cima, z pras COSTAS — ele olha pro -Z).
+const MODELO_PARASITA := "res://assets/3d_model/player/Maycow Lopes/maycow_lopes.glb"
+const FOGO_PARASITA := preload("res://scenes/effects/parasite_fire.tscn")
+const CAM_NUCA := Vector3(0.22, 1.74, 0.5)
+const OLHA_NUCA := Vector3(0.05, 1.6, -2.0)
+const CAM_COSTAS := Vector3(0.45, 1.9, 2.4)
+const OLHA_COSTAS := Vector3(0.0, 1.3, -1.5)
+const CAM_LONGE := Vector3(0.7, 2.5, 6.0)
+const OLHA_LONGE := Vector3(0.0, 1.1, -1.0)
 ## Que voz e que pancada sai em cada golpe: as seis vozes são diferentes e as
 ## três pancadas voltam em outra ordem, pra não soar como um laço.
 const ESFORCO_DO_GOLPE := [1, 4, 2, 6, 3, 5]
@@ -125,6 +141,11 @@ var _q_atrasado := Quaternion.IDENTITY
 var _giro_vel := Vector3.ZERO
 var _pos_atrasada := Vector3.ZERO
 var _pos_vel := Vector3.ZERO
+## O final em terceira pessoa (`_passo_6_terceira_pessoa`).
+var _dubl: Node3D
+var _cam3: Camera3D
+## 0 = na nuca, 1 = mostrando as costas, 2 = longe.
+var _recuo := 0.0
 
 
 func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
@@ -198,6 +219,7 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	await _passo_3_quebrar()
 	await _passo_4_fogo()
 	await _passo_5_olhar()
+	await _passo_6_terceira_pessoa()
 	_terminar()
 
 
@@ -237,9 +259,10 @@ func _passo_1_maos_na_chuva() -> void:
 	# pra frente, ainda mais devagar; a esquerda gira e a direita sai, cada
 	# uma no seu ritmo
 	fp.mirar(_olho, _olho + _frente * 6.0 + Vector3.DOWN * 0.4, 0.35, 0.35)
-	_mexer(_pose_esq, "giro", GIRO_DA_ESQUERDA, 5.5, 0.0, true)
-	_mexer(_pose_dir, "alvo_pulso", PULSO_BOLSO, 4.5, 0.6, true)
-	await _real(6.5)
+	# (curto: ficava um tempão olhando só pra esquerda)
+	_mexer(_pose_esq, "giro", GIRO_DA_ESQUERDA, 3.6, 0.0, true)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_BOLSO, 2.6, 0.3, true)
+	await _real(3.4)
 	_voltar_ao_tempo_normal(2.5)
 
 
@@ -248,7 +271,7 @@ func _passo_2_amuleto() -> void:
 	_criar_amuletos()
 	_na_palma = true
 	_pose_dir.alvo_palma = PALMA_SEGURA
-	_mexer(_pose_dir, "alvo_pulso", PULSO_SEGURA, 1.5)
+	_mexer(_pose_dir, "alvo_pulso", PULSO_SEGURA, 1.25)
 	await _real(0.5)
 	# olha pro amuleto
 	fp.mirar(_olho, _no_espaco_da_camera(PULSO_SEGURA + Vector3(0, 0.0, -0.05)), 1.3, 1.3)
@@ -324,11 +347,110 @@ func _passo_5_olhar() -> void:
 	fp.tocar(&"guardar", 0.45, 1.2)
 	fp.mirar(_olho, _olho + _frente * 6.0, 0.7, 0.7)
 	_mexer(_pose_dir, "alvo_pulso", PULSO_BOLSO, 2.4, 0.3)
-	await _real(1.6)
-	var escurece := create_tween().set_ignore_time_scale()
-	escurece.tween_property(_preto, "color:a", 1.0, 4.5).set_trans(Tween.TRANS_SINE)
+	await _real(2.0)
+
+
+## Em vez de escurecer de primeira pessoa: a tela borra, e no meio do borrão a
+## câmera vira a de terceira pessoa, colada na nuca do Maycow PARASITA. Ela
+## recua até mostrar as costas dele e continua se afastando devagar; quando a
+## animação dele (uma vez só) está acabando, a tela escurece rápido.
+func _passo_6_terceira_pessoa() -> void:
+	fp.borrar(1.0, 1.1)
+	await _real(1.0)
+	var duracao := _montar_duble()
+	_cam3 = Camera3D.new()
+	_cam3.name = "camera_terceira_pessoa"
+	_cam3.near = 0.03
+	_cam3.fov = 58.0
+	cidade.add_child(_cam3)
+	_recuo = 0.0
+	_mover_cam3()
+	_cam3.make_current()
+	# as mãos, o amuleto e o fogo de primeira pessoa saem de cena
+	fp.apagar_3d()
+	_na_palma = false
+	for a in [_amuleto, _amuleto_quebrado]:
+		if is_instance_valid(a):
+			a.visible = false
+	for p in _fogo_nos:
+		if is_instance_valid(p):
+			p.queue_free()
+	_fogo_nos.clear()
+	if is_instance_valid(_fogo_luz):
+		_fogo_luz.queue_free()
+	_fogo_luz = null
+	fp.borrar(0.0, 1.6)
+	# da nuca pras costas, e depois se afastando bem devagar
+	var sai := create_tween().set_parallel(true)
+	sai.tween_property(self, "_recuo", 1.0, 3.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	sai.tween_property(_cam3, "fov", 66.0, 3.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	sai.chain().tween_property(self, "_recuo", 2.0, 11.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sai.tween_property(_cam3, "fov", 70.0, 11.0)
+	# a animação dele roda UMA vez; o fade é rápido e fecha junto com o fim dela
+	const FADE_RAPIDO := 0.8
+	await _real(maxf(duracao - FADE_RAPIDO - 0.05, 0.5))
+	var escurece := create_tween()
+	escurece.tween_property(_preto, "color:a", 1.0, FADE_RAPIDO).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await escurece.finished
-	await _real(0.6)
+	await _real(0.4)
+
+
+## O dublê do parasita onde o Maycow está (o corpo do player está escondido e
+## é o NORMAL), olhando pra frente, com o `Idle_11` inteiro (leva as mãos ao
+## chapéu e baixa), UMA vez, sem laço; o braço esquerdo em chamas como no jogo
+## (`parasite_fire`, igual ao `player.gd`). Devolve quanto a animação dura.
+func _montar_duble() -> float:
+	_dubl = Node3D.new()
+	_dubl.name = "maycow_parasita_final"
+	cidade.add_child(_dubl)
+	var chao := _piso_embaixo(player.global_position)
+	_dubl.global_position = chao
+	_dubl.look_at(chao + _frente, Vector3.UP)
+	var modelo := (load(MODELO_PARASITA) as PackedScene).instantiate() as Node3D
+	# o .glb olha pro +Z: meia volta, igual ao do player
+	modelo.rotation.y = PI
+	_dubl.add_child(modelo)
+	var ap := modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var duracao := 4.8
+	if ap and ap.has_animation(&"Idle_11"):
+		ap.get_animation(&"Idle_11").loop_mode = Animation.LOOP_NONE
+		ap.play(&"Idle_11")
+		duracao = ap.current_animation_length
+	var sk := modelo.find_child("Skeleton3D", true, false) as Skeleton3D
+	var malha := modelo.find_child("char1", true, false) as Node3D
+	if sk and malha:
+		var fogo = FOGO_PARASITA.instantiate()
+		fogo.name = "fogo_braco_esquerdo"
+		fogo.mask_skeleton = sk
+		fogo.mask_bone_from = "LeftArm"
+		fogo.mask_bone_to = "LeftHand"
+		fogo.flame_opacity = 0.3
+		fogo.fade_in = 0.2
+		malha.add_child(fogo)
+		fogo.ignite(malha)
+	return duracao
+
+
+## A câmera de terceira pessoa no `_recuo` de agora, sem atravessar parede: se
+## tiver muro entre a cabeça dele e o ponto, ela para antes.
+func _mover_cam3() -> void:
+	if _cam3 == null or _dubl == null:
+		return
+	var r := _recuo
+	var cam_l := CAM_NUCA.lerp(CAM_COSTAS, clampf(r, 0.0, 1.0)) if r <= 1.0 \
+		else CAM_COSTAS.lerp(CAM_LONGE, r - 1.0)
+	var olha_l := OLHA_NUCA.lerp(OLHA_COSTAS, clampf(r, 0.0, 1.0)) if r <= 1.0 \
+		else OLHA_COSTAS.lerp(OLHA_LONGE, r - 1.0)
+	var xf := _dubl.global_transform
+	var cabeca := xf * Vector3(0.0, 1.6, 0.0)
+	var quer := xf * cam_l
+	var q := PhysicsRayQueryParameters3D.create(cabeca, quer)
+	q.exclude = [player.get_rid()]
+	var bateu := cidade.get_world_3d().direct_space_state.intersect_ray(q)
+	if bateu:
+		quer = bateu.position + (cabeca - quer).normalized() * 0.25
+	_cam3.global_position = quer
+	_cam3.look_at(xf * olha_l, Vector3.UP)
 
 
 func _terminar() -> void:
@@ -402,8 +524,9 @@ func _colar_amuleto() -> void:
 ## roxas, a aura encolhendo e, na pancada certa, a rachadura.
 func _pancada(g: int) -> void:
 	var forca := 1.0 + float(g) * 0.12
-	fp.tremer(0.018 * forca, 0.32)
-	GlobalUtils.vibrate_controller(null, 0.5, 0.7, 0.16)
+	# cada pancada treme um pouco mais que a outra
+	fp.tremer(TREMOR_DO_GOLPE + TREMOR_A_MAIS * float(g), 0.28 + 0.06 * float(g))
+	GlobalUtils.vibrate_controller(null, 0.4 + 0.12 * float(g), 0.6 + 0.1 * float(g), 0.16)
 	_som(SONS + "pancada_%d.ogg" % PANCADA_DO_GOLPE[g % PANCADA_DO_GOLPE.size()], -5.0, randf_range(0.92, 1.06))
 	var onde: Vector3 = _amuleto_quebrado.global_position if _amuleto_quebrado.visible \
 		else _amuleto.global_position
@@ -586,6 +709,7 @@ func _seguir_o_fogo() -> void:
 func _process(delta: float) -> void:
 	if _pose_dir == null:
 		return
+	_mover_cam3()
 	_inercia(delta)
 	_relogio += delta
 	var t := _relogio
