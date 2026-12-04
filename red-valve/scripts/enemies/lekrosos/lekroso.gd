@@ -514,6 +514,20 @@ func _comecar_caca(agora: float) -> void:
 	_viu_em = agora
 
 
+## Nasce ja' cacando (o spawner da cidade poe o lekroso perto do Maycow, fora
+## da camera: ele estava ali, o Maycow e' que nao tinha visto). A coleira
+## passa a contar daqui.
+func cacar_ja() -> void:
+	if dead:
+		return
+	var agora := Time.get_ticks_msec() / 1000.0
+	_origem = global_position
+	_home = global_position
+	_visto_em = agora
+	_viu_em = agora
+	_estado = Estado.CACANDO
+
+
 func _parar_de_cacar() -> void:
 	_estado = Estado.VAGANDO
 	_home = global_position

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hnvldcou4cn3"
-path="res://.godot/imported/lekroso_7_rig_Image_0.jpg-b0f4038308b4e97586b5b51611cf8222.ctex"
+path.s3tc="res://.godot/imported/lekroso_7_rig_Image_0.jpg-b0f4038308b4e97586b5b51611cf8222.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d026f52b96751b29e4162813af77e224"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/3d_model/enemies/lekrosos/lekroso_7/lekroso_7_rig_Image_0.jpg"
-dest_files=["res://.godot/imported/lekroso_7_rig_Image_0.jpg-b0f4038308b4e97586b5b51611cf8222.ctex"]
+dest_files=["res://.godot/imported/lekroso_7_rig_Image_0.jpg-b0f4038308b4e97586b5b51611cf8222.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

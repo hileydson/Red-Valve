@@ -33,9 +33,10 @@ const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
 ## de continuar vazio.
 
 @export_group("Inimigos")
-## Teto de inimigos vivos somando TODOS os tipos. No maximo dois na rua de uma
-## vez: e' o tamanho de briga que a cidade pede (e cada um ainda carrega luz
-## propria, esqueleto animado e barra de vida).
+## Teto de inimigos vivos somando todos os tipos MENOS os lekrosos (que tem
+## regra propria: `LEK_MINIMO`). No maximo dois na rua de uma vez: e' o
+## tamanho de briga que a cidade pede (e cada um ainda carrega luz propria,
+## esqueleto animado e barra de vida).
 @export var max_active: int = 2
 ## Sobrescreve o `distance_to_aproach` do inimigo, para que ele perceba o
 ## jogador a partir do anel onde nasceu. 0 = deixa o valor da cena.
@@ -191,6 +192,24 @@ func _ready() -> void:
 const FREQUENCIA := 1.3
 ## Os lekrosos saem de `lekrosos_postos.gd` (todos os que existem, em rodizio).
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
+
+## OS LEKROSOS DA CIDADE TEM REGRA PROPRIA (pedido de 2026-12-04). Eles sao
+## lentos (0,6 m/s cacando) e de proposito; nascendo a 15-35 m, o Maycow
+## andava a cidade inteira sem encontrar ninguem. Entao:
+##   - sempre `LEK_MINIMO` vivos a ate' `LEK_PERTO` m do Maycow, fora do teto
+##     dos outros tipos;
+##   - nascem PERTO (`LEK_ANEL`) e SEMPRE fora da camera, de preferencia pros
+##     lados e um pouco a' frente de pra onde ele anda — da' a impressao de que
+##     o lekroso estava ali e ele nao tinha visto — e ja' cacando;
+##   - quem fica pra tras (mais de `LEK_PERTO` m, fora da tela) para de seguir
+##     e some sem nada na tela; o proximo nasce perto. E' o "teleporte"
+##     invisivel;
+##   - matou um: `LEK_RESPIRO` s antes de vir o proximo.
+const LEK_MINIMO := 2
+const LEK_PERTO := 20.0
+const LEK_ANEL := Vector2(7.0, 13.0)
+const LEK_TETO := 3
+const LEK_RESPIRO := Vector2(4.0, 7.0)
 @export var lekroso_max_active: int = 2
 @export var lekroso_min_interval: float = 4.0
 @export var lekroso_max_interval: float = 9.0
@@ -276,11 +295,15 @@ func _physics_process(delta: float) -> void:
 	# Cada tipo anda com o proprio relogio. So um nascimento por tick, mesmo
 	# que dois relogios batam junto: dois inimigos brotando no mesmo instante
 	# denunciam o sistema.
-	var total := _vivos()
+	var total := _vivos(true)
 	# Com o Jonny no colo o caminho ate' o hospital tem de pesar: os relogios
 	# andam mais rapido (mais encontros), o teto de vivos continua o mesmo.
 	var passo := tick_interval * (1.3 if _player.get("carregando_jonny") == true else 1.0)
 	for tipo in _tipos:
+		if tipo["nome"] == "lekroso":
+			if _passo_dos_lekrosos(tipo, ppos, cam, passo):
+				return
+			continue
 		tipo["cooldown"] = float(tipo["cooldown"]) - passo
 		if float(tipo["cooldown"]) > 0.0:
 			continue
@@ -315,8 +338,17 @@ func _limpa_e_recolhe(ppos: Vector3, cam: Camera3D) -> void:
 
 		# O corpo morto se libera sozinho depois da animacao; sobra a raiz vazia.
 		# O amuleto tambem reparenta o corpo para a arena.
-		if not is_instance_valid(corpo) or corpo.get_parent() != raiz:
-			if is_instance_valid(raiz):
+		#
+		# O LEKROSO NAO TEM CASCA: a raiz da cena E' o corpo. Perguntar so' "o
+		# corpo ainda e' filho da raiz?" dava sempre nao, e todo lekroso da
+		# cidade era apagado meio segundo depois de nascer (era por isso que o
+		# Capitulo 1 parecia vazio). Sem casca, "saiu" e' nao ser mais filho do
+		# spawner — e ai' nao se apaga nada (ou morreu, ou foi pra arena).
+		var saiu: bool = not is_instance_valid(corpo)
+		if not saiu:
+			saiu = corpo.get_parent() != (self if corpo == raiz else raiz)
+		if saiu:
+			if is_instance_valid(raiz) and raiz != corpo:
 				raiz.queue_free()
 			_spawned.remove_at(i)
 			continue
@@ -331,6 +363,15 @@ func _limpa_e_recolhe(ppos: Vector3, cam: Camera3D) -> void:
 			continue
 
 		var d := ppos.distance_to(corpo.global_position)
+		# o lekroso que ficou pra tras para de seguir e some (o proximo nasce
+		# perto): longe e fora da tela, nunca no meio de um agarrao
+		if reg.get("tipo") == "lekroso" and d > LEK_PERTO and _fora_da_tela(cam, corpo.global_position) \
+				and not GlobalEvents.agarrao_rodando:
+			if debug_log:
+				print("EnemySpawner: lekroso ficou pra tras (", int(d), " m), some.")
+			_libera(raiz, corpo)
+			_spawned.remove_at(i)
+			continue
 		if d <= keep_distance:
 			continue
 		if d > hard_despawn_distance or (d > despawn_distance and _fora_da_tela(cam, corpo.global_position)):
@@ -382,9 +423,11 @@ func _vivos_que_passeiam() -> int:
 
 ## Quantos contam para o teto. Os que ja morreram nao seguram a vaga do
 ## proximo: senao o mapa ficaria parado por 20 s depois de cada briga.
-func _vivos() -> int:
+func _vivos(sem_lekrosos: bool = false) -> int:
 	var n := 0
 	for reg in _spawned:
+		if sem_lekrosos and reg.get("tipo") == "lekroso":
+			continue
 		var corpo = reg["corpo"]
 		if is_instance_valid(corpo) and not ("dead" in corpo and corpo.dead):
 			n += 1
@@ -423,6 +466,74 @@ func _nasce(tipo: Dictionary, pos: Vector3, ppos: Vector3) -> void:
 	_spawned.append({"raiz": raiz, "corpo": corpo, "tipo": tipo["nome"]})
 	if debug_log:
 		print("EnemySpawner: ", tipo["nome"], " nasceu a ", int(ppos.distance_to(pos)), " m.")
+
+
+## Os lekrosos da cidade (ver `LEK_MINIMO`). true = nasceu um neste tick (o
+## resto espera: um nascimento por tick).
+func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: float) -> bool:
+	tipo["cooldown"] = float(tipo["cooldown"]) - passo
+	var perto := 0
+	var vivos := 0
+	for reg in _spawned:
+		if reg.get("tipo") != "lekroso":
+			continue
+		var corpo = reg["corpo"]
+		if not is_instance_valid(corpo):
+			continue
+		if "dead" in corpo and corpo.dead:
+			# matou um: o proximo espera um respiro (uma vez por morte)
+			if not reg.get("morte_vista", false):
+				reg["morte_vista"] = true
+				tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(LEK_RESPIRO.x, LEK_RESPIRO.y))
+			continue
+		vivos += 1
+		if ppos.distance_to(corpo.global_position) <= LEK_PERTO:
+			perto += 1
+	if perto >= LEK_MINIMO or vivos >= LEK_TETO or float(tipo["cooldown"]) > 0.0:
+		return false
+	var pos := _ponto_do_lekroso(ppos, cam)
+	if pos == NO_SPOT:
+		tipo["cooldown"] = 0.5
+		return false
+	_nasce(tipo, pos, ppos)
+	# ja' cacando: estava ali o tempo todo, o Maycow e' que nao tinha visto
+	var reg: Dictionary = _spawned[_spawned.size() - 1]
+	var corpo = reg["corpo"]
+	if is_instance_valid(corpo) and corpo.has_method("cacar_ja"):
+		corpo.cacar_ja()
+	tipo["cooldown"] = _rng.randf_range(1.2, 2.4)
+	return true
+
+
+## Um ponto PERTO e fora da camera pro lekroso: pros lados e um pouco a'
+## frente de pra onde a camera olha (o Maycow anda pra la' e passa por ele);
+## sem lugar ali, atras. Mesmas regras do resto: chao, rua, nivel, espaco.
+func _ponto_do_lekroso(ppos: Vector3, cam: Camera3D) -> Vector3:
+	var frente := Vector3.FORWARD
+	if cam:
+		frente = -cam.global_basis.z
+	frente.y = 0.0
+	frente = frente.normalized() if frente.length() > 0.01 else Vector3.FORWARD
+	var map := get_world_3d().navigation_map
+	var tem_nav := NavigationServer3D.map_get_iteration_id(map) > 0 \
+		and not NavigationServer3D.map_get_regions(map).is_empty()
+	for faixa in [Vector2(50.0, 115.0), Vector2(115.0, 180.0)]:
+		for _i in spawn_tries:
+			var lado := 1.0 if _rng.randf() < 0.5 else -1.0
+			var ang := deg_to_rad(_rng.randf_range(faixa.x, faixa.y)) * lado
+			var dist := _rng.randf_range(LEK_ANEL.x, LEK_ANEL.y)
+			var cand := ppos + frente.rotated(Vector3.UP, ang) * dist
+			var pos := _encaixa_no_chao(cand, map, tem_nav)
+			if pos == NO_SPOT or absf(pos.y - ppos.y) > max_height_diff:
+				continue
+			if ShadowRoads.has_map() and not ShadowRoads.is_road(pos):
+				continue
+			if not _fora_da_tela(cam, pos):
+				continue
+			if _perto_demais_de_outro(pos):
+				continue
+			return pos
+	return NO_SPOT
 
 
 ## As cenas de inimigo sao um Node3D de embrulho com o CharacterBody3D "enemy"
