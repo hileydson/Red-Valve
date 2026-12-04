@@ -341,6 +341,53 @@ EM_PE_FERIDO = {
 }
 
 
+# A QUEDA DA GALERIA DA IGREJA (2026-12-04): de pe', ele cai agachado com as
+# duas maos no chao na frente, fica um instante e levanta.
+EM_PE = {
+    "hips": (0, 0.0, 1), "spine": (0, 0.06, 1), "chest": (0, 0.04, 1),
+    "upper_chest": (0, 0.0, 1), "neck": (0, 0.12, 1), "head": (0, 0.1, 1),
+    "upper_arm.L": (0.14, 0.02, -1), "forearm.L": (0.06, 0.12, -1),
+    "hand.L": (0.04, 0.1, -1),
+    "upper_arm.R": DR(0.14, 0.02, -1), "forearm.R": DR(0.06, 0.12, -1),
+    "hand.R": DR(0.04, 0.1, -1),
+    "thigh.L": (0.07, 0.03, -1), "shin.L": (0, -0.04, -1),
+    "foot.L": (0.06, 1, -0.55), "toe.L": (0.05, 1, -0.05),
+}
+QUEDA_MAOS = dict(AGACHANDO)
+QUEDA_MAOS.update({
+    "hips": (0, 0.5, 1), "spine": (0, 0.95, 0.95), "chest": (0, 0.95, 0.8),
+    "upper_chest": (0, 0.95, 0.7), "neck": (0, 0.95, 0.45), "head": (0, 0.8, 0.15),
+    "upper_arm.L": (0.28, 0.7, -1), "forearm.L": (0.12, 0.45, -1),
+    "hand.L": (0.1, 0.65, -1),
+    "upper_arm.R": DR(0.28, 0.7, -1), "forearm.R": DR(0.12, 0.45, -1),
+    "hand.R": DR(0.1, 0.65, -1),
+})
+# subindo das maos: o tronco ainda baixo, os bracos soltos
+SAINDO_DA_QUEDA = dict(SUBINDO)
+SAINDO_DA_QUEDA.update({
+    "upper_arm.L": (0.15, 0.35, -1), "forearm.L": (0.06, 0.4, -1), "hand.L": (0.04, 0.35, -1),
+    "upper_arm.R": DR(0.15, 0.35, -1), "forearm.R": DR(0.06, 0.4, -1), "hand.R": DR(0.04, 0.35, -1),
+})
+
+
+def clipe_queda_maos(rig):
+    q_pe = rig.pose(EM_PE)
+    p_pe = assentar_na_malha(rig, q_pe)
+    q_qm = rig.pose(QUEDA_MAOS)
+    p_qm = assentar_na_malha(rig, q_qm, xy=(0.0, -0.2))
+    q_sq = rig.pose(SAINDO_DA_QUEDA)
+    p_sq = assentar_na_malha(rig, q_sq, xy=(0.0, -0.1))
+
+    def ofego(t, q, pos):
+        e = envelope(t, 1.8, 0.15, 0.5)
+        A.girar(rig, q, "chest", A.em_torno((1, 0, 0), 3.0 * e * math.sin(TAU * t / 0.7)))
+        return pos
+
+    sequencia_no_chao(rig, "queda_maos", [
+        (0.0, q_pe, p_pe), (0.13, q_qm, p_qm), (0.75, q_qm, p_qm),
+        (1.2, q_sq, p_sq), (1.8, q_pe, p_pe)], extra=ofego)
+
+
 def clipes_normal(rig):
     q_ch = rig.pose(DEITADO)
     p_ch = assentar_na_malha(rig, q_ch)
@@ -439,6 +486,7 @@ def clipes_normal(rig):
         return pos
 
     sequencia_no_chao(rig, "levantar_devagar", LEVANTAR, passo=2, extra=esforco)
+    clipe_queda_maos(rig)
     return {"deitado": (q_ch, p_ch), "fim_levantar": FIM,
             "tempos_levantar": {k: v for k, v in (
                 ("cotovelos", 2.0), ("sentado", 4.0), ("ajoelhado", 7.3),

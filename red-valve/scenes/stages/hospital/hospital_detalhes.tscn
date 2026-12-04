@@ -1421,7 +1421,7 @@ outline_size = 0
 modulate = Color(0.80, 0.84, 0.76, 1)
 
 [node name="isolamento" type="Node3D" parent="."]
-position = Vector3(42.8000, 1.8000, 15.3370)
+position = Vector3(42.8000, 3.0200, 15.3370)
 rotation = Vector3(0.0000, 3.1416, 0.0000)
 
 [node name="base" type="MeshInstance3D" parent="isolamento"]

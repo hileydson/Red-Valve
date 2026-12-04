@@ -371,7 +371,7 @@
   {
    "id": "saida",
    "chave": "MAP_POI_HOSP_SAIDA",
-   "tipo": "marco",
+   "tipo": "saida",
    "x": 1.2,
    "z": 34.2
   }

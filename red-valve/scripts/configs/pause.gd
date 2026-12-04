@@ -8,9 +8,15 @@ const CENA_STAGE_1 := "res://scenes/stages/stage_1/stage_1.tscn"
 const MenuAnima := preload("res://scripts/ui/menu_anima.gd")
 
 var _aviso_salvo: Label
-## Faixa escura atrás da opção em foco (sobre a mancha de sangue); desliza de uma opção pra outra.
-var _barra: ColorRect
+## O que marca a opção em foco (2026-12-04: a faixa escura era mais larga que
+## o nome e ficava esquisita): uma seta vermelha à esquerda do NOME, balançando,
+## e um traço embaixo dele da largura exata do texto, que se desenha da
+## esquerda a cada troca. Os dois deslizam de uma opção pra outra.
+var _seta: Polygon2D
+var _traco: ColorRect
 var _barra_tween: Tween
+var _balanco := 0.0
+const COR_MARCA := Color(0.92, 0.14, 0.1)
 var _anim_tween: Tween
 var _abrindo := false
 ## Entre o despausar e o fim do fade: o B de novo nao pode reabrir o menu.
@@ -26,37 +32,62 @@ func _ready() -> void:
 			btn.focus_entered.connect(_foco_em.bind(btn))
 			btn.mouse_entered.connect(func(): btn.grab_focus())
 
-	_barra = ColorRect.new()
-	_barra.name = "BarraSelecao"
-	_barra.color = Color(0.03, 0.0, 0.0, 0.62)
-	_barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	$Control.add_child(_barra)
-	$Control.move_child(_barra, $Control/VSplitContainer.get_index())
+	_seta = Polygon2D.new()
+	_seta.name = "SetaSelecao"
+	_seta.polygon = PackedVector2Array([Vector2(-9, -9), Vector2(7, 0), Vector2(-9, 9), Vector2(-4, 0)])
+	_seta.color = COR_MARCA
+	$Control.add_child(_seta)
+	_traco = ColorRect.new()
+	_traco.name = "TracoSelecao"
+	_traco.color = COR_MARCA
+	_traco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Control.add_child(_traco)
 
 
-## Retângulo da opção, no espaço do $Control, com folga pros lados.
-func _retangulo_da_opcao(btn: Control) -> Rect2:
+## Onde está o TEXTO da opção (não o botão inteiro), no espaço do $Control.
+func _retangulo_do_texto(btn: Button) -> Rect2:
 	var caixa := $Control/VSplitContainer as Control
-	return Rect2(caixa.position + btn.position - Vector2(26, 2), btn.size + Vector2(52, 4))
+	var fonte := btn.get_theme_font("font")
+	var tam := btn.get_theme_font_size("font_size")
+	var largura := fonte.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x if fonte else btn.size.x
+	var x := (btn.size.x - largura) * 0.5
+	if btn.alignment == HORIZONTAL_ALIGNMENT_LEFT:
+		x = 0.0
+	elif btn.alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x = btn.size.x - largura
+	return Rect2(caixa.position + btn.position + Vector2(x, 0.0), Vector2(largura, btn.size.y))
+
+
+func _process(delta: float) -> void:
+	if not visible or not is_instance_valid(_seta):
+		return
+	# a seta balança devagar pra frente e pra trás
+	_balanco += delta * 5.0
+	_seta.offset.x = sin(_balanco) * 3.5
 
 
 func _foco_em(btn: Button) -> void:
-	if not visible or not is_instance_valid(_barra):
+	if not visible or not is_instance_valid(_seta):
 		return
-	var r := _retangulo_da_opcao(btn)
+	var r := _retangulo_do_texto(btn)
+	var ponta := Vector2(r.position.x - 20.0, r.position.y + r.size.y * 0.5)
+	var traco_pos := Vector2(r.position.x, r.end.y - 6.0)
 	if _barra_tween:
 		_barra_tween.kill()
+	_traco.size = Vector2(0.0, 2.5)
+	_traco.position = traco_pos
 	if _abrindo:
-		# na abertura a faixa ja' nasce na opcao, abrindo da esquerda
-		_barra.position = r.position
-		_barra.size = Vector2(0, r.size.y)
-		_barra_tween = create_tween()
-		_barra_tween.tween_property(_barra, "size:x", r.size.x, 0.26).set_delay(0.12) \
+		_seta.position = ponta
+		_seta.modulate.a = 0.0
+		_barra_tween = create_tween().set_parallel(true)
+		_barra_tween.tween_property(_seta, "modulate:a", 1.0, 0.2).set_delay(0.12)
+		_barra_tween.tween_property(_traco, "size:x", r.size.x, 0.3).set_delay(0.12) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
-		_barra.size = r.size
 		_barra_tween = create_tween().set_parallel(true)
-		_barra_tween.tween_property(_barra, "position", r.position, 0.13) \
+		_barra_tween.tween_property(_seta, "position", ponta, 0.13) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_barra_tween.tween_property(_traco, "size:x", r.size.x, 0.22).set_delay(0.05) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		MenuAnima.pulso(self, btn, 1.08)
 

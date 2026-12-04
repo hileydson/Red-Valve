@@ -170,6 +170,7 @@ var _tick := 0.0
 var _player: Node3D = null
 var _player_retry := 0.0
 var _warned_no_nav := false
+var _capitulo := 0
 
 
 func _ready() -> void:
@@ -242,6 +243,110 @@ func _monta_tipos() -> void:
 	if cap >= Eventos.CAPITULO_5:
 		_registra_tipo("seraph", seraph_scene, "res://scenes/enemies/shadow_seraph.tscn",
 			seraph_max_active, seraph_min_interval, seraph_max_interval, seraph_aproximacao)
+	# A NOVIDADE DO CAPITULO (2026-12-04: "nao senti os inimigos novos, so'
+	# lekroso"): o tipo que o capitulo trouxe vem primeiro, com intervalo curto
+	# e sem disputar a vaga de "quem passeia". Os outros tipos dividem as vagas
+	# por quem tem menos vivos (ver `_physics_process`).
+	var novo: String = {Eventos.CAPITULO_2: "vizinho", Eventos.CAPITULO_3: "cobalt",
+		Eventos.CAPITULO_4: "rock", Eventos.CAPITULO_5: "seraph"}.get(cap, "")
+	for tipo in _tipos:
+		if tipo["nome"] == novo:
+			tipo["novidade"] = true
+			tipo["min_intervalo"] = 7.0
+			tipo["max_intervalo"] = 14.0
+			tipo["cooldown"] = minf(float(tipo["cooldown"]), initial_delay * 0.5)
+			# e nota o Maycow de mais longe (o vizinho, 14 m, passava por morador
+			# e ninguem chegava a ver que era inimigo)
+			if float(tipo["aproximacao"]) > 0.0:
+				tipo["aproximacao"] = maxf(float(tipo["aproximacao"]), 24.0)
+	_capitulo = cap
+	_missao_do_jonny()
+
+
+## A MISSAO DO JONNY (2026-12-04): do fim da Dona Nice ate' o Jonny ficar na
+## maca, o caminho ate' o hospital e' atormentado. O Cobalt Husker e o Shadow
+## Rock (que nem sao do Capitulo 2) chegam num RAIO que cai na frente de pra
+## onde o Maycow anda (`raio_que_traz.gd`), ja' cacando. Os dois sao a
+## novidade dessa hora: vem primeiro e nao disputam a vaga de quem passeia.
+const RAIO_INTERVALO := Vector2(9.0, 16.0)
+const RAIO_DISTANCIA := Vector2(9.0, 14.0)
+const RaioQueTraz := preload("res://scripts/effects/raio_que_traz.gd")
+var _missao := false
+
+func _missao_do_jonny() -> void:
+	_missao = Eventos.hospital_claro()
+	if not _missao:
+		return
+	var tem := {}
+	for tipo in _tipos:
+		tem[tipo["nome"]] = tipo
+	if not tem.has("cobalt"):
+		_registra_tipo("cobalt", cobalt_scene, "res://scenes/enemies/the_cobalt_husker.tscn",
+			1, RAIO_INTERVALO.x, RAIO_INTERVALO.y)
+	if not tem.has("rock"):
+		_registra_tipo("rock", rock_scene, "res://scenes/enemies/shadow_rock.tscn",
+			1, RAIO_INTERVALO.x, RAIO_INTERVALO.y)
+	var primeiro := true
+	for tipo in _tipos:
+		if tipo["nome"] != "cobalt" and tipo["nome"] != "rock":
+			continue
+		tipo["raio"] = true
+		tipo["novidade"] = true
+		tipo["max_ativos"] = 1
+		tipo["min_intervalo"] = RAIO_INTERVALO.x
+		tipo["max_intervalo"] = RAIO_INTERVALO.y
+		# ja' cacando: o raio e' o aviso
+		tipo["aproximacao"] = 60.0
+		# o primeiro logo depois de sair, o outro um pouco depois
+		tipo["cooldown"] = 6.0 if primeiro else 14.0
+		primeiro = false
+	# os dois do raio, mais os vizinhos do capitulo (com 3, dois vizinhos e o
+	# Rock lotavam a rua e o Cobalt nunca vinha)
+	max_active = maxi(max_active, 4)
+
+
+## Um ponto de rua na frente de pra onde ele anda (ou de pra onde a camera
+## olha, parado), um pouco de lado — o raio tem de ser VISTO caindo.
+func _ponto_a_frente(ppos: Vector3, cam: Camera3D) -> Vector3:
+	var frente := Vector3.ZERO
+	if _player is CharacterBody3D:
+		frente = (_player as CharacterBody3D).velocity
+	frente.y = 0.0
+	if frente.length() < 0.6 and cam != null:
+		frente = -cam.global_basis.z
+		frente.y = 0.0
+	if frente.length() < 0.01:
+		frente = Vector3.FORWARD
+	frente = frente.normalized()
+	var map := get_world_3d().navigation_map
+	var tem_nav := NavigationServer3D.map_get_iteration_id(map) > 0 \
+		and not NavigationServer3D.map_get_regions(map).is_empty()
+	# na frente primeiro; sem rua ali (o adro da igreja, um beco), abrindo
+	# o leque pros lados — nunca pelas costas
+	for graus in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 110.0, -110.0]:
+		var dir := frente.rotated(Vector3.UP, deg_to_rad(graus))
+		var de_lado := dir.cross(Vector3.UP)
+		for _i in 4:
+			var cand := ppos + dir * _rng.randf_range(RAIO_DISTANCIA.x, RAIO_DISTANCIA.y) \
+				+ de_lado * _rng.randf_range(-3.0, 3.0)
+			var pos := _encaixa_no_chao(cand, map, tem_nav)
+			if pos == NO_SPOT or absf(pos.y - ppos.y) > max_height_diff:
+				continue
+			if ShadowRoads.has_map() and not ShadowRoads.is_road(pos):
+				continue
+			if _perto_demais_de_outro(pos):
+				continue
+			return pos
+	return NO_SPOT
+
+
+## O raio cai; no clarao o inimigo ja' esta' la'.
+func _chega_no_raio(tipo: Dictionary, pos: Vector3) -> void:
+	var raio := RaioQueTraz.cair(self, pos)
+	await raio.tocou
+	if not is_instance_valid(_player) or GlobalEvents.in_cutscene:
+		return
+	_nasce(tipo, pos, _player.global_position)
 
 
 ## `aproximacao` > 0 sobrescreve, so pra este tipo, o `distance_to_aproach`
@@ -302,6 +407,9 @@ func _physics_process(delta: float) -> void:
 	# Com o Jonny no colo o caminho ate' o hospital tem de pesar: os relogios
 	# andam mais rapido (mais encontros), o teto de vivos continua o mesmo.
 	var passo := tick_interval * (1.3 if _player.get("carregando_jonny") == true else 1.0)
+	# os prontos disputam a vaga: a novidade do capitulo primeiro, depois quem
+	# tem menos vivos — a cidade mistura os tipos em vez de repetir o mesmo
+	var prontos: Array = []
 	for tipo in _tipos:
 		if tipo["nome"] == "lekroso":
 			if _passo_dos_lekrosos(tipo, ppos, cam, passo):
@@ -311,21 +419,37 @@ func _physics_process(delta: float) -> void:
 		if float(tipo["cooldown"]) > 0.0:
 			continue
 		if total >= max_active or _vivos_do_tipo(tipo) >= int(tipo["max_ativos"]) \
-				or (_passeia(tipo) and _vivos_que_passeiam() >= max_que_passeiam):
+				or (_passeia(tipo) and not tipo.get("novidade", false)
+					and _vivos_que_passeiam() >= max_que_passeiam):
 			# Lotado: espera um pouco e olha de novo, sem gastar o intervalo cheio.
 			tipo["cooldown"] = 2.0
 			continue
-
-		var pos := _sorteia_ponto(ppos, cam)
-		if pos == NO_SPOT:
-			# Nao achou lugar bom agora (jogador num beco, tudo na tela): tenta
-			# de novo logo.
-			tipo["cooldown"] = 1.0
-			continue
-
-		_nasce(tipo, pos, ppos)
-		tipo["cooldown"] = _rng.randf_range(float(tipo["min_intervalo"]), float(tipo["max_intervalo"]))
+		prontos.append(tipo)
+	if prontos.is_empty():
 		return
+	prontos.sort_custom(func(a, b) -> bool:
+		var na := 0 if a.get("novidade", false) else 1
+		var nb := 0 if b.get("novidade", false) else 1
+		if na != nb:
+			return na < nb
+		return _vivos_do_tipo(a) < _vivos_do_tipo(b))
+	var escolhido: Dictionary = prontos[0]
+	if escolhido.get("raio", false):
+		var lugar := _ponto_a_frente(ppos, cam)
+		if lugar == NO_SPOT:
+			escolhido["cooldown"] = 1.0
+			return
+		escolhido["cooldown"] = _rng.randf_range(float(escolhido["min_intervalo"]), float(escolhido["max_intervalo"]))
+		_chega_no_raio(escolhido, lugar)
+		return
+	var pos := _sorteia_ponto(ppos, cam)
+	if pos == NO_SPOT:
+		# Nao achou lugar bom agora (jogador num beco, tudo na tela): tenta
+		# de novo logo.
+		escolhido["cooldown"] = 1.0
+		return
+	_nasce(escolhido, pos, ppos)
+	escolhido["cooldown"] = _rng.randf_range(float(escolhido["min_intervalo"]), float(escolhido["max_intervalo"]))
 
 
 ## Apaga da memoria quem ficou para tras e esquece quem saiu daqui (o amuleto
@@ -494,7 +618,8 @@ func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 			perto += 1
 	tipo["segundo"] = float(tipo.get("segundo", _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y))) - passo
 	var quer := LEK_MINIMO
-	if perto >= LEK_MINIMO and float(tipo["segundo"]) <= 0.0:
+	# do Capitulo 2 em diante o segundo lekroso da' lugar aos outros tipos
+	if perto >= LEK_MINIMO and float(tipo["segundo"]) <= 0.0 and _capitulo < Eventos.CAPITULO_2:
 		quer = LEK_MINIMO + 1
 	if perto >= quer or vivos >= LEK_TETO or float(tipo["cooldown"]) > 0.0:
 		return false

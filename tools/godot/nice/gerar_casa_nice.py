@@ -123,7 +123,6 @@ def exterior():
     stone = c.material('pedra', '0.39, 0.37, 0.35, 1', 'brushed_concrete_03')
     wood = c.material('madeira', '0.24, 0.18, 0.15, 1', 'dark_wooden_planks')
     window = c.material('janela', '0.11, 0.055, 0.038, 1', glow='0.9, 0.34, 0.2, 1')
-    red = c.material('sinal', '0.22, 0.035, 0.025, 1', glow='0.5, 0.03, 0.02, 1')
     c.node('casa_nice_exterior', 'Node3D', props=[f'script = {script}'])
     c.node('geometria', 'Node3D')
     c.node('colisoes', 'StaticBody3D', props=['collision_layer = 2', 'collision_mask = 0'])
@@ -153,10 +152,7 @@ def exterior():
         c.box('postigo_dir_%s' % side, (x+0.78, 2.15, -5.28), (0.16, 1.7, 0.1), wood)
     c.box('janela_lateral', (4.56, 2.1, 2.2), (0.08, 1.3, 1.35), window)
     c.box('chamine', (-2.6, 5.2, 2.6), (0.85, 2.4, 0.85), stone)
-    c.box('placa_porta', (0, 2.78, -5.29), (1.05, 0.38, 0.06), red)
-    c.node('placa_nice', 'Label3D', props=[f'transform = {c.transform((0, 2.76, -5.34), pi)}',
-                                           'pixel_size = 0.002', 'font_size = 28',
-                                           'modulate = Color(0.95, 0.78, 0.62, 1)', 'text = ""'])
+    # (sem placa na porta: casa de gente nao tem placa — pedido de 2026-12-04)
     c.model('cadeira_balanco', PH+'Rockingchair_01/Rockingchair_01_1k.gltf', (-2.1, 0.25, -5.95), 0.3)
     c.model('vaso_entrada', PH+'planter_box_02/planter_box_02_1k.gltf', (3.5, 0.05, -6.1), 0.3)
     c.model('tronco_seco', PH+'dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf', (-6.0, 0, 2.2), 0.3)
@@ -482,8 +478,12 @@ def interior():
     c.parede('divisoria_fundos', 'x', Z_FUNDOS, -4.4, 4.4, frente, fundos,
              vaos=[(-3.4, -1.8), (-0.6, 1.0)], esp=ESP_INT, cortes=[X_QUARTO, X_COZINHA])
     c.parede('divisoria_quarto', 'z', X_QUARTO, Z_FUNDOS + ESP_INT * 0.5, 4.9, papel_quarto, reboco, esp=ESP_INT)
-    # a folha da porta da rua, aberta pra dentro e encostada (sem colisao)
-    c.caixa('porta_saida_folha', (0.8, 1.15, -4.18), (0.06, 2.25, 1.45), madeira)
+    # a folha da porta da rua FECHADA no vao, com colisao: aberta pra dentro e
+    # sem colisao, o vao dava pro nada (a casa e' so' o interior) e o Maycow
+    # saia andando por ele e caia no infinito (2026-12-04). Sair e' pelo
+    # prompt da porta, como sempre.
+    c.caixa('porta_saida_folha', (0.0, 1.125, -4.97), (1.6, 2.25, 0.06), madeira)
+    c.solido('porta_saida_folha', (0.0, 0.0, -4.97), (1.6, 2.4, 0.12))
     c.caixa('rodape_sala', (-1.4, 0.06, -4.88), (6.0, 0.12, 0.02), madeira)
 
     # janelas tapadas, onde a casa tem janela por fora

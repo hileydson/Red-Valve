@@ -784,6 +784,15 @@ def escrever_cena(cena_gltf, setores, colisoes, props, portas, plano_luz,
                         ["size = %s" % v3(chave)]))
         return formas[chave]
 
+    def forma_redonda(raio, altura):
+        chave = ("cil", round(raio, 3), round(altura, 3))
+        if chave not in formas:
+            ident = "f%d" % len(formas)
+            formas[chave] = ident
+            sub.append((ident, "CylinderShape3D",
+                        ["height = %.3f" % altura, "radius = %.3f" % raio]))
+        return formas[chave]
+
     _ambiente(sub)
     familias_cone, malhas_cone = _cones(sub, L.so_luzes(plano_luz))
     _navmesh(sub, navs)
@@ -883,7 +892,12 @@ def escrever_cena(cena_gltf, setores, colisoes, props, portas, plano_luz,
                                                p.get("escala", 1.0)))])
         if p.get("bloqueia"):
             lx, lz = p["bloqueia"]
-            ident = forma(lx, 1.6, lz)
+            # o balcao redondo do hall: a caixa de 7,4 x 7,4 dava quina
+            # invisivel no ar (2026-12-04) — colisao redonda, do tamanho dele
+            if p.get("bloqueia_raio"):
+                ident = forma_redonda(p["bloqueia_raio"], 1.6)
+            else:
+                ident = forma(lx, 1.6, lz)
             no("cm%d" % n_bloqueio, tipo="CollisionShape3D", pai="colisao_mobilia",
                props_=[("transform", transform_pos((p["x"], p["y"] + 0.8, p["z"]))),
                        ("shape", 'SubResource("%s")' % ident)])
@@ -1090,7 +1104,7 @@ def _emitir_porta(no, peca, forma, d, id_script):
 # Os tres nascem aqui, e nao a mao no .tscn, porque esta cena e' regerada por
 # script: o que for arrastado no editor some na proxima geracao.
 #
-# A colisao do balcao e' uma caixa de 7,4 x 7,4 (maior que o circulo), entao o
+# A colisao do balcao e' um cilindro um palmo maior que o circulo, entao o
 # jogador nunca encosta no tampo — ele para a pouco mais de um metro e pega o
 # item por cima do balcao, que e' exatamente como se pega algo num balcao.
 

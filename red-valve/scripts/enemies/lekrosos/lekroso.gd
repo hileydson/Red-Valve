@@ -356,6 +356,14 @@ func _physics_process(delta: float) -> void:
 	if _spawn_grace <= 0.0 and global_position.y < -10.0 and not dead:
 		remover_em_silencio()
 		return
+	# afundou no chao (colisao do Terrain3D que ainda nao chegou ali): caindo
+	# muito abaixo de onde pisou por ultimo, ele nao volta — some
+	if is_on_floor():
+		_ultimo_chao_y = global_position.y
+	elif _spawn_grace <= 0.0 and not dead and _ultimo_chao_y != INF \
+			and global_position.y < _ultimo_chao_y - QUEDA_SEM_VOLTA:
+		remover_em_silencio()
+		return
 	if dead:
 		return
 	if get_parent() != _pai_de_antes:
@@ -389,6 +397,11 @@ func _physics_process(delta: float) -> void:
 	var dist := INF
 	if is_instance_valid(player):
 		dist = _dist_h(player.global_position)
+		# O LEKROSO INVISIVEL (2026-12-04): a distancia era so' no plano, e o
+		# de outro andar (hospital, escola/porao) ou o que afundou no terreno
+		# agarrava o Maycow de onde nao se via. Fora da altura dele, nao encosta.
+		if absf(player.global_position.y - global_position.y) > ALTURA_DO_TOQUE:
+			dist = INF
 
 	# Encostou: agarra, venha de onde vier (ate' do meio de um cambaleio). So'
 	# nao pega quem esta' de sombra, recem-solto ou numa cena.
@@ -693,6 +706,13 @@ func _no_bote() -> bool:
 		and _dist_h(player.global_position) <= distancia_bote
 
 
+## Diferenca de altura acima da qual o toque nao vale (outro andar, buraco).
+const ALTURA_DO_TOQUE := 1.6
+## Caindo mais que isto abaixo do ultimo chao, ele atravessou o piso.
+const QUEDA_SEM_VOLTA := 8.0
+var _ultimo_chao_y := INF
+
+
 func _dist_h(p: Vector3) -> float:
 	return Vector2(p.x - global_position.x, p.z - global_position.z).length()
 
@@ -780,7 +800,8 @@ func _pegar(_agora: float) -> void:
 	get_tree().create_timer(0.35, false).timeout.connect(func():
 		if dead or not is_instance_valid(player):
 			return
-		if _dist_h(player.global_position) < distancia_agarrar + 0.5:
+		if _dist_h(player.global_position) < distancia_agarrar + 0.5 \
+				and absf(player.global_position.y - global_position.y) <= ALTURA_DO_TOQUE:
 			_encostao(player))
 
 

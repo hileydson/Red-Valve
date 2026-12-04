@@ -900,8 +900,9 @@ size = Vector3(0.2800, 0.6590, 0.3670)
 [sub_resource type="BoxShape3D" id="f181"]
 size = Vector3(0.3000, 0.6300, 0.3590)
 
-[sub_resource type="BoxShape3D" id="f182"]
-size = Vector3(7.4000, 1.6000, 7.4000)
+[sub_resource type="CylinderShape3D" id="f182"]
+height = 1.600
+radius = 3.700
 
 [sub_resource type="BoxShape3D" id="f183"]
 size = Vector3(1.4000, 2.5500, 0.0800)

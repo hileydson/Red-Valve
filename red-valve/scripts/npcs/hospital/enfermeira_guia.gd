@@ -76,8 +76,14 @@ func _ready() -> void:
 # O ROTEIRO
 # ==============================================================================
 
+## A conversa da chegada (`capitulo_2_hospital._conversa_com_a_medica`) já
+## disse o "venha comigo": o roteiro começa andando.
+var ja_falou_na_chegada := false
+
+
 func conduzir() -> void:
-	_falar("ENF_CHEGADA", 3.6)
+	if not ja_falou_na_chegada:
+		_falar("ENF_CHEGADA", 3.6)
 	await _seguir_ate(DIANTE_DO_ELEVADOR)
 	if not is_inside_tree():
 		return

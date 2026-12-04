@@ -263,7 +263,9 @@ avisos = [
     ("higiene", "HOSP_SIGN_HIGIENE", "HIGIENIZE AS MÃOS", 34.8, 1.8, 25.58, 0, False),
     ("silencio", "HOSP_SIGN_SILENCIO", "SILÊNCIO / PACIENTES", 20.6, 1.8, 10.32, 0, False),
     ("restrito", "HOSP_SIGN_RESTRITO", "ACESSO RESTRITO", 38.6, 1.85, 58.04, 3.14159, True),
-    ("isolamento", "HOSP_SIGN_ISOLAMENTO", "ISOLAMENTO", 42.8, 1.8, 15.39, 3.14159, True),
+    # acima da porta dupla da UTI, por cima da placa da sala (2,76 m): a 1,8 m
+    # ela ficava no meio do vao e boiava quando a folha abria (2026-12-04)
+    ("isolamento", "HOSP_SIGN_ISOLAMENTO", "ISOLAMENTO", 42.8, 3.02, 15.39, 3.14159, True),
     ("elevador_1", "HOSP_SIGN_ELEVADOR", "ELEVADOR", 51.0, 2.85, 36.0, -1.5708, False),
     ("elevador_2", "HOSP_SIGN_ELEVADOR", "ELEVADOR", 51.0, 7.05, 36.0, -1.5708, False),
     ("saida", "HOSP_SIGN_SAIDA", "SAÍDA", 1.1, 2.8, 34.2, 1.5708, False),

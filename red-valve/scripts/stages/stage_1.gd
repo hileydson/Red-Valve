@@ -962,6 +962,10 @@ const MUSICA_INTRO := "res://assets/cutscenes/sound/begin.mp3"
 func _play_intro_text() -> void:
 	if not SaveManager.prolog_finished:
 		GlobalUtils.tocar_musica(MUSICA_INTRO, -12.0, 2.5, self)
+	# Capítulo 2, levando o Jonny pro hospital (com ou sem ele no colo): a
+	# trilha de urgência do hospital, BAIXA, o tempo todo na cidade
+	elif Eventos.hospital_claro():
+		GlobalUtils.tocar_musica(GlobalUtils.MUSICA_HOSPITAL, -21.0, 3.0, self)
 	if GlobalEvents.entering_chapter_1:
 		GlobalEvents.entering_chapter_1 = false
 		# Exibe o título "CAPÍTULO 1" em vermelho bem grande no centro da tela (tamanho 120 como no splash)

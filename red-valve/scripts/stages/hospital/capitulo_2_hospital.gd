@@ -231,10 +231,66 @@ func _enfermeiros() -> void:
 	await get_tree().create_timer(1.2, false).timeout
 	if not is_instance_valid(guia):
 		return
+	await _conversa_com_a_medica()
+	if not is_instance_valid(guia):
+		return
 	_enfermeiro_fica_no_elevador(ao_lado)
 	await guia.conduzir()
 	if is_instance_valid(guia) and not Eventos.feito(Eventos.CAP2_JONNY_NA_MACA):
 		_objetivo("OBJ_CAP2_MACA", 60.0)
+
+
+## A CHEGADA (2026-12-04): a médica vê o Jonny e fala com o Maycow primeiro,
+## na caixa de conversa do jeito do Resident (`dialogo_re.gd`) — cada frase
+## espera o prompt. Ela vem até ele; ele para onde está, com o menino no colo.
+const FALAS_DA_MEDICA := ["HOSP_MEDICA_1", "HOSP_MAYCOW_1", "HOSP_MEDICA_2", "HOSP_MEDICA_3",
+	"HOSP_MAYCOW_2"]
+
+func _conversa_com_a_medica() -> void:
+	if not is_instance_valid(player) or player.get("carregando_jonny") != true:
+		return
+	GlobalEvents.in_cutscene = true
+	player.velocity = Vector3.ZERO
+	player.cutscene_set_player_control(false)
+	# ela vem até a frente dele (do que a câmera vê): falando de fora do
+	# quadro, a conversa não tinha rosto
+	var cam := get_viewport().get_camera_3d()
+	var frente := -cam.global_basis.z if cam else -player.global_basis.z
+	frente.y = 0.0
+	if frente.length() > 0.01:
+		var alvo := player.global_position + frente.normalized() * 1.9
+		alvo.y = guia.global_position.y
+		var ate := get_tree().create_timer(3.0, false)
+		guia._ir_ate(alvo)
+		while is_instance_valid(guia) and guia._andando and ate.time_left > 0.0:
+			await get_tree().physics_frame
+		# empacou (a cadeira do hall): o resto do caminho num passo só, o
+		# `_ir_ate` dela termina sozinho no quadro seguinte
+		if is_instance_valid(guia) and guia._andando:
+			guia.global_position = alvo
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+	if not is_instance_valid(guia):
+		GlobalEvents.in_cutscene = false
+		player.cutscene_set_player_control(true)
+		return
+	# a guia gira pro `_olhar` dela (fora do roteiro ela não anda)
+	guia._olhar = player.global_position
+	guia.falando = true
+	var falas: Array = []
+	for chave in FALAS_DA_MEDICA:
+		falas.append(tr(chave))
+	var dialogo = load("res://scripts/ui/dialogo_re.gd").new()
+	get_tree().root.add_child(dialogo)
+	await dialogo.falar(falas)
+	if is_instance_valid(guia):
+		guia.falando = false
+		guia._olhar = Vector3.INF
+		# o "Meu Deus, esse menino está ferido!" já foi dito na conversa
+		guia.ja_falou_na_chegada = true
+	if is_instance_valid(player):
+		player.cutscene_set_player_control(true)
+	GlobalEvents.in_cutscene = false
 
 
 ## Quando a cabine chega pra enfermeira, o enfermeiro para no corredor.

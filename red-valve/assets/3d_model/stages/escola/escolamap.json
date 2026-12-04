@@ -303,7 +303,7 @@
   {
    "id": "saida",
    "chave": "MAP_POI_ESC_SAIDA",
-   "tipo": "marco",
+   "tipo": "saida",
    "x": 1.78,
    "z": 33.0
   }

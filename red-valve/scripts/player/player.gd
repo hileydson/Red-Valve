@@ -68,7 +68,14 @@ var capsula_shotgun_scene = preload("res://scenes/effects/capsula_shotgun.tscn")
 
 # --- PLAYER HEALTH & HUD ---
 @export var max_health: int = 100
-var current_health: int = 100
+## Toda mudança do sangue redesenha o ECG da HUD (2026-12-04: a seringa
+## enchia o sangue e o coração continuava amarelo — só o dano chamava o pulso).
+var current_health: int = 100:
+	set(valor):
+		var mudou := valor != current_health
+		current_health = valor
+		if mudou and is_node_ready() and is_instance_valid(heartbeat_hud):
+			_start_heartbeat_pulse()
 var heartbeat_hud: ColorRect
 var blood_overlay: ColorRect
 var blur_overlay: ColorRect

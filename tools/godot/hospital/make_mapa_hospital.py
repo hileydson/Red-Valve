@@ -327,7 +327,7 @@ def _pontos(andar):
         z = _vao_por_ident(1, "entrada_principal")
         if z is not None:
             pontos.append({
-                "id": "saida", "chave": "MAP_POI_HOSP_SAIDA", "tipo": "marco",
+                "id": "saida", "chave": "MAP_POI_HOSP_SAIDA", "tipo": "saida",
                 "x": round(P.PREDIO_X0 + 1.20, 2), "z": round(z, 2)})
     return pontos
 

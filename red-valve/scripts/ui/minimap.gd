@@ -76,6 +76,7 @@ const COR_TIPO := {
 	"pessoa": Color(0.95, 0.38, 0.36),
 }
 const COR_PADRAO := Color(0.85, 0.85, 0.85)
+const MarcaSaida := preload("res://scripts/ui/marca_saida.gd")
 ## Amarelo de interrogação: nenhum tipo de ponto usa esta cor, então "amarelo"
 ## passa a significar "tem coisa aqui e o jogo não vai dizer o quê".
 const COR_INTERROGACAO := Color(1.0, 0.86, 0.25)
@@ -181,6 +182,11 @@ func _criar_marcadores() -> void:
 		if tipo == "interrogacao" or tipo == "item":
 			no.add_child(_interrogacao(20 if tipo == "interrogacao" else 15,
 				COR_INTERROGACAO if tipo == "interrogacao" else COR_ITEM))
+			_marcas.add_child(no)
+			continue
+		if tipo == "saida":
+			# a saída: disco verde com seta e anel pulsando (ver mapa_painel)
+			no.add_child(MarcaSaida.desenhar(6.5, Color(0.25, 0.95, 0.45), true))
 			_marcas.add_child(no)
 			continue
 		var cor: Color = COR_TIPO.get(tipo, COR_PADRAO)

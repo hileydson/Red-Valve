@@ -175,7 +175,39 @@ func _mostrar_dica() -> void:
 	GlobalUtils.show_center_message("largar_jonny", tr(chave), 16)
 
 
+## O CORACAO (2026-12-04): com o Jonny no colo, o tempo todo, um coracao
+## batendo baixo — o do Maycow, com pressa. Para quando ele larga o menino.
+const SOM_CORACAO := "res://assets/sounds/igreja/batimento_rapido.ogg"
+const CORACAO_DB := -9.0
+var _coracao: AudioStreamPlayer
+
+
+func _bater_coracao() -> void:
+	var batendo: bool = is_instance_valid(player) and player.carregando_jonny \
+		and not GlobalEvents.in_cutscene and not GlobalUtils.in_cinematic_cutscene
+	if batendo and _coracao == null:
+		var stream = load(SOM_CORACAO)
+		if stream == null:
+			return
+		if "loop" in stream:
+			stream.loop = true
+		_coracao = AudioStreamPlayer.new()
+		_coracao.name = "CoracaoComJonny"
+		_coracao.stream = stream
+		_coracao.volume_db = -40.0
+		add_child(_coracao)
+		_coracao.play()
+		create_tween().tween_property(_coracao, "volume_db", CORACAO_DB, 1.2)
+	elif not batendo and _coracao != null:
+		var velho := _coracao
+		_coracao = null
+		var tw := create_tween()
+		tw.tween_property(velho, "volume_db", -40.0, 1.0)
+		tw.tween_callback(velho.queue_free)
+
+
 func _process(delta: float) -> void:
+	_bater_coracao()
 	if _ap == null or _modo == "" or _modo == "entregue":
 		return
 	if _modo == "chao":

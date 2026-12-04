@@ -104,6 +104,30 @@ const LEKROSOS_DA_FLORESTA := [
 	["floresta_lekroso_4", "lekroso_6", 0.66, 0.4],
 	["floresta_lekroso_5", "lekroso_7", 0.8, -0.3],
 ]
+## MAIS LEKROSOS NA MATA (2026-12-04: "vários, espalhados"): estes valem
+## desde a primeira travessia, entre os de cima, dos dois lados do corredor.
+## Vizinho nunca repete o modelo.
+const LEKROSOS_ESPALHADOS := [
+	["floresta_lekroso_6", "lekroso_1", 0.08, 0.35],
+	["floresta_lekroso_7", "lekroso_2", 0.22, -0.55],
+	["floresta_lekroso_8", "lekroso_6", 0.27, 0.6],
+	["floresta_lekroso_9", "lekroso_7", 0.38, -0.25],
+	["floresta_lekroso_10", "lekroso_3", 0.43, 0.45],
+	["floresta_lekroso_11", "lekroso_4", 0.55, -0.6],
+	["floresta_lekroso_12", "lekroso_1", 0.6, 0.2],
+	["floresta_lekroso_13", "lekroso_5", 0.72, -0.5],
+	["floresta_lekroso_14", "lekroso_2", 0.87, 0.5],
+	["floresta_lekroso_15", "lekroso_6", 0.92, -0.2],
+]
+## E a cada dois lekrosos novos, um pacote de bala — da pistola ou da MK3,
+## alternando — encostado numa árvore: [id, [caminho, lado], quantidade, tipo].
+const MUNICAO_DA_MATA := [
+	["floresta_municao_1", Vector2(0.12, -0.8), 5, "municao"],
+	["floresta_mk3_municao_2", Vector2(0.34, 0.8), 18, "mk3_municao"],
+	["floresta_municao_3", Vector2(0.5, -0.8), 5, "municao"],
+	["floresta_mk3_municao_4", Vector2(0.69, 0.8), 18, "mk3_municao"],
+	["floresta_municao_5", Vector2(0.9, 0.8), 5, "municao"],
+]
 ## O chão da mata é o Terrain3D, e a colisão dele só existe perto da câmera:
 ## um lekroso posto a 300 m caía pelo mundo. Cada um nasce quando o Maycow
 ## chega a NASCE_A metros do posto dele e é tirado (vivo, com as feridas no
@@ -186,6 +210,12 @@ func iniciar(dono: Node3D) -> void:
 	_preparar_granola()
 	if not SaveManager.pickup_ja_pego(MK3_ID):
 		Municao.espalhar(cidade, [[MK3_ID, _encostado_numa_arvore(MK3_NO_CONTORNO), 18, "mk3_municao"]], true)
+	var balas: Array = []
+	for it in MUNICAO_DA_MATA:
+		if not SaveManager.pickup_ja_pego(String(it[0])):
+			balas.append([it[0], _encostado_numa_arvore(it[1]), it[2], it[3]])
+	if not balas.is_empty():
+		Municao.espalhar(cidade, balas, true)
 
 
 func _exit_tree() -> void:
@@ -297,11 +327,14 @@ var _terreno: Node
 ## A cada meio segundo: nasce quem ficou perto, tira quem ficou longe. Só na
 ## volta do cemitério (Drizzi derrotada), com a cidade à mostra.
 func _passo_lekrosos() -> void:
-	if not Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA) or not is_instance_valid(player):
+	if not is_instance_valid(player):
 		return
+	var lista: Array = LEKROSOS_ESPALHADOS.duplicate()
+	if Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA):
+		lista.append_array(LEKROSOS_DA_FLORESTA)
 	var longe_de_tudo := not cidade.visible or not GlobalEvents.is_maycow_normal
 	var p := player.global_position
-	for it in LEKROSOS_DA_FLORESTA:
+	for it in lista:
 		var id := String(it[0])
 		var posto: Vector2 = _no_corredor(float(it[2]), float(it[3]))[0]
 		var d := Vector2(p.x, p.z).distance_to(posto)

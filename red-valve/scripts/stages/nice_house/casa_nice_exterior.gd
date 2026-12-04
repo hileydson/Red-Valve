@@ -1,6 +1,6 @@
 @tool
 extends Node3D
 
-
-func _ready() -> void:
-	$placa_nice.text = tr("NICE_HOUSE_SIGN")
+## A fachada da casa da Dona Nice. A placa da porta saiu (2026-12-04: casa de
+## gente nao tem placa); o script fica pra cena gerada continuar apontando pra
+## ele.

@@ -931,7 +931,8 @@ def _hall(s, d):
     cx, cz = P.centro(s)
     itens = [_prop("caixas_livres", s, cx, cz, 0.0,
                    pecas=balcao_redondo(RECEPCAO_RAIO, 16, RECEPCAO_ALTURA),
-                   nome="recepcao", bloqueia=(7.4, 7.4))]
+                   nome="recepcao", bloqueia=(7.4, 7.4),
+                   bloqueia_raio=RECEPCAO_RAIO + 0.50)]
     # fileiras de cadeira de espera, todas encostadas — meio do hall livre
     for i in range(9):
         itens.append(modelo_na_parede(s, "plastic_monobloc_chair_01", "n",

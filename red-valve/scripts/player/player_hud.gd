@@ -548,10 +548,12 @@ func _start_heartbeat_pulse() -> void:
 	var target_speed = 1.0
 	var target_color = Color(0, 1, 0, 1.0) # Verde
 	
-	if player.current_health < 30:
+	# em fração do máximo: o sangue máximo não é sempre 100
+	var fracao := float(player.current_health) / float(maxi(1, player.max_health))
+	if fracao < 0.30:
 		target_color = Color(1, 0, 0, 1.0) # Vermelho
 		target_speed = 2.8
-	elif player.current_health < 70:
+	elif fracao < 0.70:
 		target_color = Color(1, 1, 0, 1.0) # Amarelo
 		target_speed = 2.0
 		

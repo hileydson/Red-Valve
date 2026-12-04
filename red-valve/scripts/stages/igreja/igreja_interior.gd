@@ -20,6 +20,8 @@ const CENA_MAPA := "res://scenes/stages/stage_1/stage_1.tscn"
 const EVENTO := preload("res://scripts/stages/igreja/evento_dona_nice.gd")
 ## O despertar no pentagrama (fim do Capítulo 4, começo do 5).
 const DESPERTAR := preload("res://scripts/stages/igreja/despertar_capitulo_5.gd")
+## Cair da galeria (2º andar) na nave: mãos no chão e 25% do sangue.
+const QUEDA := preload("res://scripts/stages/igreja/queda_da_galeria.gd")
 ## A seringa de adrenalina da igreja, no `item_secreto` da galeria (a
 ## interrogacao do mapa). Posta por codigo: a cena da igreja e' regerada por
 ## script, e no' colocado a mao no .tscn some na proxima geracao.
@@ -64,6 +66,9 @@ func _ready() -> void:
 	_corrigir_colisao()
 	_preparar_lampadas()
 	_por_seringa()
+	var queda := QUEDA.new()
+	queda.name = "queda_da_galeria"
+	add_child(queda)
 
 	# save_game() toma o caminho da cena atual como checkpoint — igual à casa
 	# do Jimmy, a igreja vale como ponto de retorno.

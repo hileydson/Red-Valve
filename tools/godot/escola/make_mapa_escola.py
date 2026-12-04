@@ -362,7 +362,7 @@ def _pontos_escola():
     ponto = P.ponto_do_vao("portao_rua", 1.60)
     if ponto:
         pontos.append({"id": "saida", "chave": "MAP_POI_ESC_SAIDA",
-                       "tipo": "marco", "x": round(ponto[0], 2),
+                       "tipo": "saida", "x": round(ponto[0], 2),
                        "z": round(ponto[1], 2)})
     return pontos
 
@@ -481,7 +481,7 @@ def _pontos_porao():
          "x": round(PO.BOCA_ENTRADA[0], 2), "z": round(PO.BOCA_ENTRADA[1], 2)},
         {"id": "camara", "chave": "MAP_POI_POR_CAMARA", "tipo": "marco",
          "x": round((x0 + x1) * 0.5, 2), "z": round((z0 + z1) * 0.5, 2)},
-        {"id": "boca_saida", "chave": "MAP_POI_POR_SAIDA", "tipo": "marco",
+        {"id": "boca_saida", "chave": "MAP_POI_POR_SAIDA", "tipo": "saida",
          "x": round(PO.BOCA_SAIDA[0], 2), "z": round(PO.BOCA_SAIDA[1], 2)},
     ]
 

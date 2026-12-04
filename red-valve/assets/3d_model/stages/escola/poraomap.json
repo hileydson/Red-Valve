@@ -46,7 +46,7 @@
   {
    "id": "boca_saida",
    "chave": "MAP_POI_POR_SAIDA",
-   "tipo": "marco",
+   "tipo": "saida",
    "x": 78.0,
    "z": 74.0
   }
