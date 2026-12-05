@@ -273,7 +273,10 @@ func _ramo_mordida(fp: Node3D, inimigo: Node3D, preso: Vector3, frente: Vector3)
 	fp.piscar(Color(0.85, 0.05, 0.05), 0.34, 0.02, 0.4)
 	fp.sangrar(0.55, 1.6)
 	GlobalUtils.vibrate_controller(null, 1.0, 1.0, 0.55)
-	_aplicar_dano(DANO_MORDIDA)
+	# quem morde mais fraco diz quanto (`dano_agarrao`, fração do normal)
+	var fator: float = float(inimigo.get("dano_agarrao")) if is_instance_valid(inimigo) \
+		and inimigo.get("dano_agarrao") != null else 1.0
+	_aplicar_dano(DANO_MORDIDA * fator)
 	if player.current_health <= 0:
 		return
 	_camera_lenta_curta(0.35, 0.30)
@@ -900,6 +903,12 @@ func _mover_inimigo(inimigo: Node3D, destino: Vector3, duracao: float) -> void:
 	olhar.y = destino.y
 	if destino.distance_to(olhar) > 0.2:
 		var giro := atan2(olhar.x - destino.x, olhar.z - destino.z)
+		# as criaturas (`criatura.gd`) têm a frente no -Z: com o giro dos
+		# outros (frente no +Z) elas viravam de costas na hora do agarrão
+		if inimigo.get("frente_no_menos_z") == true:
+			giro += PI
+		# pelo lado mais curto (sem dar a volta inteira no tween)
+		giro = inimigo.rotation.y + wrapf(giro - inimigo.rotation.y, -PI, PI)
 		t.parallel().tween_property(inimigo, "rotation:y", giro, duracao)
 
 

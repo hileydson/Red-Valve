@@ -17,7 +17,12 @@ extends "res://scripts/enemies/criaturas/criatura.gd"
 ##     em leque, quando está ferido);
 ##   - as asas são a DEFESA: ele se fecha num CASULO de asas que segura o tiro
 ##     de frente e abre num contra-ataque;
-##   - o agarrão: os tentáculos do rosto agarram a cabeça do Maycow (mordida).
+##   - o agarrão: os tentáculos do rosto agarram a cabeça do Maycow (mordida),
+##     DE FRENTE pra ele.
+##
+## 2026-12-05 ("mais fraco, tira menos sangue, ataca menos, vaga mais"): menos
+## vida (15 tiros), golpes e mordida mais fracos, recargas mais longas, e entre
+## um golpe e outro ele ronda o Maycow e dá passos de lado (`lado`, `rondar`).
 ##
 ## Sangue: pinga da ponta e do meio da lâmina, das duas garras e da barba de
 ## tentáculos.
@@ -102,7 +107,7 @@ func _cfg() -> Dictionary:
 		"modelo": "res://assets/3d_model/enemies/rukist/rukist_rig.glb",
 		"escala": 1.0,
 		"altura": 1.9,
-		"tiros": 22,
+		"tiros": 15,
 		"rusks": 12,
 		"capsula": Vector2(0.45, 1.9),
 		"cor": VERMELHO,
@@ -148,8 +153,10 @@ func _ready() -> void:
 	super._ready()
 	_giro_taxa = 7.0
 	_aceleracao = 10.0
-	_espera = {"combo": 0.0, "lamina": _agora() + 3.0, "passo": _agora() + 5.0, "casulo": _agora() + 4.0,
-		"agarrar": _agora() + 4.0}
+	_espera = {"combo": 0.0, "lamina": _agora() + 4.0, "passo": _agora() + 7.0, "casulo": _agora() + 5.0,
+		"agarrar": _agora() + 6.0, "lado": _agora() + 1.5, "rondar": _agora() + 3.0}
+	# a mordida dele tira bem menos que a dos outros
+	dano_agarrao = 0.55
 
 
 func _distancia_ideal() -> float:
@@ -172,7 +179,13 @@ func _escolher(d: float) -> String:
 			return "passo"
 		if _pode("casulo") and _rng.randf() < 0.5:
 			return "casulo"
-	if d < 1.9 and _pode("agarrar") and _rng.randf() < 0.3:
+	# o caçador ronda: passo de lado e volta larga em volta do Maycow antes de
+	# entrar (é isso que espaça os golpes)
+	if d < 9.0 and _pode("lado") and _rng.randf() < 0.4:
+		return "lado"
+	if d < 12.0 and _pode("rondar") and _rng.randf() < 0.3:
+		return "rondar"
+	if d < 1.9 and _pode("agarrar") and _rng.randf() < 0.2:
 		return "agarrar"
 	if d < 3.3 and _pode("combo"):
 		return "combo"
@@ -228,8 +241,8 @@ func _acao_combo() -> void:
 	_furtivo = 0.0
 	falar("ataque")
 	var golpes := _rng.randi_range(2, 3)
-	var sequencia := [["corte_armar", "corte_fechar", 13, 75.0], ["garra_armar", "garra_fechar", 11, 70.0],
-		["alto_armar", "alto_fechar", 17, 40.0]]
+	var sequencia := [["corte_armar", "corte_fechar", 8, 75.0], ["garra_armar", "garra_fechar", 7, 70.0],
+		["alto_armar", "alto_fechar", 11, 40.0]]
 	for i in golpes:
 		var g: Array = sequencia[i]
 		_olhar_para = player.global_position if is_instance_valid(player) else _olhar_para
@@ -250,7 +263,9 @@ func _acao_combo() -> void:
 		if not await _ate(0.2):
 			return
 	_soltar_poses(0.25)
-	_recarregar("combo", 2.0)
+	_recarregar("combo", 4.0)
+	# depois do combo ele se afasta de lado antes do próximo
+	_espera["lado"] = 0.0
 	await _ate(0.45)
 
 
@@ -273,11 +288,11 @@ func _acao_lamina() -> void:
 	var angulos := [0.0] if not ferido else [-22.0, 0.0, 22.0]
 	for a in angulos:
 		Magia.onda_no_chao(get_tree().current_scene, de, base.rotated(Vector3.UP, deg_to_rad(float(a))),
-			VERMELHO, 15.0, 13, 12.0)
+			VERMELHO, 15.0, 8, 12.0)
 	som("lamina_solta", 1.0)
 	falar("grito", -2.0)
 	_brilho_alvo = 0.0
-	_recarregar("lamina", 6.5)
+	_recarregar("lamina", 9.5)
 	await _ate(0.6)
 
 
@@ -300,7 +315,7 @@ func _acao_passo() -> void:
 	if not await _teleportar(ate, 0.35, 0.3, nuvem):
 		return
 	som("passo_sangue", -3.0, 1.2)
-	_recarregar("passo", 9.0)
+	_recarregar("passo", 13.0)
 	# chega cortando (sem esperar a recarga do combo)
 	_espera["combo"] = 0.0
 	await _acao_combo()
@@ -328,7 +343,7 @@ func _acao_casulo() -> void:
 	# abre num contra-ataque: lâmina de sangue se longe, bote se perto
 	som("asas", 2.0, 1.2)
 	falar("grito")
-	_recarregar("casulo", 11.0)
+	_recarregar("casulo", 14.0)
 	if _dist_jogador() < 6.0:
 		_vel_desejada = _para_jogador() * 7.0
 		_pose("corte_armar", 0.1)
@@ -339,7 +354,7 @@ func _acao_casulo() -> void:
 		if not await _ate(0.1):
 			return
 		_vel_desejada = Vector3.ZERO
-		_acertar(3.2, 80.0, 14, 2.5)
+		_acertar(3.2, 80.0, 9, 2.5)
 		await _ate(0.4)
 	else:
 		_espera["lamina"] = 0.0
@@ -354,9 +369,56 @@ func _acao_agarrar() -> void:
 		return
 	_vel_desejada = Vector3.ZERO
 	if not _tentar_agarrar():
-		_acertar(2.3, 50.0, 9, 1.4)
-	_recarregar("agarrar", 10.0)
+		_acertar(2.3, 50.0, 6, 1.4)
+	_recarregar("agarrar", 15.0)
 	await _ate(0.4)
+
+
+## O passo de lado: dois, três passos ligeiros pro lado, agachado, sem tirar
+## os olhos do Maycow.
+func _acao_lado() -> void:
+	if _rng.randf() < 0.5:
+		_lado = -_lado
+	var p := _para_jogador()
+	var lado := Vector3(-p.z, 0.0, p.x) * _lado
+	# perto demais ele também recua um pouco no passo
+	var recua := -0.45 if _dist_jogador() < 3.0 else 0.0
+	_vel_desejada = (lado + p * recua).normalized() * _vel_correr() * 0.85
+	if _rng.randf() < 0.4:
+		falar("ronco", -4.0)
+	if not await _ate(_rng.randf_range(0.45, 0.8)):
+		return
+	_vel_desejada = Vector3.ZERO
+	_recarregar("lado", _rng.randf_range(2.5, 4.5))
+	await _ate(0.25)
+
+
+## Ronda: anda (sem correr) até um ponto ao redor do Maycow, a uns 5-8 m,
+## olhando pra ele — vaga um pouco antes de voltar a atacar.
+func _acao_rondar() -> void:
+	if not is_instance_valid(player):
+		return
+	var de := global_position - player.global_position
+	de.y = 0.0
+	de = de.normalized() if de.length() > 0.1 else global_basis.z
+	var giro := deg_to_rad(_rng.randf_range(40.0, 80.0)) * (1.0 if _rng.randf() < 0.5 else -1.0)
+	var alvo := player.global_position + de.rotated(Vector3.UP, giro) * _rng.randf_range(5.0, 8.0)
+	var t := 0.0
+	var dur := _rng.randf_range(1.8, 3.2)
+	while t < dur:
+		if not is_instance_valid(player):
+			break
+		var dir := _direcao_para(alvo)
+		if dir == Vector3.ZERO:
+			break
+		_vel_desejada = dir * _vel_andar() * 1.2
+		_olhar_para = player.global_position
+		if not await _ate(0.1):
+			return
+		t += 0.1
+	_vel_desejada = Vector3.ZERO
+	_recarregar("rondar", _rng.randf_range(6.0, 10.0))
+	await _ate(0.2)
 
 
 func _respingo_da_lamina() -> void:

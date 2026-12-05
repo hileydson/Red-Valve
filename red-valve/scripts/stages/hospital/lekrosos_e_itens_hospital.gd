@@ -22,14 +22,6 @@ extends RefCounted
 
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
-const CriaturasPostos := preload("res://scripts/enemies/criaturas/criaturas_postos.gd")
-## A criatura do Capítulo 2 (2026-12-05): dois Rukist no hospital escuro, um
-## em cada andar, no meio dos corredores compridos (o pé-direito aguenta as
-## asas dele).
-const RUKIST_HOSPITAL := [
-	["hospital_rukist_corredor_norte", "rukist", Vector3(36.0, 2.0, 12.8)],
-	["hospital_rukist_corredor2_central", "rukist", Vector3(18.0, 6.0, 31.0)],
-]
 const CartaEnfermeira := preload("res://scripts/stages/hospital/carta_enfermeira.gd")
 
 const ANDAR_2 := 4.2
@@ -114,8 +106,9 @@ static func povoar(hospital: Node3D) -> void:
 		return
 	hospital.set_meta("hospital_povoado", true)
 	Municao.espalhar(hospital, MUNICAO + SERINGAS + MUNICAO_DOS_CORREDORES, true)
+	# ambiente fechado: só lekroso (2026-12-05) — o Rukist é da cidade e dos
+	# infernos 1 e 2
 	LekrososPostos.espalhar(hospital, LEKROSOS + VAGANDO)
-	CriaturasPostos.espalhar(hospital, RUKIST_HOSPITAL, true)
 	_por_carta(hospital)
 
 

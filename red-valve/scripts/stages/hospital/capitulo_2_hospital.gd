@@ -332,8 +332,10 @@ func _deitar_na_maca() -> void:
 	if colo == null:
 		_em_cena = false
 		return
-	# encaixa o corpo que se VÊ no lado da maca (o modelo não fica na origem
-	# do player: o desvio gira junto — ver `player_carregar_jonny._pegar`)
+	# SEM o gesto de deitar (2026-12-05): apertou, a cena já corta pro Jonny
+	# deitado na maca, com a tensão tocando. O corpo que se VÊ vai pro lado da
+	# maca na hora, escondido pelo corte (o modelo não fica na origem do
+	# player: o desvio gira junto — ver `player_carregar_jonny._pegar`).
 	player.cutscene_set_player_control(false)
 	player.velocity = Vector3.ZERO
 	var modelo := player.get_node_or_null("maycow_lopes_normal") as Node3D
@@ -343,16 +345,45 @@ func _deitar_na_maca() -> void:
 		desvio.y = 0.0
 	var alvo := LADO_DA_MACA - Basis(Vector3.UP, GIRO_PRA_MACA) * desvio
 	alvo.y = player.global_position.y
-	var giro_ini := player.rotation.y
-	var t := create_tween().set_parallel(true)
-	t.tween_property(player, "global_position", alvo, 0.45).set_trans(Tween.TRANS_SINE)
-	t.tween_method(func(k: float): player.rotation.y = lerp_angle(giro_ini, GIRO_PRA_MACA, k),
-		0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE)
-	await t.finished
-	await colo.deitar_na_maca(_tampo(), GIRO_PRA_MACA)
+	player.global_position = alvo
+	player.rotation.y = GIRO_PRA_MACA
+	colo.deitar_na_maca_ja(_tampo(), GIRO_PRA_MACA)
 	jonny_na_maca = colo.jonny
 	SaveManager.save_game()
+	_tocar_tensao()
 	_transformacao(colo)
+
+
+## A TENSÃO TOTAL (2026-12-05): entra no corte pro Jonny na maca, segue
+## enquanto o hospital é tomado pela escuridão e para quando a Drizzi começa a
+## falar (`tools/audio/gerar_tensao_maca.py`).
+const SOM_TENSAO := "res://assets/sounds/musicas/tensao_maca.ogg"
+var _tensao: AudioStreamPlayer = null
+
+func _tocar_tensao() -> void:
+	if not ResourceLoader.exists(SOM_TENSAO):
+		return
+	var fluxo := load(SOM_TENSAO) as AudioStreamOggVorbis
+	if fluxo:
+		fluxo = fluxo.duplicate() as AudioStreamOggVorbis
+		fluxo.loop = true
+	_tensao = AudioStreamPlayer.new()
+	_tensao.name = "tensao_maca"
+	_tensao.stream = fluxo
+	_tensao.volume_db = -3.0
+	_tensao.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_tensao)
+	_tensao.play()
+
+
+func _parar_tensao(fade: float = 0.6) -> void:
+	if not is_instance_valid(_tensao):
+		return
+	var velha := _tensao
+	_tensao = null
+	var t := create_tween()
+	t.tween_property(velha, "volume_db", -60.0, fade)
+	t.tween_callback(velha.queue_free)
 
 
 ## O meio do tampo da maca, na superfície (o topo das malhas dela).
@@ -403,8 +434,10 @@ func _drizzi_no_escuro(cena: Node) -> void:
 		player.apagar_lanterna_agora()
 	var d = CutsceneDrizzi.new()
 	d.name = "cutscene_drizzi"
+	d.vai_falar.connect(_parar_tensao)
 	hospital.add_child(d)
 	await d.terminou
+	_parar_tensao()
 	Eventos.concluir(Eventos.CAP2_DRIZZI)
 	# daqui em diante o hospital escuro tem lekrosos, balas e seringas
 	LekrososEItens.povoar(hospital)
@@ -470,7 +503,7 @@ func _pedir_a_lanterna() -> void:
 func _jonny_na_maca() -> void:
 	var jonny := load(CENA_JONNY).instantiate() as Node3D
 	jonny.set("clipe_inicial", &"deitado")
-	jonny.set("sangue", 0.45)
+	jonny.set("sangue", 1.0)  # o mesmo da igreja e do colo
 	hospital.add_child(jonny)
 	var p: Array = SaveManager.jonny_no_hospital
 	var tampo := _tampo()

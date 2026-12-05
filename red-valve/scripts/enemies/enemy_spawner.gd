@@ -181,6 +181,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	ShadowRoads.setup(get_tree(), road_node_name, road_group)
+	_aquecer()
 
 
 ## Monta a lista de tipos. O `initial_delay` entra como primeiro cooldown de
@@ -425,6 +426,71 @@ func _chega_no_raio(tipo: Dictionary, pos: Vector3) -> void:
 	if not is_instance_valid(_player) or GlobalEvents.in_cutscene:
 		return
 	_nasce(tipo, pos, _player.global_position)
+	# o inimigo vivo segura o modelo no cache; a reserva daqui pode sair
+	_modelos.erase(String(tipo.get("modelo", "")))
+
+
+## O RAIO NAO PODE ENGASGAR (2026-12-05: "um pequeno travamento no momento do
+## raio"). Medido: o raio em si custa ~50 ms SO' na primeira vez (materiais
+## novos); o que travava era o nascimento — cada criatura carrega o .glb dela
+## (scan de 13 MB, ~400 ms) na hora em que nasce, e o vizinho gerava as
+## texturas de ruido do fogo a cada nascimento (~140 ms; agora geradas uma vez,
+## ver `parasite_fire.gd`). Entao:
+##   - na entrada da cena (atras da tela de carregamento) o raio e o fogo do
+##     vizinho sao aquecidos uma vez;
+##   - o modelo de cada criatura e' carregado EM SEGUNDO PLANO quando o relogio
+##     dela esta' perto de bater, e o raio so' cai com o modelo pronto.
+const ANTECEDENCIA_DO_MODELO := 10.0
+const ParasiteFire := preload("res://scenes/effects/parasite_fire.gd")
+## caminho do modelo -> PackedScene carregado (segura o cache ate' nascer)
+var _modelos: Dictionary = {}
+
+func _aquecer() -> void:
+	var tem_raio := false
+	for tipo in _tipos:
+		if not tipo.get("raio", false):
+			continue
+		tem_raio = true
+		# o modelo que a criatura carrega no `_ready` (o `_cfg` dela). A cena
+		# nasce fora da arvore so' pra perguntar: sem `_ready`, sem efeito.
+		var amostra := (tipo["cena"] as PackedScene).instantiate()
+		if amostra and amostra.has_method("_cfg"):
+			var cfg: Dictionary = amostra.call("_cfg")
+			tipo["modelo"] = String(cfg.get("modelo", ""))
+		if amostra:
+			amostra.free()
+		if tipo["nome"] == "vizinho":
+			ParasiteFire.aquecer_texturas()
+	if not tem_raio:
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cam := get_viewport().get_camera_3d()
+	if cam and is_inside_tree():
+		RaioQueTraz.aquecer(self, cam.global_position - cam.global_basis.z * 3.0)
+
+
+## true = o modelo do tipo ja' esta' na memoria (ou o tipo nao tem). Senao pede
+## o carregamento em segundo plano e devolve false.
+func _modelo_pronto(tipo: Dictionary) -> bool:
+	var caminho := String(tipo.get("modelo", ""))
+	if caminho == "" or _modelos.has(caminho):
+		return true
+	if ResourceLoader.has_cached(caminho):
+		_modelos[caminho] = load(caminho)
+		return true
+	match ResourceLoader.load_threaded_get_status(caminho):
+		ResourceLoader.THREAD_LOAD_LOADED:
+			_modelos[caminho] = ResourceLoader.load_threaded_get(caminho)
+			return true
+		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		ResourceLoader.THREAD_LOAD_FAILED:
+			# deu errado em segundo plano: nasce carregando na hora, como antes
+			return true
+		_:
+			ResourceLoader.load_threaded_request(caminho)
+			return false
 
 
 ## `aproximacao` > 0 sobrescreve, so pra este tipo, o `distance_to_aproach`
@@ -495,6 +561,9 @@ func _physics_process(delta: float) -> void:
 				return
 			continue
 		tipo["cooldown"] = float(tipo["cooldown"]) - passo
+		# o modelo começa a carregar antes de o relogio bater
+		if float(tipo["cooldown"]) <= ANTECEDENCIA_DO_MODELO and tipo.get("raio", false):
+			_modelo_pronto(tipo)
 		if float(tipo["cooldown"]) > 0.0:
 			continue
 		if total >= max_active or _vivos_do_tipo(tipo) >= int(tipo["max_ativos"]) \
@@ -514,6 +583,10 @@ func _physics_process(delta: float) -> void:
 		return _vivos_do_tipo(a) < _vivos_do_tipo(b))
 	var escolhido: Dictionary = prontos[0]
 	if escolhido.get("raio", false):
+		if not _modelo_pronto(escolhido):
+			# ainda carregando em segundo plano: o raio espera
+			escolhido["cooldown"] = 0.5
+			return
 		var lugar := _ponto_a_frente(ppos, cam)
 		if lugar == NO_SPOT:
 			escolhido["cooldown"] = 1.0

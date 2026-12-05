@@ -31,8 +31,10 @@ const GRAVIDADE := 18.0
 ## O teleporte: de quanto em quanto tempo (s), so' se ele estiver a mais de
 ## LONGE_PRA_TELEPORTAR, e a que distancia dele ela surge (sempre fora do
 ## alcance do agarrao).
-const INTERVALO_TELEPORTE := Vector2(10.0, 16.0)
-const LONGE_PRA_TELEPORTAR := 5.5
+## (2026-12-05: "se teletransportar com mais frequência" — era 10-16 s a
+## mais de 5,5 m.)
+const INTERVALO_TELEPORTE := Vector2(4.5, 7.5)
+const LONGE_PRA_TELEPORTAR := 3.8
 const RAIO_PERTO := Vector2(2.6, 3.4)
 const TEMPO_SUMINDO := 0.6
 const TEMPO_SURGINDO := 0.6
@@ -87,6 +89,20 @@ const SONS_DANO := ["res://assets/sounds/igreja/dano_monstro_1.ogg",
 const SONS_MORDIDA := ["res://assets/sounds/igreja/mordida_1.ogg",
 	"res://assets/sounds/igreja/mordida_2.ogg", "res://assets/sounds/igreja/mordida_3.ogg"]
 
+## A VELHA MEIO MALUCA (2026-12-05): na caça ela fica resmungando coisas sem
+## pé nem cabeça. O som é o resmungo (`resmungo_velha_N`, de
+## `tools/audio/gerar_sons_igreja.py resmungos`); a frase vai na legenda da
+## cena da igreja.
+const SON_RESMUNGO := "res://assets/sounds/igreja/resmungo_velha_%d.ogg"
+const N_RESMUNGOS := 6
+const FALAS := ["IGR_NICE_RESMUNGO_1", "IGR_NICE_RESMUNGO_2", "IGR_NICE_RESMUNGO_3",
+	"IGR_NICE_RESMUNGO_4", "IGR_NICE_RESMUNGO_5", "IGR_NICE_RESMUNGO_6",
+	"IGR_NICE_RESMUNGO_7", "IGR_NICE_RESMUNGO_8"]
+const INTERVALO_RESMUNGO := Vector2(5.0, 9.0)
+var _voz: AudioStreamPlayer3D
+var _prox_resmungo := 0.0
+var _ultima_fala := -1
+
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -97,6 +113,13 @@ func _ready() -> void:
 	max_health = TIROS_PARA_MORRER * dano_pistola
 	current_health = max_health
 	_tocar(&"parado")
+	_voz = AudioStreamPlayer3D.new()
+	_voz.name = "voz"
+	_voz.unit_size = 6.0
+	_voz.max_distance = 45.0
+	_voz.volume_db = 2.0
+	_voz.position = Vector3.UP * 1.6
+	add_child(_voz)
 
 
 ## Liga a caca (chamado pela igreja quando a cutscene termina).
@@ -104,6 +127,7 @@ func comecar() -> void:
 	_ativa = true
 	som_respira.play()
 	_prox_teleporte = _relogio + randf_range(INTERVALO_TELEPORTE.x, INTERVALO_TELEPORTE.y)
+	_prox_resmungo = _relogio + 1.5
 
 
 func _jogador() -> Node3D:
@@ -144,6 +168,9 @@ func _physics_process(delta: float) -> void:
 	para.y = 0.0
 	var dist := para.length()
 
+	if _relogio > _prox_resmungo and not GlobalEvents.agarrao_rodando:
+		_resmungar()
+
 	if _relogio > _prox_teleporte and dist > LONGE_PRA_TELEPORTAR \
 			and not GlobalEvents.agarrao_rodando:
 		_prox_teleporte = _relogio + randf_range(INTERVALO_TELEPORTE.x, INTERVALO_TELEPORTE.y)
@@ -169,6 +196,21 @@ func _physics_process(delta: float) -> void:
 	else:
 		_tocar(&"parado")
 	move_and_slide()
+
+
+## Uma fala maluca: o resmungo e a legenda (nunca a mesma duas vezes seguidas).
+func _resmungar() -> void:
+	_prox_resmungo = _relogio + randf_range(INTERVALO_RESMUNGO.x, INTERVALO_RESMUNGO.y)
+	var i := randi() % FALAS.size()
+	if i == _ultima_fala:
+		i = (i + 1) % FALAS.size()
+	_ultima_fala = i
+	_voz.stream = load(SON_RESMUNGO % (randi() % N_RESMUNGOS + 1))
+	_voz.pitch_scale = randf_range(0.94, 1.06)
+	_voz.play()
+	var cena := get_tree().get_first_node_in_group("cena_dona_nice")
+	if cena and cena.has_method("legenda"):
+		cena.legenda(FALAS[i], 3.4)
 
 
 func _tentar_agarrar(jogador: Node3D) -> void:
@@ -349,6 +391,8 @@ func _morrer() -> void:
 	_ativa = false
 	som_passos.stop()
 	som_respira.stop()
+	if is_instance_valid(_voz):
+		_voz.stop()
 	baba.emitting = false
 	_ultimo_clipe = &""
 	_tocar(&"morrer", 0.15)

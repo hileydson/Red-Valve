@@ -19,6 +19,8 @@ extends CanvasLayer
 ##     await d.terminou      # já de volta ao preto
 
 signal terminou
+## A primeira fala vai entrar (quem chamou corta a tensão que vinha tocando).
+signal vai_falar
 
 ## O rig dela (`tools/blender/drizzi/`): malha + esqueleto + clipes. Sem ele,
 ## o scan parado.
@@ -211,6 +213,7 @@ func _rodar() -> void:
 	var falas: Array = []
 	for f in FALAS:
 		falas.append([nome_dela, tr(String(f[0]))])
+	vai_falar.emit()
 	var dialogo = load("res://scripts/ui/dialogo_re.gd").new()
 	add_child(dialogo)
 	var alvo := [0.0]

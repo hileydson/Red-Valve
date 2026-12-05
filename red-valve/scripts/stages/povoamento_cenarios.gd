@@ -173,14 +173,14 @@ const INIMIGOS_INFERNO_4_CAP4 := [
 	["vizinho", "enemy_8"], ["cobalt", "enemy_10"], ["rock", "enemy_12"],
 	["vizinho", "enemy_14"], ["cobalt", "enemy_16"], ["vizinho", "enemy_18"],
 ]
-## A CRIATURA DO CAPÍTULO 4 (2026-12-05): o Brutoy, o carrasco da cidade dos
-## enlutados, nos marcadores livres do caminho dos infernos 3 e 4.
-const BRUTOY_INFERNO_3_CAP4 := [["brutoy", "enemy_11"], ["brutoy", "enemy_19"], ["brutoy", "enemy_29"]]
-const BRUTOY_INFERNO_4_CAP4 := [["brutoy", "enemy_11"], ["brutoy", "enemy_19"]]
-## A CRIATURA DO CAPÍTULO 5: o Taran, o rei deposto, nos infernos 1 e 2 (o
-## reino dele) — dois em cada, fixos; os outros quatro novos entram no rodízio.
-const TARAN_INFERNO_1_CAP5 := [["taran", "enemy_13"], ["taran", "enemy_31"]]
-const TARAN_INFERNO_2_CAP5 := [["taran", "enemy_20"], ["taran", "enemy_38"]]
+## A CRIATURA DO CAPÍTULO (2026-12-05): a lista de inimigos de cada capítulo
+## vale pra cidade e pros infernos 1 e 2 — ambiente fechado (escola, porão,
+## hospital) só tem lekroso. Dois fixos em cada inferno, nestes marcadores, com
+## a criatura do capítulo atual (o `CRIATURAS` do `enemy_spawner.gd`); no
+## Capítulo 5 as outras quatro entram no rodízio.
+const CRIATURA_DO_CAPITULO := {1: "bizentty", 2: "rukist", 3: "barat", 4: "brutoy", 5: "taran"}
+const CRIATURA_INFERNO_1 := ["enemy_13", "enemy_31"]
+const CRIATURA_INFERNO_2 := ["enemy_20", "enemy_38"]
 ## CAPÍTULO 5 ("cheios de todos os inimigos comuns"): além das listas fixas,
 ## um a cada `CAP5_A_CADA` marcadores livres ganha um, girando os tipos.
 const CAP5_A_CADA := 3
@@ -192,19 +192,28 @@ static func _do_cenario(caminho: String) -> Array:
 	match caminho:
 		"res://scenes/stages/inferno/inferno.tscn":
 			return [ITENS_INFERNO_1, LEKROSOS_INFERNO_1,
-				INIMIGOS_INFERNO_1 + (TARAN_INFERNO_1_CAP5 if Eventos.capitulo_atual() == Eventos.CAPITULO_5 else [])]
+				INIMIGOS_INFERNO_1 + _criatura_do_capitulo(CRIATURA_INFERNO_1)]
 		"res://scenes/stages/inferno_2/inferno_2.tscn":
 			return [ITENS_INFERNO_2, LEKROSOS_INFERNO_2,
-				INIMIGOS_INFERNO_2 + (TARAN_INFERNO_2_CAP5 if Eventos.capitulo_atual() == Eventos.CAPITULO_5 else [])]
+				INIMIGOS_INFERNO_2 + _criatura_do_capitulo(CRIATURA_INFERNO_2)]
 		"res://scenes/stages/inferno_3/inferno_3.tscn":
 			return [ITENS_INFERNO_3, LEKROSOS_INFERNO_3,
-				INIMIGOS_INFERNO_3_CAP4 + BRUTOY_INFERNO_3_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
+				INIMIGOS_INFERNO_3_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
 		"res://scenes/stages/inferno_4/inferno_4.tscn":
 			return [ITENS_INFERNO_4, LEKROSOS_INFERNO_4,
-				INIMIGOS_INFERNO_4_CAP4 + BRUTOY_INFERNO_4_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
+				INIMIGOS_INFERNO_4_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
 		"res://scenes/stages/cemiterio/cemiterio.tscn":
 			return [ITENS_CEMITERIO, [], []]
 	return [[], [], []]
+
+
+static func _criatura_do_capitulo(marcadores: Array) -> Array:
+	var nome := String(CRIATURA_DO_CAPITULO.get(Eventos.capitulo_atual(), ""))
+	var saida: Array = []
+	if nome != "":
+		for m in marcadores:
+			saida.append([nome, m])
+	return saida
 
 
 static func povoar(cena: Node3D) -> void:

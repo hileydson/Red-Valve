@@ -353,6 +353,12 @@ func _check_proximity() -> void:
 func _physics_process(delta: float) -> void:
 	if _spawn_grace > 0.0:
 		_spawn_grace -= delta
+	# trocou de cena (o amuleto o levou pra arena) ANTES da checagem de queda:
+	# o "ultimo chao" ainda era o da cidade/escola, e a arena fica bem mais
+	# baixa — ele se achava caido do mapa e sumia, e a luta comecava com ele
+	# "morto"
+	if not dead and get_parent() != _pai_de_antes:
+		_mudou_de_cena()
 	if _spawn_grace <= 0.0 and global_position.y < -10.0 and not dead:
 		remover_em_silencio()
 		return
@@ -568,6 +574,8 @@ var _na_arena := false
 
 func _mudou_de_cena() -> void:
 	_pai_de_antes = get_parent()
+	_ultimo_chao_y = INF
+	_spawn_grace = maxf(_spawn_grace, 1.5)
 	var cena := get_tree().current_scene if get_tree() else null
 	_na_arena = cena != null and cena.scene_file_path.contains("battlefield")
 	if not _na_arena:

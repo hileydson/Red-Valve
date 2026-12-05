@@ -58,6 +58,11 @@ var _aceita_input: bool = false
 var _fechando: bool = false
 var _piscar: float = 0.0
 
+## FILA das telas: pegar dois itens novos quase juntos abria as duas uma em
+## cima da outra. Agora a segunda espera escondida a primeira fechar, e o jogo
+## só despausa quando a última da fila fecha.
+static var _fila: Array = []
+
 
 func _ready() -> void:
 	# PROCESS_MODE_ALWAYS: a tela precisa continuar animando com a árvore
@@ -65,6 +70,20 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_fila = _fila.filter(func(t) -> bool: return is_instance_valid(t) and t.is_inside_tree())
+	_fila.append(self)
+	if _fila[0] != self:
+		visible = false
+		set_process(false)
+		while is_inside_tree() and not _fila.is_empty() and _fila[0] != self:
+			await get_tree().process_frame
+			_fila = _fila.filter(func(t) -> bool: return is_instance_valid(t) and t.is_inside_tree())
+		if not is_inside_tree():
+			return
+		get_tree().paused = true
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		visible = true
+		set_process(true)
 
 	# texto comprido quebra a linha nas margens (antes atravessava a tela)
 	rotulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -250,10 +269,17 @@ func fechar() -> void:
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(fade, "color:a", 1.0, FADE_SAIDA)
 	await tw.finished
-	get_tree().paused = false
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	_fila.erase(self)
+	# outra tela na fila: o jogo continua parado e ela entra do preto desta
+	if _fila.filter(func(t) -> bool: return is_instance_valid(t) and t.is_inside_tree()).is_empty():
+		get_tree().paused = false
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	# O botão que fechou esta tela costuma ser o mesmo do dash; sem isto o
 	# Maycow sai em disparada no quadro seguinte (ver GlobalEvents).
 	GlobalEvents.bloquear_dash_por(300)
 	fechado.emit()
 	queue_free()
+
+
+func _exit_tree() -> void:
+	_fila.erase(self)

@@ -24,6 +24,19 @@ const DURACAO := 0.55
 var _mat: StandardMaterial3D
 var _luz: OmniLight3D
 var _mancha: MeshInstance3D
+## Só aquecendo (o `enemy_spawner` na entrada da cena): monta tudo minúsculo,
+## sem som, tremor, poeira nem `tocou`, e some — os materiais do raio ficam
+## prontos e o primeiro raio de verdade não engasga.
+var _so_aquecer := false
+
+
+static func aquecer(pai: Node, onde: Vector3) -> void:
+	var r := (load(ESTE) as GDScript).new() as Node3D
+	r.set("_so_aquecer", true)
+	pai.add_child(r)
+	r.global_position = onde
+	r.scale = Vector3.ONE * 0.002
+	r.call_deferred("_disparar")
 
 
 static func cair(pai: Node, onde: Vector3) -> Node3D:
@@ -56,6 +69,11 @@ func _disparar() -> void:
 	_luz.shadow_enabled = false
 	add_child(_luz)
 	_queimado()
+	if _so_aquecer:
+		_luz.light_energy = 0.0
+		var fim := get_tree().create_timer(0.3, false)
+		fim.timeout.connect(queue_free)
+		return
 	_poeira()
 	_som()
 	GlobalUtils.shake_camera(0.5, 0.45)

@@ -34,7 +34,6 @@ const CutsceneQuadra := preload("res://scripts/stages/escola/cutscene_quadra.gd"
 const CutscenePortao := preload("res://scripts/stages/escola/cutscene_portao.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
-const CriaturasPostos := preload("res://scripts/enemies/criaturas/criaturas_postos.gd")
 const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 
 const CENA_GRIZZOLITO := "res://scenes/enemies/grizzolito.tscn"
@@ -80,6 +79,9 @@ const ADULTOS := [
 const PRESO_NASCE := Vector3(21.0, 0.0, 12.8)
 ## A interrogação do mapa: o buraco do depósito, a entrada do calabouço.
 const INTERROGACAO_CALABOUCO := Vector3(67.0, 0.0, 66.42)
+## Gravada (em `tutoriais_vistos`) quando ele desce ao calabouço com a escola
+## presa: daí em diante a "?" do buraco não aparece mais.
+const MARCA_DESCEU_CALABOUCO := "cap1_desceu_calabouco"
 
 ## Cinco caixas de 5 balas de pistola (nesta altura ele só tem a pistola).
 const MUNICAO_ESCOLA := [
@@ -402,7 +404,9 @@ func _escola_presa(ao_carregar: bool = false) -> void:
 		if ao_carregar and String(escola.get("chegada")) == "" and is_instance_valid(player):
 			player.global_position = PRESO_NASCE + Vector3.UP * 1.05
 			player.rotation.y = -PI * 0.5
-		marcar_interrogacao(escola, INTERROGACAO_CALABOUCO)
+		# a "?" do buraco some depois que ele desce por ele (2026-12-05)
+		if not SaveManager.tutorial_visto(MARCA_DESCEU_CALABOUCO):
+			marcar_interrogacao(escola, INTERROGACAO_CALABOUCO)
 	_objetivo()
 
 
@@ -410,16 +414,9 @@ func _escola_presa(ao_carregar: bool = false) -> void:
 ## lembra no save se já foi pego (ou morto).
 static func povoar_escola_escura(dono: Node3D) -> void:
 	Municao.espalhar(dono, MUNICAO_ESCOLA + SERINGAS_ESCOLA + MUNICAO_DOS_CORREDORES)
+	# ambiente fechado: só lekroso (2026-12-05) — a Bizentty é da cidade e dos
+	# infernos 1 e 2
 	LekrososPostos.espalhar(dono, LEKROSOS_ESCOLA + VAGANDO)
-	CriaturasPostos.espalhar(dono, BIZENTTY_ESCOLA, true)
-
-
-## A criatura do Capítulo 1 (2026-12-05): duas Bizentty nos corredores
-## compridos da escola escura, longe das salas dos lekrosos.
-const BIZENTTY_ESCOLA := [
-	["escola_bizentty_norte", "bizentty", Vector3(48.0, 2.0, 12.8)],
-	["escola_bizentty_sul", "bizentty", Vector3(22.0, 2.0, 54.5)],
-]
 
 
 ## OS QUE VAGAM PELOS CORREDORES (2026-12-05): poucos, cada um indo e voltando

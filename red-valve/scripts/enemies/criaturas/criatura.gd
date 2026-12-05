@@ -146,6 +146,11 @@ var _ultimo_chao := Vector3.ZERO
 var _relogio_gota := 0.0
 var _gotas: Array[Node3D] = []
 var _em_arena := false
+## A frente do corpo é o -Z (`_virar_pra`): o agarrão do `player_grab.gd`
+## lê isto pra virar a criatura DE FRENTE pro Maycow.
+var frente_no_menos_z := true
+## Fração do dano normal da mordida do agarrão (1 = o de sempre).
+var dano_agarrao := 1.0
 var _rosnado: AudioStreamPlayer3D
 var _timer_proximidade: Timer
 ## Golpes de perto seguidos: depois de dois, cada criatura muda de jogo

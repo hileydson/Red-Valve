@@ -102,6 +102,7 @@ func _ready() -> void:
 		var body := _resolve_enemy_body(c)
 		if body and not enemies.has(body):
 			enemies.append(body)
+	_luz_neutra_nos_inimigos(enemies_node)
 
 	if player:
 		# Trava a cena para modo cutscene
@@ -358,6 +359,51 @@ func _golpe_final_de_cinema() -> void:
 	filtro.ajustar("aberration", 0.007, 2.5)
 	filtro.ajustar("vignette_amount", 0.75, 2.5)
 	filtro.ajustar("halation", 0.7, 1.5)
+
+
+## AS CORES DOS INIMIGOS NA ARENA (2026-12-05: "ficam dourados, diferentes
+## demais da cor original"). A arena é acesa por um sol laranja fortíssimo
+## (cor 1/0,6/0,38, energia 13) e por omnis avermelhadas nos cantos — bonito no
+## chão e nas pedras, mas puxava todo inimigo pro dourado. Só os INIMIGOS vão
+## pra uma camada de render própria; as luzes quentes da arena deixam de pegar
+## nela, e uma luz direcional neutra, na mesma direção do sol e com o mesmo
+## brilho, acende só essa camada. O cenário continua igual.
+const CAMADA_INIMIGO_ARENA := 1 << 17
+const LUZ_NEUTRA_COR := Color(1.0, 0.95, 0.88)
+const LUZ_NEUTRA_ENERGIA := 8.5
+
+func _luz_neutra_nos_inimigos(enemies_node: Node) -> void:
+	if enemies.is_empty():
+		return
+	for e in enemies_node.get_children():
+		for g in (e as Node).find_children("*", "GeometryInstance3D", true, false):
+			(g as VisualInstance3D).layers = CAMADA_INIMIGO_ARENA
+		if e is GeometryInstance3D:
+			(e as VisualInstance3D).layers = CAMADA_INIMIGO_ARENA
+	var sol: DirectionalLight3D = null
+	var jogador := get_node_or_null("Player")
+	for no in find_children("*", "Light3D", true, false):
+		var luz := no as Light3D
+		# as do jogador (lanterna, clarão do tiro) e as dos próprios inimigos
+		# continuam valendo pra eles
+		if (jogador and jogador.is_ancestor_of(luz)) or enemies_node.is_ancestor_of(luz):
+			continue
+		var c := luz.light_color
+		if c.b < c.r * 0.7:
+			luz.light_cull_mask &= ~CAMADA_INIMIGO_ARENA
+			if luz is DirectionalLight3D and (sol == null or luz.light_energy > sol.light_energy):
+				sol = luz as DirectionalLight3D
+	if sol == null:
+		return
+	var neutra := DirectionalLight3D.new()
+	neutra.name = "luz_dos_inimigos"
+	neutra.light_color = LUZ_NEUTRA_COR
+	neutra.light_energy = LUZ_NEUTRA_ENERGIA
+	neutra.light_specular = 1.0
+	neutra.light_cull_mask = CAMADA_INIMIGO_ARENA
+	neutra.shadow_enabled = false
+	add_child(neutra)
+	neutra.global_transform = sol.global_transform
 
 
 func _find_player_recursive(node: Node) -> Node:

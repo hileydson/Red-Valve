@@ -183,7 +183,15 @@ func _luta_1(recomeco: bool) -> void:
 	SaveManager.save_game()
 	_espalhar_municao()
 	luta_comecou.emit()
+	_musica_da_luta()
 	boss.comecar()
+
+
+## O SUSPENSE DA LUTA (2026-12-05): a trilha de tensão da Dona Nice por baixo
+## das duas fases (a mesma faixa não reinicia na troca); para quando ela morre
+## de vez. Dona = esta cena: saindo da igreja, ela para.
+func _musica_da_luta() -> void:
+	GlobalUtils.tocar_musica(GlobalUtils.MUSICA_NICE, -9.0, 2.0, self)
 
 
 func _fim_da_fase_1() -> void:
@@ -224,10 +232,12 @@ func _luta_2(recomeco: bool) -> void:
 	_armar()
 	SaveManager.save_game()
 	_espalhar_municao()
+	_musica_da_luta()
 	boss.comecar()
 
 
 func _fim_da_fase_2() -> void:
+	GlobalUtils.parar_musica(2.5)
 	GlobalUtils.ativar_camera_lenta(0.3, 0.8, false)
 	await get_tree().create_timer(0.9, true, false, true).timeout
 	_travar(true)

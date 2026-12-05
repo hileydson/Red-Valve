@@ -14,9 +14,12 @@ const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 
 ## Balas da pistola espalhadas pela casa, além da caixa da gaveta:
 ## [id do save, (x, altura do raio, z), balas]. O raio desce até o tampo.
+## A cômoda do quarto 2 tem o tampo rebaixado (bandeja a 1,182 m dentro de uma
+## borda de 1,355 m) e o raio parava na caixa de colisão, na altura da borda: a
+## bala flutuava. Ela vai na altura exata da bandeja (y < 1,5 = sem raio).
 const MUNICAO_CASA := [
 	["casa_jimmy_municao_aparador", Vector3(8.0, 2.5, 1.2), 8],
-	["casa_jimmy_municao_q2", Vector3(9.16, 2.5, 13.7), 6],
+	["casa_jimmy_municao_q2", Vector3(9.16, 1.182, 13.7), 6],
 ]
 
 @onready var fade: ColorRect = $fade

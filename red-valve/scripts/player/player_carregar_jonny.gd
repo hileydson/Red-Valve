@@ -155,7 +155,9 @@ func _ready() -> void:
 
 	jonny = load(CENA_JONNY).instantiate()
 	jonny.clipe_inicial = &"deitado" if comecar_no_chao else &"no_colo"
-	jonny.sangue = 0.45
+	# o sangue da roupa vai junto (2026-12-05): na igreja o vermelho forte era
+	# a POÇA (um Decal) pintando ele deitado, e sumia quando ele saía do chão
+	jonny.sangue = 1.0
 	player.get_parent().add_child(jonny)
 	if comecar_no_chao and SaveManager.jonny_no_hospital.size() == 4:
 		# o save guarda o lugar no chao (sem o assentar do corpo deitado)
@@ -392,6 +394,31 @@ func deitar_na_maca(tampo: Vector3, de_frente_para: float) -> void:
 	SaveManager.evento_dona_nice = 6
 	# o lugar dele na maca (sem o assentar do corpo deitado, como no chao):
 	# o hospital o deita de novo ali a cada visita
+	SaveManager.jonny_no_hospital = [tampo.x, tampo.y, tampo.z, _giro_largar.get_euler().y]
+	SaveManager.jonny_deixado_em = CENA_HOSPITAL
+	deitou.emit()
+
+
+## O mesmo fim do `deitar_na_maca`, SEM o gesto (2026-12-05: a cena corta
+## direto pro Jonny já deitado): ele vai pro tampo na hora, e o resto (save,
+## estado 6, `deitou`) é igual.
+func deitar_na_maca_ja(tampo: Vector3, de_frente_para: float) -> void:
+	_modo = "maca"
+	GlobalUtils.hide_center_message("largar_jonny")
+	player.cutscene_set_player_control(false)
+	player.velocity = Vector3.ZERO
+	player.rotation.y = de_frente_para
+	var frente := (_suporte.global_basis.z * Vector3(1, 0, 1)).normalized()
+	_giro_largar = Basis.looking_at(-frente, Vector3.UP) * Basis(Vector3.UP, deg_to_rad(90.0))
+	_chao_largar = tampo
+	_base = jonny.no_chao(Transform3D(_giro_largar, tampo))
+	_base_nas_maos = false
+	_peso_maos = 0.0
+	jonny.global_transform = _base
+	jonny.tocar(&"deitado", 0.0)
+	_modo = "entregue"
+	player.carregando_jonny = false
+	SaveManager.evento_dona_nice = 6
 	SaveManager.jonny_no_hospital = [tampo.x, tampo.y, tampo.z, _giro_largar.get_euler().y]
 	SaveManager.jonny_deixado_em = CENA_HOSPITAL
 	deitou.emit()

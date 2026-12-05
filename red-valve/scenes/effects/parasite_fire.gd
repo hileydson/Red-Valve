@@ -186,7 +186,29 @@ func _apply_skin_material() -> void:
 		_mats.append(mat)
 
 
+## As duas texturas geradas saem IGUAIS em toda chama (mesmo ruído, mesma
+## semente; mesmo degradê) e custam caro pra gerar: o vizinho acende três
+## fogos com uma por malha, e cada nascimento travava ~140 ms no quadro (o
+## raio que traz o vizinho "engasgava", 2026-12-05). Geradas uma vez só.
+static var _ruido_pronto: NoiseTexture2D = null
+static var _radial_pronto: GradientTexture2D = null
+
+## Gera as duas na hora em que convém (o spawner chama na entrada da cena).
+static func aquecer_texturas() -> void:
+	if _ruido_pronto == null:
+		_ruido_pronto = _gerar_ruido()
+	if _radial_pronto == null:
+		_radial_pronto = _gerar_radial()
+
+
 func _make_noise() -> NoiseTexture2D:
+	if _ruido_pronto != null:
+		return _ruido_pronto
+	_ruido_pronto = _gerar_ruido()
+	return _ruido_pronto
+
+
+static func _gerar_ruido() -> NoiseTexture2D:
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = 0.03
@@ -203,6 +225,12 @@ func _make_noise() -> NoiseTexture2D:
 ## É o que dá o aspecto embaçado — qualquer textura com forma reconhecível
 ## denuncia a partícula assim que ela fica grande na tela.
 func _soft_radial() -> GradientTexture2D:
+	if _radial_pronto == null:
+		_radial_pronto = _gerar_radial()
+	return _radial_pronto
+
+
+static func _gerar_radial() -> GradientTexture2D:
 	var g := Gradient.new()
 	g.offsets = [0.0, 0.3, 0.65, 1.0]
 	g.colors = [

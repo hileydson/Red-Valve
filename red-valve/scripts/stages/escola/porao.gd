@@ -34,10 +34,6 @@ const LAYER_CHAO := 2
 const ViagemPortal := preload("res://scripts/systems/viagem_portal.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
-const CriaturasPostos := preload("res://scripts/enemies/criaturas/criaturas_postos.gd")
-## A Bizentty da câmara (Capítulo 1 em diante): como o lekroso de lá, só na
-## volta da primeira travessia — fica do outro lado da câmara, longe da porta.
-const BIZENTTY_DA_CAMARA := ["porao_bizentty_camara", "bizentty", Vector3(41.0, 2.0, 46.0)]
 const CutsceneRedValve := preload("res://scripts/stages/escola/cutscene_red_valve.gd")
 
 ## A câmara grande (x0, z0, x1, z1 — o `CAMARA` de `porao.py`, um palmo pra
@@ -114,11 +110,12 @@ func _ready() -> void:
 	var lekrosos := LEKROSOS_PORAO.duplicate()
 	if Eventos.feito(Eventos.CAP1_RED_VALVE):
 		lekrosos.append(LEKROSO_DA_CAMARA)
-		CriaturasPostos.espalhar(self, [BIZENTTY_DA_CAMARA], true)
 	LekrososPostos.espalhar(self, lekrosos)
 	# Capítulo 1, preso na escola: a saída do calabouço é o que ele procura.
 	if Eventos.escola_presa():
 		Capitulo1Escola.marcar_interrogacao(self, SAIDA_DO_CALABOUCO)
+		# desceu: a "?" do buraco, lá na escola, já cumpriu o papel
+		SaveManager.marcar_tutorial(Capitulo1Escola.MARCA_DESCEU_CALABOUCO)
 
 
 ## A red valve da câmara. A primeira travessia do Capítulo 1 é a cutscene

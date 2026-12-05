@@ -1,7 +1,8 @@
 extends RefCounted
 
-## AS CRIATURAS POSTAS À MÃO num cenário (a escola escura, o calabouço, o
-## hospital escuro, a floresta): o mesmo jeito do `lekrosos_postos.gd` —
+## AS CRIATURAS POSTAS À MÃO num cenário (hoje só a floresta da cidade —
+## desde 2026-12-05 ambiente fechado só tem lekroso): o mesmo jeito do
+## `lekrosos_postos.gd` —
 ## [id do save, criatura, lugar de onde o raio desce até o piso] —, e quem
 ## morre não volta (`SaveManager.inimigo_morto(id)`; a criatura grava a morte
 ## pelo `id_save`).

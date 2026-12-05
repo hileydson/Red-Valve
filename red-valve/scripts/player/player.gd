@@ -1210,14 +1210,51 @@ func _atualizar_mira_lanterna(delta: float) -> void:
 	var cinto := _flashlight_hold()
 	if cinto and cinto.tem_lanterna_na_cintura():
 		lanterna.global_position = cinto.saida_da_luz()
-		return
+	else:
+		# Sem lanterna no cinto (primeira pessoa, parasita): a fonte fica à
+		# frente do peito, e um tiquinho de deslocamento junto do giro — só
+		# girar a fonte move o disco de luz mas deixa a origem congelada, e o
+		# olho percebe isso.
+		lanterna.position = lanterna.position.lerp(
+			LANTERNA_POS + Vector3(_lant_sway.x * 0.35, _lant_sway.y * 0.35, 0.0),
+			0.25)
 
-	# Sem lanterna no cinto (primeira pessoa, parasita): a fonte fica à frente
-	# do peito, e um tiquinho de deslocamento junto do giro — só girar a fonte
-	# move o disco de luz mas deixa a origem congelada, e o olho percebe isso.
-	lanterna.position = lanterna.position.lerp(
-		LANTERNA_POS + Vector3(_lant_sway.x * 0.35, _lant_sway.y * 0.35, 0.0),
-		0.25)
+	_lanterna_no_centro_da_mira(cam, delta)
+
+
+## MIRANDO, o miolo do facho vai pra cima da mira (2026-12-05): fora da mira
+## ele aponta um pouco pra baixo (é o que mostra item no chão), e na mira isso
+## deixava o ponto forte abaixo de onde a arma acerta. O facho passa a mirar o
+## ponto que está no meio da tela — saindo do cinto ou do peito, a linha da
+## fonte até esse ponto põe o disco exatamente na mira.
+const LANTERNA_MIRA_RAPIDEZ := 9.0
+const LANTERNA_MIRA_ALCANCE := 40.0
+var _lant_mira := 0.0
+
+func _lanterna_no_centro_da_mira(cam: Camera3D, delta: float) -> void:
+	_lant_mira = move_toward(_lant_mira, 1.0 if is_aiming else 0.0,
+		LANTERNA_MIRA_RAPIDEZ * delta)
+	if _lant_mira <= 0.0:
+		# o giro do "olhar pro alvo" pode deixar um resto de rolagem
+		lanterna.rotation.z = 0.0
+		return
+	var origem := cam.global_position
+	var frente := -cam.global_transform.basis.z
+	var consulta := PhysicsRayQueryParameters3D.create(origem,
+		origem + frente * LANTERNA_MIRA_ALCANCE)
+	# cenário (2), atirável (3) e inimigos (4)
+	consulta.collision_mask = 2 | 4 | 8
+	consulta.exclude = [get_rid()]
+	var toque := get_world_3d().direct_space_state.intersect_ray(consulta)
+	var alvo: Vector3 = toque["position"] if not toque.is_empty() \
+		else origem + frente * LANTERNA_MIRA_ALCANCE
+	var fonte := lanterna.global_position
+	if fonte.distance_to(alvo) < 0.3:
+		return
+	var livre := lanterna.global_basis.orthonormalized().get_rotation_quaternion()
+	var mirado := Basis.looking_at(alvo - fonte, Vector3.UP).get_rotation_quaternion()
+	var t := _lant_mira * _lant_mira * (3.0 - 2.0 * _lant_mira)
+	lanterna.global_basis = Basis(livre.slerp(mirado, t))
 
 
 # ==============================================================================

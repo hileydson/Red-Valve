@@ -457,9 +457,12 @@ def escrever_cena(colisoes, props, plano, lista_luminarias, nav, rabiscos):
                           "res://assets/3d_model/polyhaven/ladder_sectioned_01/ladder_sectioned_01_1k.gltf")
     for (papel, (x, z), dx) in (("entrada", PO.BOCA_ENTRADA, -1.0),
                                 ("saida", PO.BOCA_SAIDA, 1.0)):
-        # base no 4o degrau da rampa (y 0,6), topo deitado no painel preto
+        # base no 2o degrau da rampa (y 0,2), topo deitado no painel preto.
+        # O painel (a parede do fim da rampa) fica a 2,0 m da boca: com a base
+        # a 2,75 m a escada inteira ficava DENTRO da pedra e nao aparecia
+        # (2026-12-05). A 1,30 m o topo encosta na parede.
         c.no("escada_" + papel, pai=".", instancia=id_escada,
-             props=[("transform", C.transform_geral((x + dx * 2.75, 0.6, z),
+             props=[("transform", C.transform_geral((x + dx * 1.30, 0.2, z),
                                                     math.pi * 0.5 * dx, 0.24, 0.0, 1.3))])
 
     # ---- a porta red valve (o +Z dela olha pro +X: pra dentro da camara). O

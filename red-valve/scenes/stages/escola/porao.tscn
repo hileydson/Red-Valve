@@ -5401,10 +5401,10 @@ monitorable = false
 shape = SubResource("f432")
 
 [node name="escada_entrada" parent="." instance=ExtResource("e23")]
-transform = Transform3D(0.00000, -0.30901, -1.26274, 0.00000, 1.26274, -0.30901, 1.30000, 0.00000, 0.00000, 3.25000, 0.60000, 8.00000)
+transform = Transform3D(0.00000, -0.30901, -1.26274, 0.00000, 1.26274, -0.30901, 1.30000, 0.00000, 0.00000, 4.70000, 0.20000, 8.00000)
 
 [node name="escada_saida" parent="." instance=ExtResource("e23")]
-transform = Transform3D(0.00000, 0.30901, 1.26274, 0.00000, 1.26274, -0.30901, -1.30000, 0.00000, 0.00000, 80.75000, 0.60000, 74.00000)
+transform = Transform3D(0.00000, 0.30901, 1.26274, 0.00000, 1.26274, -0.30901, -1.30000, 0.00000, 0.00000, 79.30000, 0.20000, 74.00000)
 
 [node name="red_valve" parent="." instance=ExtResource("e24")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 24.00, 0.0, 42.00)

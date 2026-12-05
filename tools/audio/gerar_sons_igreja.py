@@ -491,6 +491,46 @@ def ambiente():
     gravar("ambiente_ritual.ogg", fade(x, 0.5, 0.5))
 
 
+def resmungos_velha():
+    """A Dona Nice resmungando na 1a forma da luta (2026-12-05): "velha meio
+    maluca falando coisas aleatorias". A frase vai na LEGENDA (IGR_NICE_
+    RESMUNGO_*); o som e' o resmungo dela — silabas da voz feminina do
+    "Dialog vocal samples", mais graves, com o tremor de voz de idosa
+    (tremolo de ~6 Hz), abafadas e com um sopro de sussurro por baixo.
+
+        python3 tools/audio/gerar_sons_igreja.py resmungos
+
+    Semente propria: nao mexe nos outros sons.
+    """
+    sorte = np.random.default_rng(1947)
+    voz = [normal(ler("vocal_samples/female_standard_%d.ogg" % i)) for i in (1, 2, 3, 4)]
+    voz += [normal(ler("vocal_samples/female_light_%d.ogg" % i)) for i in (1, 2, 3, 4)]
+    sopro = [normal(ler("vocal_samples/whisper_%d.ogg" % i)) for i in (1, 2, 3, 4)]
+    for n in range(1, 7):
+        dur = float(sorte.uniform(1.6, 3.0))
+        x = silencio(dur + 0.6)
+        t = 0.05
+        tom_frase = sorte.uniform(0.74, 0.86)
+        while t < dur:
+            # uma palavra: 1 a 4 silabas coladas, caindo de tom no fim
+            k = int(sorte.integers(1, 5))
+            for j in range(k):
+                sil = voz[int(sorte.integers(len(voz)))]
+                f = tom_frase * sorte.uniform(0.93, 1.07) * (0.94 if j == k - 1 else 1.0)
+                sil = fade(tom(sil, f), 0.004, 0.03)
+                por(x, sil, t, sorte.uniform(0.55, 1.0))
+                if sorte.random() < 0.3:
+                    sp = fade(tom(sopro[int(sorte.integers(len(sopro)))], f * 0.95), 0.01, 0.04)
+                    por(x, sp, t, 0.22)
+                t += len(sil) / SR * sorte.uniform(0.6, 0.82)
+            t += sorte.uniform(0.08, 0.3)
+        # o tremor da voz velha
+        tt = np.arange(len(x)) / SR
+        x = x * (1.0 + 0.38 * np.sin(2 * np.pi * sorte.uniform(5.2, 6.6) * tt)).astype(np.float32)
+        x = passa_baixa(x, 3000.0)
+        gravar("resmungo_velha_%d.ogg" % n, fade(reverb(x, 1.8, 0.28), 0.01, 0.35))
+
+
 def creditos():
     linhas = ["Sons da cena da igreja (Dona Nice). Todos CC0 (dominio publico), do",
               "OpenGameArt. Compostos por tools/audio/gerar_sons_igreja.py a partir de:", ""]
@@ -508,6 +548,13 @@ def creditos():
 
 
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["resmungos"]:
+        # so' os resmungos da Dona Nice (so' precisa das amostras vocais)
+        PACOTES = {"vocal_samples.zip": PACOTES["vocal_samples.zip"]}
+        baixar()
+        resmungos_velha()
+        sys.exit(0)
     baixar()
     sussurro_culto()
     batimentos()
@@ -525,4 +572,5 @@ if __name__ == "__main__":
     teleporte()
     rajada()
     cabecada()
+    resmungos_velha()
     creditos()
