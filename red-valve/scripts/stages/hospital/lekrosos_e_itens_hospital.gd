@@ -81,12 +81,32 @@ static func vale() -> bool:
 		and not Eventos.hospital_claro()
 
 
+## OS QUE VAGAM PELOS CORREDORES (2026-12-05): poucos, cada um numa ronda de
+## ponta a ponta de um corredor (ver `lekroso.ronda`). [id, modelo, onde nasce,
+## [pontos da ronda]].
+const VAGANDO := [
+	["hospital_lekroso_ronda_norte", "lekroso_2", Vector3(8.0, 2.0, 12.8),
+		[Vector3(8.0, 0.0, 12.8), Vector3(27.0, 0.0, 12.8), Vector3(46.0, 0.0, 12.8)]],
+	["hospital_lekroso_ronda_sul", "lekroso_6", Vector3(44.0, 2.0, 55.5),
+		[Vector3(44.0, 0.0, 55.5), Vector3(26.0, 0.0, 55.5), Vector3(9.0, 0.0, 55.5)]],
+	["hospital_lekroso_ronda_central2", "lekroso_4", Vector3(6.0, 6.0, 31.0),
+		[Vector3(6.0, 4.2, 31.0), Vector3(28.0, 4.2, 31.0), Vector3(50.0, 4.2, 31.0)]],
+	["hospital_lekroso_ronda_saguao2", "lekroso_7", Vector3(50.0, 6.0, 48.8),
+		[Vector3(50.0, 4.2, 48.8), Vector3(30.0, 4.2, 48.8), Vector3(10.0, 4.2, 48.8)]],
+]
+## Um pacote de bala a cada dois dos que vagam, no chão da boca do corredor.
+const MUNICAO_DOS_CORREDORES := [
+	["hospital_municao_corredor_norte", Vector3(49.6, 0.0, 10.9), 5],
+	["hospital_mk3_municao_corredor2", Vector3(54.8, ANDAR_2, 29.0), 18, "mk3_municao"],
+]
+
+
 static func povoar(hospital: Node3D) -> void:
 	if hospital == null or hospital.has_meta("hospital_povoado"):
 		return
 	hospital.set_meta("hospital_povoado", true)
-	Municao.espalhar(hospital, MUNICAO + SERINGAS, true)
-	LekrososPostos.espalhar(hospital, LEKROSOS)
+	Municao.espalhar(hospital, MUNICAO + SERINGAS + MUNICAO_DOS_CORREDORES, true)
+	LekrososPostos.espalhar(hospital, LEKROSOS + VAGANDO)
 	_por_carta(hospital)
 
 

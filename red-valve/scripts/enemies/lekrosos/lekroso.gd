@@ -479,7 +479,18 @@ func _vagar(delta: float) -> void:
 	_vigiar_empacado(delta)
 
 
+## A RONDA (2026-12-05): os lekrosos que vagam pelos corredores do hospital e
+## da escola andam de um ponto a outro desta lista, indo e voltando, em vez de
+## sortear em volta de casa. Vazia = o perambular de sempre.
+var ronda: Array = []
+var _ronda_i := 0
+var _ronda_passo := 1
+
+
 func _sorteia_destino() -> void:
+	if not ronda.is_empty():
+		_proximo_da_ronda()
+		return
 	_troca_destino = _rng.randf_range(9.0, 18.0)
 	_empacado = 0.0
 	for i in 14:
@@ -493,6 +504,17 @@ func _sorteia_destino() -> void:
 			_destino = cand
 			return
 	_destino = _home
+
+
+func _proximo_da_ronda() -> void:
+	_empacado = 0.0
+	if ronda.size() > 1:
+		if _ronda_i + _ronda_passo >= ronda.size() or _ronda_i + _ronda_passo < 0:
+			_ronda_passo = -_ronda_passo
+		_ronda_i += _ronda_passo
+	_destino = Vector3(ronda[_ronda_i])
+	# um corredor inteiro andando devagar: tempo de sobra pra chegar
+	_troca_destino = 40.0
 
 
 ## Tem chao la' (na mesma altura, mais ou menos) e nada no meio do caminho?

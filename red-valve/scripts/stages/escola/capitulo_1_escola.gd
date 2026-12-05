@@ -408,8 +408,27 @@ func _escola_presa(ao_carregar: bool = false) -> void:
 ## O que a escola escura tem dentro: balas, seringas e os lekrosos. Cada um
 ## lembra no save se já foi pego (ou morto).
 static func povoar_escola_escura(dono: Node3D) -> void:
-	Municao.espalhar(dono, MUNICAO_ESCOLA + SERINGAS_ESCOLA)
-	LekrososPostos.espalhar(dono, LEKROSOS_ESCOLA)
+	Municao.espalhar(dono, MUNICAO_ESCOLA + SERINGAS_ESCOLA + MUNICAO_DOS_CORREDORES)
+	LekrososPostos.espalhar(dono, LEKROSOS_ESCOLA + VAGANDO)
+
+
+## OS QUE VAGAM PELOS CORREDORES (2026-12-05): poucos, cada um indo e voltando
+## de ponta a ponta de um corredor (`lekroso.ronda`). [id, modelo, onde nasce,
+## [pontos da ronda]].
+const VAGANDO := [
+	["escola_lekroso_ronda_norte", "lekroso_7", Vector3(10.0, 2.0, 12.8),
+		[Vector3(10.0, 0.0, 12.8), Vector3(36.0, 0.0, 12.8), Vector3(64.0, 0.0, 12.8)]],
+	["escola_lekroso_ronda_sul", "lekroso_3", Vector3(62.0, 2.0, 54.5),
+		[Vector3(62.0, 0.0, 54.5), Vector3(36.0, 0.0, 54.5), Vector3(8.0, 0.0, 54.5)]],
+	["escola_lekroso_ronda_leste", "lekroso_1", Vector3(73.2, 2.0, 18.0),
+		[Vector3(73.2, 0.0, 18.0), Vector3(73.2, 0.0, 34.0), Vector3(73.2, 0.0, 50.0)]],
+]
+## Um pacote a cada dois dos que vagam (arredondado pra cima): no chão, na
+## ponta dos corredores.
+const MUNICAO_DOS_CORREDORES := [
+	["escola_municao_corredor_norte", Vector3(68.8, 2.0, 11.0), 5],
+	["escola_municao_corredor_sul", Vector3(3.0, 2.0, 56.0), 5],
+]
 
 
 ## Uma interrogação no mapa (a aba MAPA e o minimapa), presa a um nó parado.

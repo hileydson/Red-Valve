@@ -248,6 +248,8 @@ func _sequencia(inimigo: Node3D) -> void:
 
 	if tipo == "arremesso":
 		await _ramo_arremesso(fp, inimigo, frente)
+	elif tipo == "chute":
+		await _ramo_chute(fp, inimigo, frente)
 	else:
 		await _ramo_mordida(fp, inimigo, preso, frente)
 
@@ -511,6 +513,73 @@ func _ramo_arremesso(fp: Node3D, inimigo: Node3D, frente: Vector3) -> void:
 			+ Vector3.UP * (_altura_do_corpo + alt_olho - 0.25)
 	await _viajar(fp, caido, de_pe, olhar_chao, olhar_pe, 1.75,
 			-0.55, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
+	if not _vale_continuar(fp):
+		return
+	fp.tocar(&"idle")
+	await _esperar(0.3)
+
+
+# ------------------------------------------------------------------ chute
+
+## (2026-12-05) O vizinho: pega pelos ombros, puxa e sacode, SOLTA e chuta reto
+## no peito — o Maycow voa pra trás e cai de costas. Quem faz a pose é o
+## próprio inimigo (`agarrao_chutar`, no `_process` dele).
+const DUR_PUXAO := 0.55
+const ANTES_DO_PE := 0.44
+
+func _ramo_chute(fp: Node3D, inimigo: Node3D, frente: Vector3) -> void:
+	var chao := _ponto_de_queda(inimigo)
+	var alt_olho := _altura_do_olho()
+	# 1) puxa pra perto e sacode
+	_mover_inimigo(inimigo, _ponto_na_frente(inimigo, 0.9), 0.2)
+	var colado := _olho() + frente * 0.22
+	fp.mirar(colado, _cabeca(inimigo), 10.0, 10.0, 0.06)
+	fp.tremer(0.04, DUR_PUXAO)
+	GlobalUtils.vibrate_controller(null, 0.6, 0.6, DUR_PUXAO)
+	await _esperar(DUR_PUXAO)
+	if not _vale_continuar(fp):
+		return
+	# 2) solta: um passo pra trás dele, e a perna sobe
+	_mover_inimigo(inimigo, _ponto_na_frente(inimigo, 1.15), 0.2)
+	if inimigo.has_method("agarrao_chutar"):
+		inimigo.agarrao_chutar()
+	fp.tocar(&"defesa", 1.0, 0.12)
+	# o olhar desce pra cintura dele: a perna subindo tem de aparecer
+	fp.mirar(_olho() - frente * 0.15, _cabeca(inimigo) - Vector3.UP * 1.0, 9.0, 9.0, 0.0)
+	await _esperar(ANTES_DO_PE)
+	if not _vale_continuar(fp):
+		return
+	# 3) o pé no peito: o voo pra trás, rente ao chão
+	fp.tocar(&"queda")
+	fp.piscar(Color(0.85, 0.1, 0.06), 0.3, 0.02, 0.3)
+	GlobalUtils.vibrate_controller(null, 1.0, 1.0, 0.4)
+	_camera_lenta_curta(0.45, 0.18)
+	var de := fp.global_position
+	var no_ar := chao + Vector3.UP * (alt_olho + _altura_do_corpo * 0.7)
+	await _viajar(fp, de, no_ar, _cabeca(inimigo), _cabeca(inimigo) + Vector3.UP * 0.4,
+			0.38, 0.0, -0.6, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	if not _vale_continuar(fp):
+		return
+	# 4) o chão
+	_plantar_jogador(chao)
+	var caido := chao + Vector3.UP * ALTURA_CAIDO
+	var olhar_chao := chao - frente * 0.4 + Vector3.UP * 0.5
+	fp.tocar(&"chao")
+	fp.plantar(caido, olhar_chao, -0.45)
+	fp.tremer(0.07, 0.45)
+	fp.sangrar(0.5, 1.6)
+	_aplicar_dano(DANO_ARREMESSO)
+	if player.current_health <= 0:
+		return
+	await _esperar(0.5)
+	if not _vale_continuar(fp):
+		return
+	# 5) levanta
+	fp.tocar(&"levantar")
+	var de_pe := chao + Vector3.UP * (_altura_do_corpo + alt_olho)
+	var olhar_pe := chao + _direcao_ate(inimigo) * 3.0 + Vector3.UP * (_altura_do_corpo + alt_olho - 0.25)
+	await _viajar(fp, caido, de_pe, olhar_chao, olhar_pe, 1.75,
+			-0.45, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
 	if not _vale_continuar(fp):
 		return
 	fp.tocar(&"idle")

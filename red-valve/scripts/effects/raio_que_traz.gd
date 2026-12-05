@@ -42,22 +42,24 @@ func _disparar() -> void:
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.albedo_color = COR
 	# o tronco e dois galhos
-	var pontos := _zigue_zague(Vector3(randf_range(-3, 3), ALTURA, randf_range(-3, 3)), Vector3.ZERO, 16, 0.14)
+	var pontos := _zigue_zague(Vector3(randf_range(-3, 3), ALTURA, randf_range(-3, 3)), Vector3.ZERO, 16, 0.22)
 	# os galhos saem do PRÓPRIO tronco e descem íngremes
-	for i in 2:
+	for i in 3:
 		var de: Vector3 = pontos[randi_range(4, 10)]
 		var para := de + Vector3(randf_range(-4, 4), -randf_range(9, 14), randf_range(-4, 4))
-		_zigue_zague(de, para, 6, 0.06)
+		_zigue_zague(de, para, 6, 0.08)
 	_luz = OmniLight3D.new()
 	_luz.light_color = COR
-	_luz.light_energy = 9.0
-	_luz.omni_range = 18.0
+	_luz.light_energy = 16.0
+	_luz.omni_range = 28.0
 	_luz.position = Vector3(0, 2.0, 0)
 	_luz.shadow_enabled = false
 	add_child(_luz)
 	_queimado()
+	_poeira()
 	_som()
-	GlobalUtils.shake_camera(0.35, 0.3)
+	GlobalUtils.shake_camera(0.5, 0.45)
+	GlobalUtils.vibrate_controller(null, 0.7, 0.6, 0.35)
 	tocou.emit()
 	# pisca duas vezes e apaga
 	var tw := create_tween()
@@ -117,6 +119,22 @@ func _segmento(a: Vector3, b: Vector3, grossura: float) -> void:
 	m.add_child(halo)
 	var th := create_tween()
 	th.tween_property(mh, "albedo_color:a", 0.0, DURACAO + 0.1)
+
+
+## A POEIRA (2026-12-05): o raio estoura o chão e a nuvem sobe em volta de
+## onde o inimigo aparece; baixa devagar e o revela.
+const Poeira := preload("res://scripts/effects/poeira_drizzi.gd")
+
+func _poeira() -> void:
+	var pai := get_parent()
+	if pai == null:
+		return
+	Poeira.estouro(pai, global_position, 1.5)
+	var nuvem := Poeira.nuvem(pai, global_position + Vector3.UP * 0.2, 2.2, 2.6, 80)
+	var t := get_tree().create_timer(1.1, false)
+	t.timeout.connect(func() -> void:
+		if is_instance_valid(nuvem):
+			nuvem.call("assentar", 2.4))
 
 
 func _queimado() -> void:

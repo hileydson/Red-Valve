@@ -234,6 +234,10 @@ func _monta_tipos() -> void:
 	if cap >= Eventos.CAPITULO_2:
 		_registra_tipo("vizinho", vizinho_scene, "res://scenes/enemies/folded_neighbor.tscn",
 			vizinho_max_active, vizinho_min_interval, vizinho_max_interval, vizinho_aproximacao)
+		# o zumbi volta pra rua a partir do Capítulo 2 (2026-12-05); nasce como
+		# o lekroso, fora da câmera — não vem no raio
+		_registra_tipo("zumbi", zombie_scene, "res://scenes/enemies/zombie_1.tscn",
+			mini(zombie_max_active, ZUMBI_MAX), zombie_min_interval * 2.0, zombie_max_interval * 2.0)
 	if cap >= Eventos.CAPITULO_3:
 		_registra_tipo("cobalt", cobalt_scene, "res://scenes/enemies/the_cobalt_husker.tscn",
 			cobalt_max_active, cobalt_min_interval, cobalt_max_interval)
@@ -260,7 +264,32 @@ func _monta_tipos() -> void:
 			if float(tipo["aproximacao"]) > 0.0:
 				tipo["aproximacao"] = maxf(float(tipo["aproximacao"]), 24.0)
 	_capitulo = cap
+	_pelo_raio()
 	_missao_do_jonny()
+
+
+## OS DIFERENTES CHEGAM NO RAIO (2026-12-05): na rua, todo inimigo que não é
+## lekroso nem zumbi vem num raio forte que cai numa posição sorteada À FRENTE
+## do Maycow; a poeira sobe e, quando baixa, ele está lá, já caçando. Cada
+## capítulo só traz os dele (o `_monta_tipos` já respeita isso).
+const ZUMBI_MAX := 2
+const SEM_RAIO := ["lekroso", "zumbi"]
+## Sem nenhum "diferente" vivo por perto, quanto tempo até o próximo ser
+## forçado: na cidade, e levando o Jonny (mais curto).
+const SECA_MAX := 24.0
+const SECA_MAX_MISSAO := 11.0
+const PERTO_DA_SECA := 35.0
+var _seca := 0.0
+
+func _pelo_raio() -> void:
+	for tipo in _tipos:
+		if String(tipo["nome"]) in SEM_RAIO:
+			continue
+		tipo["raio"] = true
+		# o raio é o aviso: ele já sai caçando
+		tipo["aproximacao"] = maxf(float(tipo["aproximacao"]), 45.0)
+	# os do raio mais os zumbis
+	max_active = maxi(max_active, 3)
 
 
 ## A MISSAO DO JONNY (2026-12-04): do fim da Dona Nice ate' o Jonny ficar na
@@ -269,7 +298,7 @@ func _monta_tipos() -> void:
 ## onde o Maycow anda (`raio_que_traz.gd`), ja' cacando. Os dois sao a
 ## novidade dessa hora: vem primeiro e nao disputam a vaga de quem passeia.
 const RAIO_INTERVALO := Vector2(9.0, 16.0)
-const RAIO_DISTANCIA := Vector2(9.0, 14.0)
+const RAIO_DISTANCIA := Vector2(10.0, 20.0)
 const RaioQueTraz := preload("res://scripts/effects/raio_que_traz.gd")
 var _missao := false
 
@@ -305,8 +334,35 @@ func _missao_do_jonny() -> void:
 	max_active = maxi(max_active, 4)
 
 
+## A SECA: muito tempo sem nenhum inimigo "diferente" vivo por perto, o
+## próximo do raio vem já (a novidade do capítulo primeiro, senão o que tem
+## menos vivos). Levando o Jonny, a seca é curta.
+func _passo_da_seca(ppos: Vector3, passo: float) -> void:
+	for reg in _spawned:
+		if String(reg.get("tipo", "")) in SEM_RAIO:
+			continue
+		var corpo = reg["corpo"]
+		if is_instance_valid(corpo) and not ("dead" in corpo and corpo.dead) \
+				and ppos.distance_to(corpo.global_position) < PERTO_DA_SECA:
+			_seca = 0.0
+			return
+	_seca += passo
+	if _seca < (SECA_MAX_MISSAO if _missao else SECA_MAX):
+		return
+	var melhor: Dictionary = {}
+	for tipo in _tipos:
+		if not tipo.get("raio", false):
+			continue
+		if melhor.is_empty() or (tipo.get("novidade", false) and not melhor.get("novidade", false)) \
+				or _vivos_do_tipo(tipo) < _vivos_do_tipo(melhor):
+			melhor = tipo
+	if not melhor.is_empty():
+		melhor["cooldown"] = 0.0
+		_seca = 0.0
+
+
 ## Um ponto de rua na frente de pra onde ele anda (ou de pra onde a camera
-## olha, parado), um pouco de lado — o raio tem de ser VISTO caindo.
+## olha, parado), sorteado — o raio tem de ser VISTO caindo.
 func _ponto_a_frente(ppos: Vector3, cam: Camera3D) -> Vector3:
 	var frente := Vector3.ZERO
 	if _player is CharacterBody3D:
@@ -323,8 +379,11 @@ func _ponto_a_frente(ppos: Vector3, cam: Camera3D) -> Vector3:
 		and not NavigationServer3D.map_get_regions(map).is_empty()
 	# na frente primeiro; sem rua ali (o adro da igreja, um beco), abrindo
 	# o leque pros lados — nunca pelas costas
-	for graus in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 110.0, -110.0]:
-		var dir := frente.rotated(Vector3.UP, deg_to_rad(graus))
+	# primeiro um ângulo sorteado na frente; sem rua ali, o leque pros lados
+	var angulos: Array = [_rng.randf_range(-30.0, 30.0), _rng.randf_range(-30.0, 30.0),
+		45.0, -45.0, 75.0, -75.0, 110.0, -110.0]
+	for graus in angulos:
+		var dir := frente.rotated(Vector3.UP, deg_to_rad(float(graus)))
 		var de_lado := dir.cross(Vector3.UP)
 		for _i in 4:
 			var cand := ppos + dir * _rng.randf_range(RAIO_DISTANCIA.x, RAIO_DISTANCIA.y) \
@@ -403,6 +462,7 @@ func _physics_process(delta: float) -> void:
 	# Cada tipo anda com o proprio relogio. So um nascimento por tick, mesmo
 	# que dois relogios batam junto: dois inimigos brotando no mesmo instante
 	# denunciam o sistema.
+	_passo_da_seca(ppos, tick_interval)
 	var total := _vivos(true)
 	# Com o Jonny no colo o caminho ate' o hospital tem de pesar: os relogios
 	# andam mais rapido (mais encontros), o teto de vivos continua o mesmo.

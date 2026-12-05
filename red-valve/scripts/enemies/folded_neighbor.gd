@@ -129,7 +129,9 @@ enum Act { NENHUMA, CORO, CEIFA, SEMEADURA, CASCA, MUDANDO, TOQUE }
 ## O que este inimigo faz quando agarra o jogador na rua: "mordida" (chega no
 ## rosto, morde e solta) ou "arremesso" (levanta e joga longe). Quem monta a
 ## cena e' o player_grab.gd; aqui so' se escolhe qual das duas.
-@export_enum("mordida", "arremesso") var tipo_agarrao: String = "mordida"
+## (2026-12-05) o vizinho pega o Maycow pelos ombros, puxa, solta e CHUTA
+## (ver `agarrao_atacar` / `agarrao_chutar` e `player_grab._ramo_chute`).
+@export_enum("mordida", "arremesso", "chute") var tipo_agarrao: String = "chute"
 ## Desliga o agarrao neste inimigo. Ele volta ao encostao comum (dano direto),
 ## igual ao de dentro da arena.
 @export var permite_agarrao: bool = true
@@ -728,6 +730,7 @@ func _monta_parasita() -> void:
 		_patas.append(pivo)
 
 	_monta_aura(h)
+	_fogo_nas_pernas.call_deferred()
 
 	# --- as raizes: o outro sinal da primeira forma. Pescoco e os dois punhos.
 	for dados in [["Neck", 0.10, 0.0], ["LeftForeArm", 0.07, 0.0], ["RightForeArm", 0.07, 0.0]]:
@@ -786,6 +789,10 @@ func _monta_aura(h: float) -> void:
 	_aura_anel.mesh = anel
 	_aura_anel.position.y = 0.04
 	_aura_anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# (2026-12-05) sem o círculo no chão: quem diferencia ele agora é o fogo
+	# nas pernas (`_fogo_nas_pernas`). O anel fica montado e apagado: a
+	# pulsação da aura ainda se pendura nele.
+	_aura_anel.visible = false
 	_aura.add_child(_aura_anel)
 
 	_aura_po = NFX.esporo(cor_aura, 16, h * 0.28)
@@ -1523,9 +1530,22 @@ func _physics_process(delta: float) -> void:
 		_anda_acao(delta)
 	else:
 		_pensa(delta)
+		_de_frente_pro_caminho(delta)
 
 	_anima(delta)
 	move_and_slide()
+
+
+## ANDA DE FRENTE (2026-12-05: "anda meio de lado"): andando, o corpo vira pra
+## onde ele vai, rápido, como todo outro inimigo — o rosto no jogador só vale
+## parado (o `_encara` do `_pensa`). Sem isto ele rodeava de lado e virava
+## devagar enquanto andava, e a passada saía torta.
+func _de_frente_pro_caminho(delta: float) -> void:
+	var v := Vector2(velocity.x, velocity.z)
+	if v.length() < 0.6:
+		return
+	var desejado := atan2(velocity.x, velocity.z)
+	rotation.y = lerp_angle(rotation.y, desejado, clampf(delta * 10.0, 0.0, 1.0))
 
 
 ## Caiu pra fora do mundo? Na cidade o criterio e' o absoluto de sempre. Na
@@ -1582,7 +1602,10 @@ func _pensa(delta: float) -> void:
 		_vaga(delta)
 		return
 
-	_encara(_ponto_de_mira(), delta)
+	# andando, quem manda no giro é o caminho (`_de_frente_pro_caminho`); o
+	# rosto no jogador só vale parado — os dois juntos davam ~20° de lado
+	if Vector2(velocity.x, velocity.z).length() < 0.6:
+		_encara(_ponto_de_mira(), delta)
 
 	# A dobra de reposicionamento: de tempos em tempos ele simplesmente NAO
 	# esta mais onde estava. Vem antes dos poderes porque o reposicionamento e'
@@ -3034,3 +3057,136 @@ func _tenta_agarrao(corpo: Node3D) -> bool:
 	if not is_inside_tree() or get_tree() == null:
 		return false
 	return corpo.grab_from_touch(self)
+
+
+# ======================================================== FOGO NAS PERNAS
+
+## (2026-12-05) os pés e as pernas dele queimam — o fogo do parasita
+## (`parasite_fire.tscn`), preso da coxa ao pé de cada perna, só as chamas e a
+## luz: a pele continua a dele e o contorno (o overlay) também.
+const FOGO := preload("res://scenes/effects/parasite_fire.tscn")
+var _fogos: Array = []
+
+func _fogo_nas_pernas() -> void:
+	if _sk == null or not _fogos.is_empty():
+		return
+	var primeira := true
+	for lado in ["Left", "Right"]:
+		var de := _osso(lado + "UpLeg")
+		var ate := _osso(lado + "Foot")
+		if de < 0 or ate < 0:
+			continue
+		var f = FOGO.instantiate()
+		f.name = "fogo_perna_" + lado.to_lower()
+		f.pele = false
+		f.mask_skeleton = _sk
+		f.mask_bone_from = _sk.get_bone_name(de)
+		f.mask_bone_to = _sk.get_bone_name(ate)
+		f.flame_scale = 1.9
+		f.flame_opacity = 0.5
+		f.fade_in = 0.5
+		# uma luz só por vizinho (8 omni por malha no mobile)
+		f.light_energy = 1.4 if primeira else 0.0
+		f.light_range = 2.0
+		add_child(f)
+		f.ignite(_modelo_raiz if is_instance_valid(_modelo_raiz) else self)
+		_fogos.append(f)
+		primeira = false
+	# BRASA PELO CORPO TODO (2026-12-05: "estão muito normais ainda"): a pele
+	# racha em crosta de lava acesa da cabeça aos pés, com fagulhas poucas e
+	# fracas — o fogo de verdade continua nas pernas. A crosta encadeia no
+	# contorno (não o apaga).
+	var brasa = FOGO.instantiate()
+	brasa.name = "brasa_no_corpo"
+	brasa.pele = true
+	brasa.encadear_overlay = true
+	brasa.crust_opacity = 0.62
+	brasa.lava_intensity = 1.8
+	brasa.flame_opacity = 0.07
+	brasa.flame_scale = 0.7
+	brasa.light_energy = 0.0
+	brasa.fade_in = 1.2
+	add_child(brasa)
+	brasa.ignite(_modelo_raiz if is_instance_valid(_modelo_raiz) else self)
+	_fogos.append(brasa)
+
+
+# ============================================================ O AGARRÃO
+
+## (2026-12-05: "a animação deles agarrando não faz sentido, não fazem nada")
+## O `player_grab` congela a física dele durante o agarrão — e a pose mora no
+## `_physics_process`. Então a pose do agarrão roda AQUI, no `_process`:
+##   "agarra": os dois braços nos ombros do Maycow, o tronco puxando e sacudindo;
+##   "chute":  solta, recolhe a perna direita e chuta reto, o corpo pra trás.
+var _agarrao_fase := ""
+var _agarrao_t := 0.0
+const CHUTE_RECOLHE := 0.32
+const CHUTE_ESTICA := 0.48
+const CHUTE_FIM := 1.15
+
+func agarrao_atacar() -> void:
+	_agarrao_fase = "agarra"
+	_agarrao_t = 0.0
+
+
+func agarrao_chutar() -> void:
+	_agarrao_fase = "chute"
+	_agarrao_t = 0.0
+
+
+func agarrao_soltou() -> void:
+	_agarrao_fase = ""
+
+
+func _process(delta: float) -> void:
+	if _agarrao_fase == "" or _poser == null or dead:
+		return
+	_agarrao_t += delta
+	var aj_l: float = float(_poser.get("_ajuste_braco_l"))
+	var aj_r: float = float(_poser.get("_ajuste_braco_r"))
+	_poser.pose_locomocao(_passada, _gesto, 0.0, _abertura)
+	if _agarrao_fase == "agarra":
+		var e := smoothstep(0.0, 0.18, _agarrao_t)
+		var sacode := sin(_agarrao_t * 22.0) * 0.06 * e
+		# os braços na altura dos ombros dele (do Maycow), as mãos fechando
+		# z: esquerdo negativo e direito positivo FECHAM o braço (os dois vêm
+		# pra frente e pro meio, nos ombros do Maycow)
+		_poser.junta("shoulder_l", Vector3(-1.95 * e, 0.0, -aj_l - 0.30 * e))
+		_poser.junta("shoulder_r", Vector3(-1.95 * e, 0.0, aj_r + 0.30 * e))
+		_poser.junta("elbow_l", Vector3(-0.18 * e - 0.14, 0.0, 0.0))
+		_poser.junta("elbow_r", Vector3(-0.18 * e - 0.14, 0.0, 0.0))
+		_poser.junta("spine", Vector3(0.20 * e + sacode, sacode * 0.6, 0.0))
+		_poser.junta("neck", Vector3(-0.15 * e, 0.0, 0.0))
+		_poser.junta("knee_l", Vector3(0.18 * e, 0.0, 0.0))
+		_poser.junta("knee_r", Vector3(0.18 * e, 0.0, 0.0))
+		return
+	# o chute: recolhe (coxa sobe, canela dobra), estica reto, volta
+	var t := _agarrao_t
+	var coxa := 0.0
+	var joelho := 0.05
+	if t < CHUTE_RECOLHE:
+		var k := smoothstep(0.0, CHUTE_RECOLHE, t)
+		coxa = -1.25 * k
+		joelho = 1.7 * k
+	elif t < CHUTE_ESTICA:
+		var k2 := smoothstep(CHUTE_RECOLHE, CHUTE_ESTICA, t)
+		coxa = lerpf(-1.25, -1.55, k2)
+		joelho = lerpf(1.7, 0.05, k2)
+	elif t < CHUTE_FIM:
+		var k3 := smoothstep(CHUTE_ESTICA, CHUTE_FIM, t)
+		coxa = lerpf(-1.55, 0.0, k3)
+		joelho = lerpf(0.05, 0.08, k3)
+	else:
+		_agarrao_fase = ""
+		return
+	var corpo := clampf(-coxa / 1.55, 0.0, 1.0)
+	_poser.junta("hip_r", Vector3(coxa, 0.0, 0.0))
+	_poser.junta("knee_r", Vector3(joelho, 0.0, 0.0))
+	_poser.junta("foot_r", Vector3(0.35 * corpo, 0.0, 0.0))
+	_poser.junta("knee_l", Vector3(0.22 * corpo, 0.0, 0.0))
+	# o tronco cai pra trás pra equilibrar, os braços abrem
+	_poser.junta("spine", Vector3(-0.28 * corpo, 0.0, 0.0))
+	_poser.junta("shoulder_l", Vector3(0.35 * corpo, 0.0, -aj_l + 0.35 * corpo))
+	_poser.junta("shoulder_r", Vector3(0.35 * corpo, 0.0, aj_r - 0.35 * corpo))
+	_poser.junta("elbow_l", Vector3(-0.5 * corpo - 0.14, 0.0, 0.0))
+	_poser.junta("elbow_r", Vector3(-0.5 * corpo - 0.14, 0.0, 0.0))

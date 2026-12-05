@@ -73,4 +73,12 @@ static func espalhar(cena: Node3D, lista: Array) -> void:
 		lek.set("id_save", id)
 		lek.position = chao + Vector3.UP * 0.05
 		lek.rotation.y = randf() * TAU
+		# 4º campo: a ronda pelo corredor ([Vector3...]); a coleira cobre ela
+		if it.size() > 3 and it[3] is Array and not (it[3] as Array).is_empty():
+			var pontos: Array = it[3]
+			lek.set("ronda", pontos)
+			var longe := 0.0
+			for q in pontos:
+				longe = maxf(longe, Vector2(q.x - chao.x, q.z - chao.z).length())
+			lek.set("distancia_coleira", maxf(float(lek.get("distancia_coleira")), longe + 10.0))
 		cena.add_child(lek)

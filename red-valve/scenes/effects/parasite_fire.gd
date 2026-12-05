@@ -40,6 +40,12 @@ const SMOKE_TEX := preload("res://assets/images/vfx/smoke.png")
 @export_range(0.0, 1.0) var crust_opacity: float = 0.7
 @export var light_energy: float = 1.6
 @export var light_range: float = 2.4
+## false = só as chamas e a luz, sem trocar o `material_overlay` das malhas
+## (quem já usa o overlay — o contorno do vizinho — não perde o dele).
+@export var pele: bool = true
+## true = a malha que JÁ tem `material_overlay` (o contorno do vizinho) não o
+## perde: a crosta entra como `next_pass` dele, e os dois desenham.
+@export var encadear_overlay: bool = false
 
 @export_group("Máscara por osso")
 ## Preenchendo os três, o fogo fica preso a UM membro da malha, acompanhando
@@ -83,7 +89,8 @@ func ignite(target: Node3D) -> void:
 		return
 	_setup_mask()
 	_measure()
-	_apply_skin_material()
+	if pele:
+		_apply_skin_material()
 	_build_particles()
 	_build_light()
 	_burning = true
@@ -168,7 +175,14 @@ func _apply_skin_material() -> void:
 		if _mask_active:
 			mat.set_shader_parameter("mask_enabled", 1.0)
 			mat.set_shader_parameter("mask_feather", _mask_radius * 0.5)
-		mi.material_overlay = mat
+		var antes := mi.material_overlay
+		if encadear_overlay and antes != null and antes != mat:
+			if antes.next_pass == null:
+				antes.next_pass = mat
+			# o overlay pode ser o mesmo material em várias malhas: a primeira
+			# já encadeou e as outras desenham a crosta pela corrente dela
+		else:
+			mi.material_overlay = mat
 		_mats.append(mat)
 
 
@@ -410,6 +424,8 @@ func _process(delta: float) -> void:
 
 
 func _update_materials() -> void:
+	if _mats.size() != _meshes.size():
+		return
 	for i in range(_meshes.size()):
 		var mi := _meshes[i]
 		if not is_instance_valid(mi):
