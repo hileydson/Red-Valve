@@ -28,6 +28,7 @@ const CutsceneVerdade := preload("res://scripts/stages/cemiterio/cutscene_drizzi
 const CutsceneAura := preload("res://scripts/stages/inferno_4/cutscene_aura_amuleto.gd")
 const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
 const ItemSelecionavel := preload("res://scripts/stages/hospital/item_selecionavel.gd")
+const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 const Poeira := preload("res://scripts/effects/poeira_drizzi.gd")
 
 const CENA_CHEFE := "res://scenes/enemies/drizzi/drizzi_monstro.tscn"
@@ -100,8 +101,10 @@ func iniciar(dono: Node3D) -> void:
 		_drizzi_na_porta()
 	elif Eventos.luta_drizzi():
 		_comecar_luta(_marcador_do_chefe(), true)
-	elif Eventos.pode(Eventos.CAP3_PODER_CUT):
+	elif Eventos.pode(Eventos.CAP3_PODER_CUT) and SaveManager.amuleto_no_chao.is_empty():
 		_montar_pulpito(false)
+	if not SaveManager.amuleto_no_chao.is_empty():
+		_por_amuleto_no_chao()
 	if chegando:
 		await get_tree().create_timer(ABRIR_DEVAGAR, false).timeout
 	else:
@@ -245,6 +248,7 @@ func _comecar_luta(onde: Transform3D, voltando: bool) -> void:
 	p.y = _chao(p) + 0.55
 	_chefe.global_transform = Transform3D(Basis(Vector3.UP, onde.basis.get_euler().y), p)
 	_chefe.connect("derrotada", _ao_derrotar)
+	_chefe.connect("derrubou_o_amuleto", _amuleto_caiu)
 	if cemiterio.has_method("acender_sigilo"):
 		cemiterio.call("acender_sigilo", 0.6, 3.0)
 	if voltando:
@@ -252,7 +256,6 @@ func _comecar_luta(onde: Transform3D, voltando: bool) -> void:
 		await get_tree().create_timer(1.4, false).timeout
 		if is_instance_valid(_chefe):
 			_chefe.call("comecar")
-		_dica_da_arena()
 
 
 ## Uma vez por luta: o céu é aberto, o amuleto a leva pra arena.
@@ -297,8 +300,106 @@ func _verdade() -> void:
 	if cemiterio.has_method("acender_sigilo"):
 		cemiterio.call("acender_sigilo", 0.0, 4.0)
 	await get_tree().create_timer(1.2, false).timeout
+	# o amuleto que ela derrubou ainda está no chão: o púlpito espera por ele
+	if not SaveManager.amuleto_no_chao.is_empty():
+		_mostrar_objetivo()
+		return
 	_montar_pulpito(true)
 	await get_tree().create_timer(3.4, false).timeout
+	_mostrar_objetivo()
+
+
+# ==============================================================================
+# O AMULETO DERRUBADO (2026-12-04)
+# ==============================================================================
+
+const TAMANHO_NO_CHAO := 0.3
+var _amuleto_no_chao: Node3D
+
+## A Drizzi o jogou longe e o amuleto escapou: fica no chão (e no save) até
+## ele ir buscar — sem ele, nem o púlpito nem o portão.
+func _amuleto_caiu(onde: Vector3) -> void:
+	if not SaveManager.amuleto_no_chao.is_empty():
+		return
+	var p := onde
+	p.y = _chao(p)
+	SaveManager.amuleto_no_chao = [p.x, p.y, p.z]
+	_por_amuleto_no_chao(true)
+	GlobalUtils.show_center_message("amuleto_caiu", tr("AVISO_AMULETO_CAIU"), 20, 4.0)
+
+
+func _por_amuleto_no_chao(caindo: bool = false) -> void:
+	if is_instance_valid(_amuleto_no_chao) or SaveManager.amuleto_no_chao.size() != 3:
+		return
+	var a: Array = SaveManager.amuleto_no_chao
+	var p := Vector3(float(a[0]), float(a[1]), float(a[2]))
+	var raiz := Node3D.new()
+	raiz.name = "amuleto_no_chao"
+	cemiterio.add_child(raiz)
+	raiz.global_position = p
+	var modelo := (load(AuraDoAmuleto.modelo_atual()) as PackedScene).instantiate() as Node3D
+	raiz.add_child(modelo)
+	# o .glb vem em escala de mão de primeira pessoa: mede e põe com o maior
+	# lado em TAMANHO_NO_CHAO (deitado, como caiu)
+	var caixa := AABB()
+	var primeira := true
+	for m in modelo.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var c: AABB = modelo.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+		caixa = c if primeira else caixa.merge(c)
+		primeira = false
+	var maior := maxf(caixa.size.x, maxf(caixa.size.y, caixa.size.z))
+	if maior > 0.001:
+		modelo.scale = Vector3.ONE * (TAMANHO_NO_CHAO / maior)
+	modelo.rotation = Vector3(PI * 0.5, randf() * TAU, 0.0)
+	modelo.position.y = 0.06
+	# um brilho roxo fraco: no meio da névoa ele tem de ser achado
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(0.7, 0.4, 1.0)
+	luz.light_energy = 1.4
+	luz.omni_range = 2.6
+	luz.position.y = 0.5
+	raiz.add_child(luz)
+	var ponto = PontoNoMapa.new()
+	ponto.tipo = "interrogacao"
+	ponto.chave = "MAP_POI_AMULETO"
+	ponto.sempre_visivel = true
+	raiz.add_child(ponto)
+	var area := Area3D.new()
+	area.collision_layer = 0
+	area.monitorable = false
+	var fa := CollisionShape3D.new()
+	var esf := SphereShape3D.new()
+	esf.radius = 1.6
+	fa.shape = esf
+	area.add_child(fa)
+	raiz.add_child(area)
+	var sel = ItemSelecionavel.new()
+	raiz.add_child(sel)
+	sel.configurar(raiz, area, "PROMPT_PEGAR_AMULETO")
+	sel.pegar.connect(_pegar_amuleto)
+	_amuleto_no_chao = raiz
+	if caindo:
+		# quica: sobe um palmo e cai no lugar
+		modelo.position.y = 0.9
+		var t := create_tween()
+		t.tween_property(modelo, "position:y", 0.06, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func _pegar_amuleto() -> void:
+	SaveManager.amuleto_no_chao = []
+	if is_instance_valid(_amuleto_no_chao):
+		_amuleto_no_chao.queue_free()
+	GlobalUtils.show_center_message("amuleto_caiu", tr("PICKUP_AMULETO_DE_VOLTA"), 18, 3.0)
+	SaveManager.save_game()
+	# a luta já acabou: agora sim o púlpito sobe
+	if Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA) and Eventos.pode(Eventos.CAP3_PODER_CUT) \
+			and cemiterio.get_node_or_null("pulpito") == null:
+		await get_tree().create_timer(1.2, false).timeout
+		_montar_pulpito(true)
+		await get_tree().create_timer(3.4, false).timeout
 	_mostrar_objetivo()
 
 
@@ -468,10 +569,12 @@ func _montar_portao() -> void:
 func _ao_chegar_no_portao(corpo: Node3D) -> void:
 	if corpo != player or _saindo or _em_cena or GlobalEvents.in_cutscene:
 		return
-	if not Eventos.feito(Eventos.CAP3_PODER_CUT):
+	if not Eventos.feito(Eventos.CAP3_PODER_CUT) or not SaveManager.amuleto_no_chao.is_empty():
 		if _aviso_portao <= 0.0:
 			_aviso_portao = 6.0
-			GlobalUtils.show_center_message("cemiterio_portao", tr("AVISO_CEMITERIO_PORTAO"), 18, 3.0)
+			var chave := "AVISO_CEMITERIO_SEM_AMULETO" if not SaveManager.amuleto_no_chao.is_empty() \
+				else "AVISO_CEMITERIO_PORTAO"
+			GlobalUtils.show_center_message("cemiterio_portao", tr(chave), 18, 3.0)
 		return
 	_sair()
 

@@ -108,6 +108,7 @@ def main():
     player = t.ext("PackedScene", "res://scenes/player/player.tscn")
     pause = t.ext("PackedScene", "res://scenes/configs/pause.tscn")
     fade = t.ext("PackedScene", "res://scenes/configs/fade.tscn")
+    minimapa = t.ext("PackedScene", "res://scenes/ui/minimap_cemiterio.tscn")
     ceu_sh = t.ext("Shader", "res://shaders/environment/ceu_maldito.gdshader")
     s_amb = t.ext("AudioStream", "res://assets/sounds/escola/atmosfera_fantasma.ogg")
     s_vento = t.ext("AudioStream", "res://assets/sounds/cenarios/vento_frio.ogg")
@@ -290,6 +291,9 @@ def main():
           autoplay=False, loop=False)
     t.no("fade", None, instancia=fade)
     t.no("Pause", None, instancia=pause)
+    # o mapa do local no canto (e a aba MAPA do menu): prancha de
+    # tools/godot/cemiterio/make_mapa_cemiterio.py
+    t.no("minimapa", None, instancia=minimapa)
     px, _, pz = P["player"]
     t.no("Player", None, instancia=player, props=[("transform", transform((px, 1.2, pz)))])
 

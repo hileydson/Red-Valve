@@ -127,6 +127,8 @@ func _ready() -> void:
 	add_child(marca)
 	_ponto_no_mapa()
 
+	_preparar_passar_por_cima()
+
 	var area := get_node_or_null("area") as Area3D
 	if area == null:
 		push_warning("item_de_balcao: %s sem Area3D 'area' — nao da' pra pegar" % name)
@@ -142,7 +144,10 @@ func _exit_tree() -> void:
 		_selecionado = null
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _por_cima:
+		_flutuar(delta)
+		return
 	_arbitrar(get_tree(), get_viewport().get_camera_3d())
 
 	var escolhido: bool = _selecionado == self
@@ -332,6 +337,50 @@ func _ao_entrar(body: Node3D) -> void:
 	if not _eh_player(body):
 		return
 	_player_perto = true
+	if _por_cima and not _pegando and visible:
+		_pegar()
+
+
+# ==========================================================================
+# PASSAR POR CIMA (Capítulo 5, o parasita — 2026-12-04)
+# ==========================================================================
+## O Maycow parasita não se abaixa pra pegar nada: o item fica MAIOR,
+## flutuando perto do chão e girando, e é dele quando ele passa por cima (sem
+## prompt e sem a tela de item novo, que pararia a luta).
+const ESCALA_POR_CIMA := 2.2
+const ALTURA_POR_CIMA := 0.45
+var _por_cima := false
+var _modelo_base := Vector3.ZERO
+var _giro := 0.0
+
+static func passar_por_cima() -> bool:
+	return not GlobalEvents.is_maycow_normal and Eventos.capitulo_atual() == Eventos.CAPITULO_5
+
+
+func _preparar_passar_por_cima() -> void:
+	if not passar_por_cima():
+		return
+	_por_cima = true
+	var modelo := get_node_or_null("modelo") as Node3D
+	if modelo:
+		modelo.scale *= ESCALA_POR_CIMA
+		_modelo_base = modelo.position
+	_giro = randf() * TAU
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.85, 0.55)
+	luz.light_energy = 0.9
+	luz.omni_range = 1.6
+	luz.position.y = ALTURA_POR_CIMA + 0.2
+	add_child(luz)
+
+
+func _flutuar(delta: float) -> void:
+	var modelo := get_node_or_null("modelo") as Node3D
+	if modelo == null:
+		return
+	_giro += delta * 1.8
+	modelo.position = _modelo_base + Vector3.UP * (ALTURA_POR_CIMA + sin(_giro * 1.3) * 0.08)
+	modelo.rotation.y = _giro
 
 
 func _ao_sair(body: Node3D) -> void:
@@ -398,7 +447,7 @@ func _pegar() -> void:
 	visible = false
 	set_process(false)
 
-	if not primeira_vez:
+	if not primeira_vez or _por_cima:
 		_avisar_de_novo(id, quantidade)
 		queue_free()
 		return

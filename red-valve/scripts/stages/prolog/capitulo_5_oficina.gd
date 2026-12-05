@@ -82,6 +82,10 @@ func iniciar(dono: Node3D) -> void:
 	oficina.set_process(false)
 	_desmontar_o_prologo()
 	_montar_red_valve()
+	# (2026-12-04) por dentro, a mesma brasa nas paredes da luta com o
+	# primeiro Husk (`oficina_jimmy._ligar_aura_da_oficina`)
+	if oficina.has_method("_ligar_aura_da_oficina"):
+		oficina.call("_ligar_aura_da_oficina")
 	if is_instance_valid(player) and player.has_method("cutscene_set_camera_current"):
 		player.cutscene_set_camera_current(true)
 
@@ -231,6 +235,21 @@ func _primeira_travessia() -> void:
 	_cutscene_armada = false
 	_em_cena = true
 	GlobalUtils.esconder_objetivo()
+	# (2026-12-04) um fade antes da cena: do jogo pro preto, e a cena abre do
+	# preto — com `in_cutscene` ligado já no escuro, o que ele tinha na mão (a
+	# cogblade do parasita) some antes de a câmera da cena aparecer
+	GlobalEvents.in_cutscene = true
+	if is_instance_valid(player):
+		player.velocity = Vector3.ZERO
+		player.cutscene_set_player_control(false)
+	var fade := oficina.get_node_or_null("fade")
+	if fade and fade.has_method("fade_out"):
+		fade.fade_out()
+		await get_tree().create_timer(2.1, false).timeout
+	if is_instance_valid(player):
+		player.cutscene_set_player_control(true)
+	if fade and fade.has_method("fade_in"):
+		fade.fade_in()
 	var c = CutsceneRedValve.new()
 	c.name = "cutscene_red_valve"
 	c.porta = porta

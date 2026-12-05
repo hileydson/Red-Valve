@@ -20,6 +20,7 @@ extends Node
 ## bem devagar do preto — é o fim do fade longo da cena de lá.
 
 const JimmySegue := preload("res://scripts/npcs/jimmy/jimmy_segue.gd")
+const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
 const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 
 ## Do lado de fora da porta da oficina (o mesmo ponto onde o Capítulo 1 começa).
@@ -139,3 +140,113 @@ func _abrir_do_preto() -> void:
 	var t := create_tween()
 	t.tween_property(preto, "color:a", 0.0, PRETO_ABRE).set_trans(Tween.TRANS_SINE)
 	t.tween_callback(camada.queue_free)
+
+
+# ==============================================================================
+# OS CORTES PRA FRENTE (2026-12-04)
+# ==============================================================================
+## A ida ao hospital é só ir: correndo numa reta na direção do hospital, o
+## jogo CORTA (um piscar no preto) e ele já aparece bem mais à frente, ainda
+## correndo pra lá, com o Jimmy atrás. Longe do hospital, de tempos em tempos.
+
+## Correndo assim há tanto tempo (s), numa direção a menos de ~35° do hospital.
+const CORTE_RETA := 2.2
+const CORTE_ALINHADO := 0.82
+const CORTE_VELOCIDADE := 3.2
+## Quanto o corte avança, e o mínimo que sobra até o hospital.
+const CORTE_SALTO := Vector2(30.0, 75.0)
+const CORTE_SOBRA := 45.0
+const CORTE_INTERVALO := 9.0
+
+var _reta := 0.0
+var _corte_espera := 4.0
+var _cortando := false
+
+
+func _physics_process(delta: float) -> void:
+	if _cortando or not Eventos.levando_jimmy() or not is_instance_valid(player) \
+			or not is_instance_valid(jimmy) or GlobalEvents.in_cutscene or get_tree().paused:
+		return
+	if not cidade.visible:
+		return
+	_corte_espera -= delta
+	var alvo := _porta_do_hospital()
+	if alvo == Vector3.INF:
+		return
+	var para := alvo - player.global_position
+	para.y = 0.0
+	var vel := player.velocity
+	vel.y = 0.0
+	if vel.length() < CORTE_VELOCIDADE or para.length() < CORTE_SOBRA + CORTE_SALTO.x \
+			or vel.normalized().dot(para.normalized()) < CORTE_ALINHADO or not player.is_on_floor():
+		_reta = 0.0
+		return
+	_reta += delta
+	if _reta >= CORTE_RETA and _corte_espera <= 0.0:
+		_cortar(para)
+
+
+func _porta_do_hospital() -> Vector3:
+	var hospital := cidade.get_node_or_null(NO_HOSPITAL) as Node3D
+	if hospital == null:
+		return Vector3.INF
+	var area := hospital.get_node_or_null("area_entrada") as Node3D
+	return area.global_position if area else hospital.global_position
+
+
+## O ponto de rua mais à frente (na direção do hospital) onde ele cai.
+func _ponto_a_frente(para: Vector3) -> Vector3:
+	var dir := para.normalized()
+	var lado := dir.cross(Vector3.UP)
+	var salto := clampf(para.length() - CORTE_SOBRA, CORTE_SALTO.x, CORTE_SALTO.y)
+	var espaco := player.get_world_3d().direct_space_state
+	for recuo in [0.0, 0.2, 0.4]:
+		for desvio in [0.0, 4.0, -4.0, 9.0, -9.0]:
+			var cand: Vector3 = player.global_position + dir * salto * (1.0 - float(recuo)) + lado * float(desvio)
+			var q := PhysicsRayQueryParameters3D.create(cand + Vector3.UP * 40.0, cand + Vector3.DOWN * 40.0, 2)
+			var hit := espaco.intersect_ray(q)
+			if hit.is_empty():
+				continue
+			var p: Vector3 = hit["position"]
+			if ShadowRoads.has_map() and (not ShadowRoads.is_road(p) or not ShadowRoads.esta_no_nivel_da_rua(p)):
+				continue
+			return p
+	return Vector3.INF
+
+
+func _cortar(para: Vector3) -> void:
+	var destino := _ponto_a_frente(para)
+	_reta = 0.0
+	if destino == Vector3.INF:
+		_corte_espera = 2.0
+		return
+	_cortando = true
+	_corte_espera = CORTE_INTERVALO
+	var camada := CanvasLayer.new()
+	camada.layer = 110
+	add_child(camada)
+	var preto := ColorRect.new()
+	preto.color = Color(0, 0, 0, 0)
+	preto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preto.set_anchors_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(preto)
+	var t := create_tween()
+	t.tween_property(preto, "color:a", 1.0, 0.16)
+	await t.finished
+	if is_instance_valid(player):
+		var vel := player.velocity
+		var dir := para.normalized()
+		player.global_position = destino + Vector3.UP * 1.0
+		player.global_rotation.y = atan2(-dir.x, -dir.z)
+		player.velocity = vel
+		# o Jimmy atrás dele, como quando sai da oficina
+		var atras := -dir
+		var lado := Vector3.UP.cross(atras).normalized()
+		if is_instance_valid(jimmy):
+			jimmy.plantar(destino + atras * 1.8 + lado * 0.7 + Vector3.UP * 0.1)
+	await get_tree().create_timer(0.14, false).timeout
+	var t2 := create_tween()
+	t2.tween_property(preto, "color:a", 0.0, 0.32)
+	await t2.finished
+	camada.queue_free()
+	_cortando = false

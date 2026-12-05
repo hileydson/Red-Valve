@@ -1,0 +1,30 @@
+{
+ "nota": "recorte do cemiterio coberto por T_cemiteriomap.png; gerado por tools/godot/cemiterio/make_mapa_cemiterio.py",
+ "mundo_x0": -70.0,
+ "mundo_z0": -70.0,
+ "tamanho_m": 140.0,
+ "resolucao": 1024,
+ "pontos": [
+  {
+   "id": "portao",
+   "chave": "MAP_POI_CEM_PORTAO",
+   "tipo": "saida",
+   "x": 0.0,
+   "z": 59.6
+  },
+  {
+   "id": "praca",
+   "chave": "MAP_POI_CEM_PRACA",
+   "tipo": "marco",
+   "x": 0.0,
+   "z": 0.0
+  },
+  {
+   "id": "capela",
+   "chave": "MAP_POI_CEM_CAPELA",
+   "tipo": "marco",
+   "x": 0.0,
+   "z": -53.0
+  }
+ ]
+}

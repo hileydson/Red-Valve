@@ -32,6 +32,7 @@ extends "res://scripts/stages/inferno_3/inferno_3.gd"
 
 const CutsceneMirante := preload("res://scripts/stages/inferno_4/cutscene_mirante.gd")
 const GargulaDoLimite := preload("res://scripts/stages/inferno_4/gargula_do_limite.gd")
+const GargulaDoAtalho := preload("res://scripts/stages/inferno_4/gargula_do_atalho.gd")
 const CutsceneAura := preload("res://scripts/stages/inferno_4/cutscene_aura_amuleto.gd")
 const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
 
@@ -137,10 +138,44 @@ func _historia_do_capitulo_4() -> void:
 		return
 	_selar(_portal_saida, Eventos.CAP4_PORTAL_INFERNO_4)
 	GlobalUtils.mostrar_objetivo(tr("OBJ_CAP4_INFERNO_4"), 40.0)
+	# chegando pelo começo: a gárgula do atalho o leva até perto do fim
+	_atalho_pendente = true
+	_atalho_espera = ATALHO_ESPERA
+
+
+## A GÁRGULA DO ATALHO (Capítulo 4): o morro ele já subiu no Capítulo 1.
+## Chegando pelo portal do começo com o do fim ainda selado, ela o pega e o
+## larga pouco antes do portal do fim (`gargula_do_atalho.gd`).
+const ATALHO_ESPERA := 3.0
+## Só quem está no começo do mapa (perto do portal do começo).
+const ATALHO_PERTO_DO_COMECO := 30.0
+var _atalho_pendente := false
+var _atalho_espera := 0.0
+
+
+func _passo_atalho(delta: float) -> void:
+	if not _atalho_pendente or GlobalEvents.in_cutscene or GlobalEvents.agarrao_rodando:
+		return
+	var jogador := get_node_or_null("Player") as CharacterBody3D
+	if jogador == null or not is_instance_valid(_portal_entrada) or not is_instance_valid(_portal_saida):
+		return
+	if not jogador.is_on_floor():
+		return
+	_atalho_espera -= delta
+	if _atalho_espera > 0.0:
+		return
+	_atalho_pendente = false
+	if jogador.global_position.distance_to(_portal_entrada.global_position) > ATALHO_PERTO_DO_COMECO:
+		return
+	var g = GargulaDoAtalho.new()
+	g.name = "gargula_do_atalho"
+	add_child(g)
+	g.carregar(jogador, _portal_entrada, _portal_saida)
 
 
 func _passo(delta: float) -> void:
 	super._passo(delta)
+	_passo_atalho(delta)
 	if not _fim_trancado or _gargula_levando or GlobalEvents.in_cutscene:
 		return
 	var jogador := get_node_or_null("Player") as CharacterBody3D

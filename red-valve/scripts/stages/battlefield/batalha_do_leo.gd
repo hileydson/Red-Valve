@@ -79,6 +79,39 @@ func montar(dono: Node3D) -> void:
 	leo.empoleirar(poleiro_da_intro, CENTRO)
 	leo.died.connect(_ao_morrer_leo)
 	leo.mudou_de_fase.connect(_ao_mudar_de_fase)
+	# morreu pra ele: voltou direto pra luta, sem a intro
+	if SaveManager.repetindo_luta:
+		SaveManager.repetindo_luta = false
+		_disparou = true
+		_recomecar.call_deferred()
+
+
+## A revanche: a cena abre, um respiro, e ele já desce do poleiro lutando.
+func _recomecar() -> void:
+	await get_tree().create_timer(2.0, false).timeout
+	_jogador = get_tree().get_first_node_in_group("player") as CharacterBody3D
+	if not is_instance_valid(leo) or leo.dead or _jogador == null:
+		return
+	_lutando = true
+	_prazo_surgir = 12.0
+	SaveManager.reviver_na_luta = CENA_DA_LUTA
+	if ResourceLoader.exists(MUSICA):
+		GlobalUtils.tocar_musica(MUSICA, MUSICA_VOLUME, 1.2)
+	leo.comecar_luta(_jogador)
+
+
+## Enquanto a luta roda, morrer traz de volta pra ela (ver `game_over.gd` →
+## `SaveManager.load_game`, que lê `reviver_na_luta`). Saiu da cena sem
+## morrer (o menu), apaga.
+const CENA_DA_LUTA := "res://scenes/stages/battlefield/battlefield_2.tscn"
+
+func _exit_tree() -> void:
+	if SaveManager.reviver_na_luta == CENA_DA_LUTA and not _morreu_o_maycow():
+		SaveManager.reviver_na_luta = ""
+
+
+func _morreu_o_maycow() -> bool:
+	return is_instance_valid(_jogador) and int(_jogador.get("current_health")) <= 0
 
 
 ## O pouso da ruína pra ele esperar: do lado da fachada (o Maycow chega pelo
@@ -133,6 +166,7 @@ func _cutscene() -> void:
 		return
 	_lutando = true
 	_prazo_surgir = 12.0
+	SaveManager.reviver_na_luta = CENA_DA_LUTA
 	if ResourceLoader.exists(MUSICA):
 		GlobalUtils.tocar_musica(MUSICA, MUSICA_VOLUME, 1.2)
 	leo.comecar_luta(_jogador)
@@ -288,6 +322,7 @@ func _ao_morrer_leo() -> void:
 		return
 	_acabou = true
 	_lutando = false
+	SaveManager.reviver_na_luta = ""
 	GlobalUtils.parar_musica(3.0)
 	for c in _comuns:
 		if is_instance_valid(c) and not c.get("dead") and c.has_method("die"):

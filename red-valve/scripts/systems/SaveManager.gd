@@ -109,6 +109,18 @@ var evento_dona_nice: int = 0
 ## A igreja vive TRANCADA ate' o Maycow usar a chave reserva que a Dona Nice
 ## guarda no quarto dela (ver `igreja_aberta()`).
 var igreja_destrancada: bool = false
+## O AMULETO NO CHÃO DO CEMITÉRIO (2026-12-04): tentou usar contra a Drizzi,
+## ela o derrubou. [x, y, z] de onde ele caiu; vazio = está com o Maycow.
+## Enquanto estiver no chão o amuleto não responde (`amuleto_disponivel`).
+var amuleto_no_chao: Array = []
+## Juntando iron rusks no portal selado de um inferno (`sessao_de_rusks.gd`):
+## ali o amuleto vale, pra levar os inimigos pra arena. Não vai no save.
+var juntando_rusks: bool = false
+## Morreu numa luta que tem de ser refeita NA HORA (o Leo Weaky, 2026-12-04):
+## o `load_game` carrega o save mas abre ESTA cena em vez do checkpoint, e ela
+## sabe pular a intro (`repetindo_luta`). Só em memória.
+var reviver_na_luta: String = ""
+var repetindo_luta: bool = false
 ## Onde o Jonny foi deixado (estado 5): [x, y, z, giro_y]. O nome ficou do
 ## tempo em que so' dava pra deixar ele no hospital; a cena vai em
 ## `jonny_deixado_em` (vazio = save antigo = hospital).
@@ -720,6 +732,10 @@ func save_game(scene_path: String = ""):
 		"cogblade_arma_ativa": cogblade_arma_ativa,
 		"evento_dona_nice": evento_dona_nice,
 		"igreja_destrancada": igreja_destrancada,
+		"amuleto_no_chao": amuleto_no_chao,
+		# o que há em cada PENTE (2026-12-04): sem isto, carregar o save
+		# enchia todo pente de graça e as balas "voltavam"
+		"pentes": pentes,
 		"jonny_no_hospital": jonny_no_hospital,
 		"jonny_deixado_em": jonny_deixado_em,
 		"eventos_concluidos": eventos_concluidos,
@@ -793,6 +809,8 @@ func load_game(slot_id: int = -1) -> bool:
 				cogblade_arma_ativa = data.get("cogblade_arma_ativa", false)
 				evento_dona_nice = int(data.get("evento_dona_nice", 0))
 				igreja_destrancada = bool(data.get("igreja_destrancada", false))
+				amuleto_no_chao = data.get("amuleto_no_chao", [])
+				pentes = data.get("pentes", {})
 				jonny_no_hospital = data.get("jonny_no_hospital", [])
 				jonny_deixado_em = data.get("jonny_deixado_em", "")
 				eventos_concluidos = data.get("eventos_concluidos", [])
@@ -831,9 +849,14 @@ func load_game(slot_id: int = -1) -> bool:
 					if mudou_no_menu:
 						save_game()
 				
-				if current_stage != "" and ResourceLoader.exists(current_stage):
-					print("Game Loaded from slot ", current_slot, "! ", current_stage)
-					LoadingScreen.load_scene(current_stage)
+				var destino: String = current_stage
+				if reviver_na_luta != "" and ResourceLoader.exists(reviver_na_luta):
+					destino = reviver_na_luta
+					repetindo_luta = true
+				reviver_na_luta = ""
+				if destino != "" and ResourceLoader.exists(destino):
+					print("Game Loaded from slot ", current_slot, "! ", destino)
+					LoadingScreen.load_scene(destino)
 					return true
 	return false
 
@@ -892,6 +915,8 @@ func load_slot_data_only(slot_id: int = 1) -> bool:
 	cogblade_arma_ativa = data.get("cogblade_arma_ativa", false)
 	evento_dona_nice = int(data.get("evento_dona_nice", 0))
 	igreja_destrancada = bool(data.get("igreja_destrancada", false))
+	amuleto_no_chao = data.get("amuleto_no_chao", [])
+	pentes = data.get("pentes", {})
 	jonny_no_hospital = data.get("jonny_no_hospital", [])
 	jonny_deixado_em = data.get("jonny_deixado_em", "")
 	eventos_concluidos = data.get("eventos_concluidos", [])
@@ -945,6 +970,8 @@ func reset_progress() -> void:
 	mapas_descobertos = {}
 	evento_dona_nice = 0
 	igreja_destrancada = false
+	amuleto_no_chao = []
+	pentes = {}
 	jonny_no_hospital = []
 	jonny_deixado_em = ""
 	eventos_concluidos = []
@@ -1226,8 +1253,12 @@ func amuleto_disponivel() -> bool:
 		return false
 	if not amuleto_equipado and _capitulo_1():
 		return false
-	return na_cidade() or _na_quadra_contra_o_grizzolito() or _no_cemiterio_contra_a_drizzi() \
-		or _na_sala_de_teste()
+	# derrubado pela Drizzi: está no chão do cemitério até ele ir buscar
+	if not amuleto_no_chao.is_empty():
+		return false
+	# contra a Drizzi o amuleto NÃO vale mais (2026-12-04): tentar faz ela
+	# investir e derrubá-lo (ver `drizzi_monstro.tentou_o_amuleto`)
+	return na_cidade() or _na_quadra_contra_o_grizzolito() or _na_sala_de_teste() or juntando_rusks
 
 
 ## A sala de teste: o amuleto vale sempre (`sala_de_teste.gd` da' o item e
@@ -1247,6 +1278,10 @@ func _na_quadra_contra_o_grizzolito() -> bool:
 
 ## A do Capitulo 3: o cemiterio e' a ceu aberto, e durante a luta com a Drizzi
 ## monstro o amuleto vale — da' pra leva-la pra arena, se ele quiser.
+func no_cemiterio_contra_a_drizzi() -> bool:
+	return _no_cemiterio_contra_a_drizzi()
+
+
 func _no_cemiterio_contra_a_drizzi() -> bool:
 	var cena := get_tree().current_scene if is_inside_tree() else null
 	return cena != null and cena.scene_file_path == CENA_CEMITERIO and Eventos.luta_drizzi()

@@ -177,7 +177,7 @@ const CAP5_CONVERSA_OFICINA := "cap5_conversa_oficina"
 const CAP5_FIM := "cap5_fim"
 
 ## Quantos iron rusks cada portal selado (Capítulos 4 e 5) pede.
-const CUSTO_PORTAL := 100
+const CUSTO_PORTAL := 60
 
 ## A ordem da lista é a ordem da história (e a do debug).
 ## `rotulo` é a chave do CSV mostrada no debug.
@@ -783,6 +783,9 @@ func objetivo_atual() -> String:
 				return "OBJ_CAP3_CAPELA"
 			if not feito(CAP3_DRIZZI_DERROTADA):
 				return "OBJ_CAP3_DRIZZI"
+			# a Drizzi derrubou o amuleto: sem ele o púlpito não sobe
+			if not SaveManager.amuleto_no_chao.is_empty():
+				return "OBJ_CAP3_PEGAR_AMULETO"
 			if not feito(CAP3_PODER_CUT):
 				return "OBJ_CAP3_PULPITO"
 			return "OBJ_CAP3_RED_VALVE_ESCOLA"

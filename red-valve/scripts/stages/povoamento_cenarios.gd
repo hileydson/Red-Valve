@@ -154,6 +154,26 @@ const LEKROSOS_CEMITERIO := [
 ]
 
 
+## CAPÍTULO 4 (2026-12-04: "bem mais inimigos pelo caminho"): os inimigos do
+## capítulo (vizinho, Cobalt, Shadow Rock) nos marcadores do caminho dos
+## infernos 3 e 4 — longe dos postos dos lekrosos. Só no Capítulo 4.
+const INIMIGOS_INFERNO_3_CAP4 := [
+	["vizinho", "enemy_4"], ["cobalt", "enemy_6"], ["rock", "enemy_8"],
+	["vizinho", "enemy_10"], ["cobalt", "enemy_13"], ["rock", "enemy_16"],
+	["vizinho", "enemy_18"], ["cobalt", "enemy_20"], ["vizinho", "enemy_22"],
+	["rock", "enemy_24"], ["cobalt", "enemy_26"], ["vizinho", "enemy_28"],
+]
+const INIMIGOS_INFERNO_4_CAP4 := [
+	["vizinho", "enemy_2"], ["cobalt", "enemy_4"], ["rock", "enemy_6"],
+	["vizinho", "enemy_8"], ["cobalt", "enemy_10"], ["rock", "enemy_12"],
+	["vizinho", "enemy_14"], ["cobalt", "enemy_16"], ["vizinho", "enemy_18"],
+]
+## CAPÍTULO 5 ("cheios de todos os inimigos comuns"): além das listas fixas,
+## um a cada `CAP5_A_CADA` marcadores livres ganha um, girando os tipos.
+const CAP5_A_CADA := 3
+const CAP5_TIPOS := ["zumbi", "vizinho", "cobalt", "seraph", "rock"]
+
+
 ## Cena -> [itens, lekrosos, inimigos comuns].
 static func _do_cenario(caminho: String) -> Array:
 	match caminho:
@@ -162,9 +182,11 @@ static func _do_cenario(caminho: String) -> Array:
 		"res://scenes/stages/inferno_2/inferno_2.tscn":
 			return [ITENS_INFERNO_2, LEKROSOS_INFERNO_2, INIMIGOS_INFERNO_2]
 		"res://scenes/stages/inferno_3/inferno_3.tscn":
-			return [ITENS_INFERNO_3, LEKROSOS_INFERNO_3, []]
+			return [ITENS_INFERNO_3, LEKROSOS_INFERNO_3,
+				INIMIGOS_INFERNO_3_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
 		"res://scenes/stages/inferno_4/inferno_4.tscn":
-			return [ITENS_INFERNO_4, LEKROSOS_INFERNO_4, []]
+			return [ITENS_INFERNO_4, LEKROSOS_INFERNO_4,
+				INIMIGOS_INFERNO_4_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
 		"res://scenes/stages/cemiterio/cemiterio.tscn":
 			return [ITENS_CEMITERIO, [], []]
 	return [[], [], []]
@@ -179,8 +201,28 @@ static func povoar(cena: Node3D) -> void:
 		Municao.espalhar(cena, tudo[0], false, true)
 	if not tudo[1].is_empty():
 		LekrososPostos.espalhar(cena, tudo[1])
+	var usados := {}
 	for par in tudo[2]:
+		usados[String(par[1])] = true
 		_por_inimigo(cena, String(par[0]), String(par[1]))
+	if Eventos.capitulo_atual() == Eventos.CAPITULO_5 and not tudo[2].is_empty():
+		_encher_do_capitulo_5(cena, usados)
+
+
+## Os marcadores que sobraram, um a cada `CAP5_A_CADA`, com os tipos girando.
+static func _encher_do_capitulo_5(cena: Node3D, usados: Dictionary) -> void:
+	var raiz := cena.get_node_or_null("enemies")
+	if raiz == null:
+		return
+	var livres: Array = []
+	for m in raiz.get_children():
+		if m is Marker3D and not usados.has(String(m.name)):
+			livres.append(String(m.name))
+	livres.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	var k := 0
+	for i in range(0, livres.size(), CAP5_A_CADA):
+		_por_inimigo(cena, String(CAP5_TIPOS[k % CAP5_TIPOS.size()]), String(livres[i]))
+		k += 1
 
 
 static func _por_inimigo(cena: Node3D, tipo: String, marcador: String) -> void:

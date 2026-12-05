@@ -203,30 +203,56 @@ func _plano_dos_pes(k: float) -> void:
 	plantar(c + _eixo * (4.8 - k * 0.4) - _pro_maycow * 1.4 + Vector3.UP * 1.0, c + Vector3.UP * 0.35)
 
 
+## A conversa em TAKES de 4 frases (2026-12-04: a câmera trocava a cada
+## frase e cansava): as 4 dele no rosto dele, depois 4 dela do alto e as
+## últimas 4 dos pés dela. Dentro do take o plano anda devagar do começo ao
+## fim, atravessando as frases, sem o pulo de variação de cada uma.
+const FRASES_POR_TAKE := 4
+
 func _conversa() -> void:
-	var plano_d := 0
-	for fala in FALAS:
-		var quem: String = fala[0]
-		var dur: float = fala[2]
-		fala("Maycow" if quem == "m" else "Drizzi", String(fala[1]))
-		var qual := plano_d
-		if quem == "d":
-			plano_d += 1
-		# o rosto dele de perto: o fundo some; os planos dela são largos
-		foco(1.8 if quem == "m" else (6.5 if qual % 2 == 0 else 6.0), 3.0 if quem == "m" else 8.0,
-			0.06 if quem == "m" else 0.04)
-		# cada frase espera o prompt; o plano anda no ritmo da fala e a camera
-		# varia um pouco a cada uma (ver `esperar_fala`)
-		await esperar_fala(func(k: float) -> void:
-			if quem == "m":
-				_plano_dele(k)
-			elif qual % 2 == 0:
-				_plano_alto(k)
-			else:
-				_plano_dos_pes(k), dur)
-		if not vale():
-			return
+	var take := 0
+	var i := 0
+	while i < FALAS.size():
+		var n := mini(FRASES_POR_TAKE, FALAS.size() - i)
+		var dur_take := 0.0
+		for j in range(i, i + n):
+			dur_take += float(FALAS[j][2]) + 1.0
+		var plano: Callable
+		match take % 3:
+			0: plano = _plano_dele
+			1: plano = _plano_alto
+			_: plano = _plano_dos_pes
+		if take % 3 == 0:
+			foco(1.8, 3.0, 0.06)
+		else:
+			foco(6.5 if take % 3 == 1 else 6.0, 8.0, 0.04)
+		var relogio := {"t": 0.0}
+		plano.call(0.0)
+		for j in range(i, i + n):
+			var f: Array = FALAS[j]
+			fala("Maycow" if f[0] == "m" else "Drizzi", String(f[1]))
+			await _esperar_no_take(plano, dur_take, relogio)
+			if not vale():
+				return
+		i += n
+		take += 1
 	await fechar_falas()
+
+
+## Espera o prompt da frase com o plano do take andando no relógio do take.
+func _esperar_no_take(plano: Callable, dur_take: float, relogio: Dictionary) -> void:
+	if _dialogo == null or not is_instance_valid(_dialogo):
+		return
+	while not _dialogo.confirmada():
+		await get_tree().process_frame
+		if not vale() or not is_instance_valid(_dialogo):
+			return
+		if get_tree().paused:
+			continue
+		relogio["t"] = float(relogio["t"]) + get_process_delta_time()
+		var t: float = relogio["t"]
+		plano.call(clampf(t / dur_take, 0.0, 1.0))
+		cam.global_position += Vector3(sin(t * 0.37), sin(t * 0.29) * 0.4, cos(t * 0.31)) * 0.04
 
 
 ## Ela se desfaz no ar; ele fica ajoelhado.

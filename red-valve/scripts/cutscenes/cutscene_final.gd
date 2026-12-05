@@ -57,7 +57,9 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	if not vale():
 		return
 
-	# --- 2. o rosto do Jimmy: é ele
+	# --- 2. o rosto do Jimmy: é ele. E o piano entra aqui, baixinho, e fica
+	# por trás do encontro todo (2026-12-04)
+	_creditos = Creditos.comecar(get_tree())
 	var cab_jimmy: Vector3 = jimmy.cabeca()
 	# é ele: o rosto nítido, o corredor atrás derretido
 	foco(1.8, 3.0, 0.06)
@@ -94,7 +96,10 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	jimmy.olhar_para(lugar_jonny)
 	jimmy.tocar(&"abraco_jonny", 0.9)
 	jonny.tocar(&"cap5/abraco_sentado", 0.9)
-	_creditos = Creditos.comecar(get_tree())
+	# CÂMERA LENTA (2026-12-04: "mais cinematográfico, mais emocionante"): o
+	# mundo desacelera no abraço — os dois, a poeira, a câmera — e só o piano
+	# segue no tempo dele
+	_camera_lenta(CAMERA_LENTA, 1.2)
 	var centro := (abraco + lugar_jonny) * 0.5 + Vector3.UP * 1.25
 	foco(3.0, 4.0, 0.05)
 	if filtro:
@@ -104,11 +109,12 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 		filtro.ajustar("halation_limiar", 0.55, 6.0)
 		filtro.ajustar("vignette_amount", 0.55, 6.0)
 	var g0 := atan2(lado.x, lado.z)
-	# a volta inteira, devagar, subindo um pouco
-	await fase(15.0, func(k: float) -> void:
-		var g := g0 + TAU * 0.85 * suave(k)
-		var r := 1.95 - 0.25 * sin(k * PI)
-		plantar(centro + Vector3(sin(g) * r, 0.15 + 0.35 * k, cos(g) * r), centro))
+	# meia volta, devagar e baixa, chegando perto (o tempo do jogo está a
+	# CAMERA_LENTA: 7 s aqui são ~15 s na tela)
+	await fase(7.0, func(k: float) -> void:
+		var g := g0 + PI * 0.55 * suave(k)
+		var r := 2.1 - 0.55 * suave(k)
+		plantar(centro + Vector3(sin(g) * r, 0.05 + 0.2 * k, cos(g) * r), centro + Vector3.DOWN * 0.08 * k))
 	if not vale():
 		return
 
@@ -120,11 +126,12 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	if filtro:
 		filtro.mao = 0.4
 	await plano(cab + frente_j * 0.75 + lado_j * 0.55, (cab + cab_jonny) * 0.5,
-		cab + frente_j * 0.6 + lado_j * 0.4, (cab + cab_jonny) * 0.5 + Vector3.DOWN * 0.04, 6.0)
+		cab + frente_j * 0.6 + lado_j * 0.4, (cab + cab_jonny) * 0.5 + Vector3.DOWN * 0.04, 3.2)
 	if not vale():
 		return
 
 	# --- 6. a câmera sobe devagar e a tela apaga muito devagar, com a música
+	_camera_lenta(1.0, 3.0)
 	_creditos.apagar(11.0)
 	var de := centro + Vector3(sin(g0 + 0.6) * 2.2, 0.3, cos(g0 + 0.6) * 2.2)
 	foco(4.5, 6.0, 0.04)
@@ -137,6 +144,19 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	Eventos.concluir(Eventos.CAP5_FIM)
 	if is_instance_valid(_creditos):
 		_creditos.rolar()
+
+
+const CAMERA_LENTA := 0.45
+
+func _camera_lenta(escala: float, duracao: float) -> void:
+	var t := create_tween().set_ignore_time_scale(true)
+	t.tween_method(func(v: float) -> void: Engine.time_scale = v, Engine.time_scale, escala, duracao) \
+		.set_trans(Tween.TRANS_SINE)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	super._exit_tree()
 
 
 func _na_rota(rota: Array, s: float) -> Vector3:

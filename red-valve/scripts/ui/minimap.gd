@@ -266,7 +266,26 @@ func _process(delta: float) -> void:
 	_mat.set_shader_parameter("centro_uv", uv)
 	_mat.set_shader_parameter("giro", _giro)
 	_pos_marcas(uv)
+	_abaixo_da_cogblade()
 	visible = true
+
+
+## O medidor da cogblade (o parasita do Capítulo 5) mora no mesmo canto: com
+## ele na tela o minimapa desce pra baixo dele; sem ele, fica no alto (os
+## infernos tinham a margem de 162 px fixa e o círculo caía em cima do
+## objetivo com o Maycow normal — 2026-12-04).
+func _abaixo_da_cogblade() -> void:
+	var topo := margem_px.y
+	var cog = _player.get("cogblade_hud")
+	if cog is Control and is_instance_valid(cog) and (cog as Control).is_visible_in_tree():
+		var c := cog as Control
+		topo = maxf(topo, c.global_position.y + c.size.y * c.scale.y + 14.0)
+	_raiz.position = Vector2(margem_px.x, topo)
+
+
+## Onde o minimapa acaba (em px de tela): o objetivo vai logo abaixo.
+func base_px() -> float:
+	return _raiz.position.y + _raiz.size.y
 
 
 ## Em que andar o jogador está, e troca a prancha quando ele muda.

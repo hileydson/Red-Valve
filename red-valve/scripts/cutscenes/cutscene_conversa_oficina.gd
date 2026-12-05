@@ -59,8 +59,10 @@ const JIMMY_AQUI := Vector3(-1.9, 0.0, -2.0)
 ## O palco dos flashes: bem acima do galpão.
 const PALCO := Vector3(0.0, 260.0, 0.0)
 const FLASHES := ["escola", "grizzolito", "ritual", "monstro", "drizzi", "drizzi_monstro", "fogo", "jaula"]
-const DUR_FLASH := 2.7
-const DUR_CONVERSA := 2.4
+## (2026-12-04: "pode ser muito mais rápido") os flashes passam rápidos, quase
+## em sequência, e entre eles só um respiro na oficina.
+const DUR_FLASH := 1.3
+const DUR_CONVERSA := 0.9
 const RAIO_FUNDO := 34.0
 const LAYER_CHAO := 2
 const PISO := -5.32
@@ -105,17 +107,17 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	_corpo = CorpoDoMaycow.assumir(player)
 	_virar_um_pro_outro()
 	_corpo.tocar(&"normal/Talk_with_Right_Hand_Open", 0.4)
-	jimmy.tocar(&"ouvindo", 0.4)
+	# o Jimmy só ouve: parado, respirando, sem reagir a cada lembrança
+	jimmy.tocar(&"parado", 0.4)
 	_preparar_set(FLASHES[0])
-	await _plano_oficina(0, 3.4)
+	await _plano_oficina(0, 2.0)
 	for i in FLASHES.size():
 		if not vale():
 			return
 		await _flash()
-		_reacao_do_jimmy(String(FLASHES[i]))
 		if i + 1 < FLASHES.size():
 			_preparar_set(FLASHES[i + 1])
-		await _plano_oficina((i + 1) % 4, DUR_CONVERSA + (1.6 if FLASHES[i] == "ritual" else 0.0))
+		await _plano_oficina((i + 1) % 4, DUR_CONVERSA)
 	if not vale():
 		return
 	await _final()
@@ -258,7 +260,7 @@ func _reacao_do_jimmy(flash: String) -> void:
 
 ## O fim: ele termina de contar, a câmera se afasta e a tela apaga devagar.
 func _final() -> void:
-	jimmy.tocar(&"ouvindo", 0.5)
+	jimmy.tocar(&"parado", 0.5)
 	var m := _modelo_pos()
 	var j := jimmy.global_position
 	var meio := (m + j) * 0.5 + Vector3.UP * 1.3
@@ -273,14 +275,14 @@ func _final() -> void:
 		filtro.mao = 0.4
 		filtro.ajustar("saturation", 0.7, 7.0)
 		filtro.ajustar("vignette_amount", 0.62, 7.0)
-	await fase(10.0, func(k: float) -> void:
+	await fase(6.0, func(k: float) -> void:
 		plantar(de.lerp(ate, suave(k)), meio.lerp(meio + Vector3.DOWN * 0.3, k))
 		if not estado["calou"] and k > 0.35:
 			estado["calou"] = true
 			_corpo.tocar(&"normal/Long_Breathe_and_Look_Around", 0.6)
 		if not estado["apagando"] and k > 0.25:
 			estado["apagando"] = true
-			escurecer(1.0, 7.0))
+			escurecer(1.0, 4.0))
 	await escurecer(1.0, 0.5)
 	if _corpo:
 		_corpo.soltar()

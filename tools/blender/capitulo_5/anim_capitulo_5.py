@@ -209,7 +209,8 @@ def _giros(rig, d):
 
 def clipes_jimmy(rig, fontes):
     ml, a_ml = fontes["maycow_lopes"]
-    A.retarget(rig, ml, _acao(a_ml, "Walking"), "andar", laco=True)
+    # o Walking da captura anda DE RÉ (ver retarget_lib): lido ao contrário
+    A.retarget(rig, ml, _acao(a_ml, "Walking"), "andar", laco=True, reverso=True)
     A.retarget(rig, ml, _acao(a_ml, "Casual_Walk"), "andar_devagar", laco=True, velocidade=0.8)
     A.retarget(rig, ml, _acao(a_ml, "Running"), "correr", laco=True)
     A.retarget(rig, ml, _acao(a_ml, "Listening_Gesture"), "ouvindo", laco=True)
@@ -300,18 +301,18 @@ def _abraco(rig, nome, pose, giros, soluco=1.0, assentar=None):
     p = assentar(q) if assentar else rig.assentar(q)
     P = 3.0
 
+    # (2026-12-04: "ficam tremendo, esquisito") nada de soluço em tranco nem
+    # tremor: um balanço lento dos dois, o peito respirando fundo e as mãos
+    # apertando as costas do outro uma vez por volta
     def chora(t, qq, pos):
-        A.girar(rig, qq, "spine", A.em_torno((0, 1, 0), 3.0 * C4.onda(t, P, 1)))
-        A.girar(rig, qq, "spine", A.rz(2.5 * C4.onda(t, P, 1)))
-        # soluço: cinco puxadas curtas de ar, os ombros sobem
-        s = 0.0
-        for k in range(5):
-            s += C4.pulso(t, 0.25 + k * 0.55, 0.09, P)
-        A.girar(rig, qq, "upper_chest", A.em_torno((1, 0, 0), -4.0 * soluco * s))
-        A.girar(rig, qq, "shoulder.L", A.em_torno((0, 1, 0), -5.0 * soluco * s))
-        A.girar(rig, qq, "shoulder.R", A.em_torno((0, 1, 0), 5.0 * soluco * s))
-        A.girar(rig, qq, "neck", A.em_torno((1, 0, 0), 3.0 * soluco * s))
-        C4.tremor_laco(rig, qq, ["head", "hand.L", "hand.R"], 1.2 * soluco, 83, t, P)
+        A.girar(rig, qq, "spine", A.em_torno((0, 1, 0), 2.0 * C4.onda(t, P, 1)))
+        A.girar(rig, qq, "spine", A.rz(1.8 * C4.onda(t, P, 1)))
+        resp = C4.onda(t, P, 1)
+        A.girar(rig, qq, "upper_chest", A.em_torno((1, 0, 0), -2.0 * soluco * resp))
+        A.girar(rig, qq, "neck", A.em_torno((1, 0, 0), 1.2 * soluco * resp))
+        aperto = 0.5 - 0.5 * math.cos(math.tau * t / P)
+        A.girar(rig, qq, "hand.L", A.em_torno((1, 0, 0), 6.0 * aperto))
+        A.girar(rig, qq, "hand.R", A.em_torno((1, 0, 0), 6.0 * aperto))
         return pos
 
     A.sequencia(rig, nome, [(0.0, q, p), (P, q, p)], laco=True, passo=1, extra=chora)

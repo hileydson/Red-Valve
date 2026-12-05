@@ -85,6 +85,7 @@ func montar(dono: Node3D) -> void:
 	# nada acontece até a cutscene: a chuva de fogo espera
 	arena.set("chuva_ativa", false)
 	_montar_trono()
+	_montar_luz_do_trono()
 	pastor = PASTOR.instantiate() as CharacterBody3D
 	pastor.name = "pastor_seco"
 	var raiz := arena.get_node_or_null("enemies")
@@ -106,6 +107,7 @@ func _physics_process(delta: float) -> void:
 		_jogador = get_tree().get_first_node_in_group("player") as CharacterBody3D
 		return
 	if not _disparou:
+		_piscar_trono(delta)
 		var p := _jogador.global_position
 		var no_pe := p.z < GATILHO_Z and absf(p.x) < GATILHO_X
 		var perto := Vector2(p.x - TRONO.x, p.z - TRONO.z).length() < GATILHO_TRONO
@@ -122,6 +124,10 @@ func _physics_process(delta: float) -> void:
 # ================================================================ a cutscene
 
 func _cutscene() -> void:
+	if is_instance_valid(_luz_trono):
+		var apaga := create_tween()
+		apaga.tween_property(_luz_trono, "light_energy", 0.0, 0.6)
+		apaga.tween_callback(_luz_trono.queue_free)
 	var c = CutsceneTrono.new()
 	c.name = "cutscene_pastor_trono"
 	arena.add_child(c)
@@ -316,6 +322,37 @@ func _ao_morrer_pastor() -> void:
 
 
 # ================================================================ o trono
+
+## A LUZ DO TRONO (2026-12-04): enquanto ele espera sentado, uma luz vermelha
+## pisca no trono sem compasso — estouros curtos e apagões longos —, e de longe
+## o vulto dele aparece e some. Apaga quando a cutscene começa.
+var _luz_trono: OmniLight3D
+var _luz_prazo := 0.0
+var _luz_alvo := 0.0
+
+func _montar_luz_do_trono() -> void:
+	_luz_trono = OmniLight3D.new()
+	_luz_trono.name = "luz_do_trono"
+	_luz_trono.light_color = Color(1.0, 0.08, 0.04)
+	_luz_trono.omni_range = 7.5
+	_luz_trono.omni_attenuation = 1.3
+	_luz_trono.light_energy = 0.0
+	_luz_trono.shadow_enabled = false
+	trono.add_child(_luz_trono)
+	# na frente do encosto, na altura do peito dele
+	_luz_trono.position = Vector3(0.0, 2.1, 1.4)
+
+
+func _piscar_trono(delta: float) -> void:
+	if not is_instance_valid(_luz_trono):
+		return
+	_luz_prazo -= delta
+	if _luz_prazo <= 0.0:
+		var acende := _rng.randf() < 0.4
+		_luz_alvo = _rng.randf_range(2.2, 5.0) if acende else 0.0
+		_luz_prazo = _rng.randf_range(0.05, 0.35) if acende else _rng.randf_range(0.4, 2.6)
+	_luz_trono.light_energy = lerpf(_luz_trono.light_energy, _luz_alvo, clampf(delta * 22.0, 0.0, 1.0))
+
 
 ## O trono do tamanho dele, com os materiais do trono gigante da arena.
 func _montar_trono() -> void:

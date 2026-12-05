@@ -98,7 +98,10 @@ func _ready() -> void:
 	_chegar_por_portal()
 
 	SaveManager.save_game()
-	GlobalUtils.mostrar_objetivo(tr("OBJ_POR_ATRAVESSAR"))
+	if Eventos.objetivo_atual() == "OBJ_CAP3_RED_VALVE_ESCOLA":
+		GlobalUtils.mostrar_objetivo(tr("OBJ_ESC_PORTAL_CALABOUCO"))
+	else:
+		GlobalUtils.mostrar_objetivo(tr("OBJ_POR_ATRAVESSAR"))
 	_preparar_lanterna()
 	_avisar_da_lanterna()
 	_preparar_red_valve()
@@ -225,7 +228,10 @@ func _falar_que_e_fraco() -> void:
 	GlobalUtils.show_center_message("porao_fraco", tr("CAP1_FALA_FRACO_PORTAL"), 20, 6.0)
 	await get_tree().create_timer(6.0).timeout
 	if is_instance_valid(self) and Eventos.objetivo_atual() != "":
-		GlobalUtils.mostrar_objetivo(tr(Eventos.objetivo_atual()), 45.0)
+		var chave := Eventos.objetivo_atual()
+		if chave == "OBJ_CAP3_RED_VALVE_ESCOLA":
+			chave = "OBJ_ESC_PORTAL_CALABOUCO"
+		GlobalUtils.mostrar_objetivo(tr(chave), 45.0)
 
 
 ## Por qual das duas bocas o jogador entrou. O marcador mora na cena gerada, e

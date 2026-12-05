@@ -61,6 +61,8 @@ extends "res://scripts/stages/cenario_aberto.gd"
 const LAVA := -14.0
 const PortalVortice := preload("res://scripts/effects/portal_vortice.gd")
 const PortalSelado := preload("res://scripts/effects/portal_selado.gd")
+const SessaoDeRusks := preload("res://scripts/stages/inferno/sessao_de_rusks.gd")
+const DropsDoParasita := preload("res://scripts/stages/inferno/drops_do_parasita.gd")
 const PulpitoDoPoder := preload("res://scripts/stages/inferno/pulpito_do_poder.gd")
 ## Itens, lekrosos e inimigos comuns de cada inferno (os quatro passam aqui).
 const Povoamento := preload("res://scripts/stages/povoamento_cenarios.gd")
@@ -117,6 +119,11 @@ func _preparar() -> void:
 	_pulpito_do_capitulo_5()
 	if not _visita_de_cutscene():
 		Povoamento.povoar(self)
+		# Capítulo 5: o que o parasita mata deixa bala/sangue pra trás
+		if Eventos.capitulo_atual() == Eventos.CAPITULO_5:
+			var drops = DropsDoParasita.new()
+			drops.name = "drops_do_parasita"
+			add_child(drops)
 	var ponto := ViagemPortal.pegar_chegada(scene_file_path)
 	if ponto != "":
 		_chegar(ponto)
@@ -181,6 +188,14 @@ func _selar(portal: Node3D, evento: String) -> void:
 	selo.name = "selo"
 	selo.evento = evento
 	portal.add_child(selo)
+	if not selo.is_queued_for_deletion():
+		# sem os rusks, os inimigos vêm até o pentagrama um a um (`sessao_de_rusks.gd`)
+		var sessao = SessaoDeRusks.new()
+		sessao.name = "sessao_de_rusks"
+		sessao.portal = portal
+		sessao.selo = selo
+		sessao.centro = get_node_or_null("boss/mini_boss") as Node3D
+		add_child(sessao)
 
 
 ## Para onde a SOMBRA em `p` olha. Aqui, pro caminho (o centro do mapa é x=0).

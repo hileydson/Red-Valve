@@ -1,4 +1,4 @@
-[gd_scene load_steps=52 format=3]
+[gd_scene load_steps=53 format=3]
 
 [ext_resource type="Script" path="res://scripts/stages/cemiterio/cemiterio.gd" id="1_cemiterio"]
 [ext_resource type="PackedScene" path="res://assets/3d_model/stages/cemiterio/cemiterio.glb" id="2_cemiterio"]
@@ -6,12 +6,13 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="4_player"]
 [ext_resource type="PackedScene" path="res://scenes/configs/pause.tscn" id="5_pause"]
 [ext_resource type="PackedScene" path="res://scenes/configs/fade.tscn" id="6_fade"]
-[ext_resource type="Shader" path="res://shaders/environment/ceu_maldito.gdshader" id="7_ceu_maldito"]
-[ext_resource type="AudioStream" path="res://assets/sounds/escola/atmosfera_fantasma.ogg" id="8_atmosfera_fantasma"]
-[ext_resource type="AudioStream" path="res://assets/sounds/cenarios/vento_frio.ogg" id="9_vento_frio"]
-[ext_resource type="AudioStream" path="res://assets/sounds/cenarios/trovao.ogg" id="10_trovao"]
-[ext_resource type="AudioStream" path="res://assets/sounds/cenarios/sino.ogg" id="11_sino"]
-[ext_resource type="AudioStream" path="res://assets/sounds/igreja/sussurro_culto.ogg" id="12_sussurro_culto"]
+[ext_resource type="PackedScene" path="res://scenes/ui/minimap_cemiterio.tscn" id="7_minimap_cemiterio"]
+[ext_resource type="Shader" path="res://shaders/environment/ceu_maldito.gdshader" id="8_ceu_maldito"]
+[ext_resource type="AudioStream" path="res://assets/sounds/escola/atmosfera_fantasma.ogg" id="9_atmosfera_fantasma"]
+[ext_resource type="AudioStream" path="res://assets/sounds/cenarios/vento_frio.ogg" id="10_vento_frio"]
+[ext_resource type="AudioStream" path="res://assets/sounds/cenarios/trovao.ogg" id="11_trovao"]
+[ext_resource type="AudioStream" path="res://assets/sounds/cenarios/sino.ogg" id="12_sino"]
+[ext_resource type="AudioStream" path="res://assets/sounds/igreja/sussurro_culto.ogg" id="13_sussurro_culto"]
 
 [sub_resource type="FastNoiseLite" id="ruido_ceu_fn"]
 noise_type = 3
@@ -26,7 +27,7 @@ seamless = true
 noise = SubResource("ruido_ceu_fn")
 
 [sub_resource type="ShaderMaterial" id="ceu_mat"]
-shader = ExtResource("7_ceu_maldito")
+shader = ExtResource("8_ceu_maldito")
 shader_parameter/cor_zenite = Color(0.16, 0.17, 0.19, 1)
 shader_parameter/cor_horizonte = Color(0.34, 0.35, 0.36, 1)
 shader_parameter/cor_chao = Color(0.2, 0.2, 0.21, 1)
@@ -824,31 +825,31 @@ transform = Transform3D(-0.94868, 0.00000, 0.31623, 0.00000, 1.00000, 0.00000, -
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 0.20000, -10.00000)
 
 [node name="ambiente_som" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("8_atmosfera_fantasma")
+stream = ExtResource("9_atmosfera_fantasma")
 volume_db = -9
 autoplay = true
 parameters/looping = true
 
 [node name="vento_som" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("9_vento_frio")
+stream = ExtResource("10_vento_frio")
 volume_db = -12
 autoplay = true
 parameters/looping = true
 
 [node name="trovao" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("10_trovao")
+stream = ExtResource("11_trovao")
 volume_db = -9
 
 [node name="sino" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 70.00000, 20.00000, -150.00000)
-stream = ExtResource("11_sino")
+stream = ExtResource("12_sino")
 volume_db = 4
 unit_size = 60
 max_distance = 400
 
 [node name="sussurro" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 1.60000, 0.00000)
-stream = ExtResource("12_sussurro_culto")
+stream = ExtResource("13_sussurro_culto")
 volume_db = -14
 unit_size = 5
 max_distance = 22
@@ -856,6 +857,8 @@ max_distance = 22
 [node name="fade" parent="." instance=ExtResource("6_fade")]
 
 [node name="Pause" parent="." instance=ExtResource("5_pause")]
+
+[node name="minimapa" parent="." instance=ExtResource("7_minimap_cemiterio")]
 
 [node name="Player" parent="." instance=ExtResource("4_player")]
 transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 1.20000, 55.00000)

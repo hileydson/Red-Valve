@@ -30,13 +30,20 @@ extends CharacterBody3D
 signal died
 ## Caiu com 15% (o cemitério roda a cena da verdade). `onde` = onde ela caiu.
 signal derrotada(onde: Transform3D)
+## Ele tentou o amuleto; ela investiu, o jogou longe e o amuleto caiu aqui.
+signal derrubou_o_amuleto(onde: Vector3)
 
 const Projetil := preload("res://scripts/enemies/drizzi/projetil_drizzi.gd")
 const Poeira := preload("res://scripts/effects/poeira_drizzi.gd")
 const AtorDrizzi := preload("res://scripts/npcs/drizzi/ator_drizzi.gd")
 
 ## Tiros de pistola (no dano da pistola) pra ela cair (chegar a LIMIAR).
-const TIROS_PARA_CAIR := 40
+const TIROS_PARA_CAIR := 46
+## A investida quando ele tenta o amuleto: quanto dura o bote, quão longe ele
+## voa e quanto sangue custa.
+const INVESTIDA := 0.55
+const EMPURRAO := 6.0
+const DANO_INVESTIDA := 12
 const LIMIAR := 0.15
 ## Do chão à ponta das tripas.
 const ALTURA_FLUTUA := 0.55
@@ -115,6 +122,7 @@ var _clipe := &""
 
 func _ready() -> void:
 	add_to_group("enemies")
+	add_to_group("chefe_drizzi")
 	_ajustar_modelo()
 	_anim = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim:
@@ -162,6 +170,69 @@ func comecar() -> void:
 	_prox_toca = _tempo + randf_range(INTERVALO_TOCA.x, INTERVALO_TOCA.y)
 	_fim_do_jeito = _tempo + randf_range(DURACAO_DO_JEITO.x, DURACAO_DO_JEITO.y)
 	_barra()
+
+
+# ==============================================================================
+# O AMULETO (2026-12-04): contra ela ele não vale. Tentar = ela corre pra cima
+# dele, esbarra e o joga longe; o amuleto cai no chão (o cemitério o põe lá).
+# ==============================================================================
+
+var _investindo := false
+
+func tentou_o_amuleto() -> void:
+	var j := _jogador()
+	if not _vale() or _sumida or _investindo or j == null:
+		return
+	_investindo = true
+	_ocupada = true
+	_som(som_voz, SOM_RUGIDO, randf_range(0.95, 1.1))
+	var de := global_position
+	var t := 0.0
+	while t < INVESTIDA:
+		await get_tree().physics_frame
+		if not _vale() or not is_instance_valid(j):
+			_investindo = false
+			_ocupada = false
+			return
+		t += get_physics_process_delta_time()
+		var rumo := j.global_position - global_position
+		rumo.y = 0.0
+		var alvo := j.global_position - (rumo.normalized() if rumo.length() > 0.05 else Vector3.FORWARD) * 1.0
+		var k := clampf(t / INVESTIDA, 0.0, 1.0)
+		var p := de.lerp(alvo, k * k)
+		p.y = global_position.y
+		global_position = p
+		_pairar(get_physics_process_delta_time())
+	# o esbarrão
+	var dir := j.global_position - global_position
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.05 else -global_basis.z
+	var destino := j.global_position + dir * EMPURRAO
+	if j is PhysicsBody3D:
+		var alto := Vector3.UP
+		var q := PhysicsRayQueryParameters3D.create(j.global_position + alto, destino + alto,
+			(j as PhysicsBody3D).collision_mask, [(j as PhysicsBody3D).get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit:
+			destino = j.global_position + dir * maxf(j.global_position.distance_to(hit["position"] - alto) - 0.5, 0.0)
+	_som(som_golpe, SOM_QUEDA, 0.8)
+	GlobalUtils.shake_camera(0.45, 0.45)
+	GlobalUtils.vibrate_controller(Input, 0.8, 0.8, 0.35)
+	if j.has_method("cutscene_set_player_control"):
+		j.cutscene_set_player_control(false)
+	var voo := create_tween()
+	voo.tween_property(j, "global_position", destino, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if j.has_method("take_damage"):
+		j.take_damage(DANO_INVESTIDA)
+	# o amuleto escapa no meio do voo, pro lado
+	var lado := dir.cross(Vector3.UP) * randf_range(-1.6, 1.6)
+	derrubou_o_amuleto.emit(j.global_position + dir * EMPURRAO * 0.45 + lado)
+	await voo.finished
+	await _esperar(0.5)
+	if is_instance_valid(j) and j.has_method("cutscene_set_player_control"):
+		j.cutscene_set_player_control(true)
+	_ocupada = false
+	_investindo = false
 
 
 func _jogador() -> Node3D:

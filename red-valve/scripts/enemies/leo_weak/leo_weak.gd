@@ -68,6 +68,10 @@ const COM_RAIZ := ["morrer"]
 
 ## Vida: 60 tiros de pistola (a Dona Nice é 30, a Drizzi 40, o Pastor 90).
 const TIROS_PARA_MORRER := 60
+## O Leo estava difícil demais (2026-12-04): todo golpe dele tira esta fração
+## do que tirava, e cada ataque demora mais pra voltar.
+const DANO_MULT := 0.4
+const RECARGA_MULT := 1.7
 const FASE_2 := 0.66
 const FASE_3 := 0.33
 ## Em chamas depois da labareda (s), mais um tanto por fase.
@@ -464,7 +468,9 @@ func _vivo() -> bool:
 ## Em chamas a pressão é maior e o respiro, metade.
 func _cerebro() -> void:
 	while _vivo():
-		var golpes := _rng.randi_range(2, 3) + (fase - 1) + (2 if _em_chamas() else 0)
+		# (2026-12-04: "muito difícil, atacando o tempo todo") ondas curtas e
+		# respiro longo: o golpe vem de vez em quando
+		var golpes := _rng.randi_range(1, 2) + (1 if fase >= 3 else 0) + (1 if _em_chamas() else 0)
 		while golpes > 0 and _vivo():
 			if await _pausa_obrigatoria():
 				continue
@@ -482,7 +488,7 @@ func _cerebro() -> void:
 			if _vivo():
 				await _rodear(_rng.randf_range(0.25, 0.6) / _ritmo())
 		if _vivo() and not await _pausa_obrigatoria():
-			var resp: float = [0.0, 7.0, 5.5, 4.0][fase] * _rng.randf_range(0.85, 1.2)
+			var resp: float = [0.0, 10.0, 8.5, 7.0][fase] * _rng.randf_range(0.85, 1.2)
 			if _em_chamas():
 				resp *= 0.5
 			await _respirar(resp)
@@ -538,7 +544,7 @@ func _recarga(acao: String) -> float:
 		"garra": 0.9, "combo": 3.5, "recuo": 4.0, "bote": 4.5, "bote_longo": 7.0, "corrida": 4.0,
 		"bolas": 5.0, "chuva": 10.0, "poleiro": 6.0, "pular_perto": 3.0,
 	}
-	return float(base.get(acao, 3.0)) / (1.0 + 0.2 * (fase - 1)) / (1.4 if _em_chamas() else 1.0)
+	return RECARGA_MULT * float(base.get(acao, 3.0)) / (1.0 + 0.2 * (fase - 1)) / (1.4 if _em_chamas() else 1.0)
 
 
 func _escolher() -> String:
@@ -723,7 +729,7 @@ func _pouso(forca: float, com_fogo: bool) -> void:
 	get_tree().create_timer(2.0).timeout.connect(poeira.queue_free)
 	if com_fogo:
 		Poderes.explosao(get_parent(), global_position + Vector3.UP * 0.2, 0.7)
-		Poderes.anel_de_choque(get_parent(), global_position, 3.8, 8, 0.4)
+		Poderes.anel_de_choque(get_parent(), global_position, 3.8, _d(8), 0.4)
 
 
 func _ir_pro_poleiro(primeiro: bool = false) -> bool:
@@ -784,7 +790,7 @@ func _garra(direita: bool) -> void:
 		if mao != Vector3.ZERO:
 			Poderes.explosao(get_parent(), mao, 0.55)
 		if acertou:
-			Poderes.ferir(player, 4, global_position, 0.6, 0.0, 0.3)
+			Poderes.ferir(player, _d(4), global_position, 0.6, 0.0, 0.3)
 	await _ate(0.38 / r, serie)
 
 
@@ -849,12 +855,12 @@ func _bote(longo: bool) -> void:
 	if longo:
 		Poderes.som_3d(self, "res://assets/sounds/pastor/chao_pancada.ogg", 0.0, 1.15)
 		Poderes.explosao(get_parent(), global_position + Vector3.UP * 0.2, 1.0 if _em_chamas() else 0.6)
-		Poderes.anel_de_choque(get_parent(), global_position, 6.0 + (1.5 if _em_chamas() else 0.0), 10, 0.5)
+		Poderes.anel_de_choque(get_parent(), global_position, 6.0 + (1.5 if _em_chamas() else 0.0), _d(10), 0.5)
 	elif _em_chamas():
 		Poderes.explosao(get_parent(), global_position + Vector3.UP * 0.2, 0.7)
-		Poderes.anel_de_choque(get_parent(), global_position, 3.8, 8, 0.4)
+		Poderes.anel_de_choque(get_parent(), global_position, 3.8, _d(8), 0.4)
 	if _dist_jogador() < 2.1 and absf(player.global_position.y - global_position.y - 1.0) < 1.6:
-		if Poderes.ferir(player, 16 if longo else 14, global_position, 4.0, 0.8, 1.2):
+		if Poderes.ferir(player, _d(16 if longo else 14), global_position, 4.0, 0.8, 1.2):
 			Poderes.som_3d(self, SONS + "garra_carne.ogg", 0.0, _rng.randf_range(0.9, 1.1))
 			falar("riso")
 	_poleiro_atual = Vector3.INF
@@ -890,7 +896,7 @@ func _bolas() -> void:
 		if not await _ate(0.34 / (1.25 * r), serie):
 			return
 		var mao: Vector3 = pose.mao_dir_mundo if pose.mao_dir_mundo != Vector3.ZERO else global_position + Vector3.UP * 2.0
-		Poderes.bola_de_fogo(get_parent(), mao, player, 13.0 + 1.5 * fase, 9, 0.5 + 0.1 * fase)
+		Poderes.bola_de_fogo(get_parent(), mao, player, 13.0 + 1.5 * fase, _d(9), 0.5 + 0.1 * fase)
 		Poderes.som_3d(self, SOM_BOLA, -2.0, _rng.randf_range(1.05, 1.25))
 		if not await _ate(0.36 / (1.25 * r), serie):
 			return
@@ -917,7 +923,7 @@ func _chuva() -> void:
 		v.y = 0.0
 		var p := player.global_position + v * _rng.randf_range(0.3, 0.9) \
 			+ Vector3(_rng.randf_range(-3.5, 3.5), 0.0, _rng.randf_range(-3.5, 3.5))
-		Poderes.pilar_de_fogo(get_parent(), _no_chao(p + Vector3.UP * 2.0), 1.0, 11, 1.3)
+		Poderes.pilar_de_fogo(get_parent(), _no_chao(p + Vector3.UP * 2.0), 1.0, _d(11), 1.3)
 		if not await _ate(0.22, serie):
 			return
 	_tocar("liberar", 0.1)
@@ -969,13 +975,13 @@ func _labareda() -> void:
 	for k in 8:
 		var a := TAU * k / 8.0 + _rng.randf() * 0.3
 		var p := centro + Vector3(cos(a), 0.0, sin(a)) * 7.0
-		Poderes.pilar_de_fogo(get_parent(), _no_chao(p + Vector3.UP * 2.0), 0.45, 12, 1.5)
+		Poderes.pilar_de_fogo(get_parent(), _no_chao(p + Vector3.UP * 2.0), 0.45, _d(12), 1.5)
 	if is_instance_valid(player):
 		var d := _dist_xz(player.global_position, centro)
 		if d < 5.5:
-			Poderes.ferir(player, 24, centro, 6.0, 1.2, 1.4)
+			Poderes.ferir(player, _d(24), centro, 6.0, 1.2, 1.4)
 		elif d < 10.0:
-			Poderes.ferir(player, 14, centro, 4.0, 0.6, 1.0)
+			Poderes.ferir(player, _d(14), centro, 4.0, 0.6, 1.0)
 	if arena and arena.has_method("boca_avisar"):
 		arena.boca_avisar(false)
 	_acender_chamas()
@@ -1096,6 +1102,10 @@ func _rugido_de_fase(f: int) -> void:
 
 # ================================================================== acertar
 
+func _d(dano: int) -> int:
+	return maxi(1, int(round(dano * DANO_MULT)))
+
+
 func _acertar(alcance: float, angulo: float, dano: int, empurrao: float) -> bool:
 	if not is_instance_valid(player):
 		return false
@@ -1107,7 +1117,7 @@ func _acertar(alcance: float, angulo: float, dano: int, empurrao: float) -> bool
 	var frente := -global_basis.z
 	if rel.length() > 0.9 and rad_to_deg(frente.angle_to(rel.normalized())) > angulo:
 		return false
-	var ok := Poderes.ferir(player, int(dano * (1.0 + 0.15 * (fase - 1))), global_position, empurrao, 0.0, 1.1)
+	var ok := Poderes.ferir(player, _d(int(dano * (1.0 + 0.15 * (fase - 1)))), global_position, empurrao, 0.0, 1.1)
 	if ok:
 		Poderes.som_3d(self, SONS + "garra_carne.ogg", 0.0, _rng.randf_range(0.9, 1.1))
 	return ok

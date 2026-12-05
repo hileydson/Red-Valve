@@ -250,6 +250,31 @@ func _animar_objetivo_novo() -> void:
 		som.finished.connect(som.queue_free)
 
 
+## O objetivo (e o aviso) SEMPRE logo abaixo do minimapa que estiver na tela
+## — no alto, ou embaixo do medidor da cogblade no Capítulo 5. Sem minimapa,
+## abaixo do medidor (se houver) ou na altura de sempre.
+func _posicionar_objetivo() -> void:
+	var topo := OBJETIVO_MARGEM_TOPO
+	var achou := false
+	for m in get_tree().get_nodes_in_group("mapa_cidade"):
+		if m is CanvasLayer and (m as CanvasLayer).visible and m.has_method("base_px") and m.is_inside_tree() \
+				and m.can_process():
+			topo = float(m.base_px()) + 16.0
+			achou = true
+			break
+	if not achou:
+		var p := get_tree().get_first_node_in_group("player")
+		var cog = p.get("cogblade_hud") if p else null
+		if cog is Control and is_instance_valid(cog) and (cog as Control).is_visible_in_tree():
+			var c := cog as Control
+			topo = maxf(topo, c.global_position.y + c.size.y * c.scale.y + 16.0)
+	if is_instance_valid(_objetivo_label):
+		_objetivo_label.position.y = topo
+	if is_instance_valid(_aviso_mapa_label):
+		var abaixo := 24.0 if is_instance_valid(_objetivo_label) and _objetivo_label.modulate.a > 0.01 else 0.0
+		_aviso_mapa_label.position.y = topo + abaixo
+
+
 func esconder_objetivo() -> void:
 	if not is_instance_valid(_objetivo_label):
 		return
@@ -829,6 +854,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_objetivo_layer):
 		_objetivo_layer.visible = (GlobalEvents.is_maycow_normal or Eventos.maycow_amaldicoado()) \
 			and not _em_cutscene()
+		if _objetivo_layer.visible:
+			_posicionar_objetivo()
 		if _objetivo_novo and _objetivo_layer.visible and is_instance_valid(_objetivo_label) \
 				and _objetivo_label.text != "":
 			_objetivo_novo = false

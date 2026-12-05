@@ -169,8 +169,10 @@ func _stamina_infinita() -> bool:
 		return false
 	# levando o Jonny pro hospital o Maycow normal nao cansa; sem o amuleto
 	# (a cidade de gente, que ja' cobra iron rusk) tambem nao
+	# Capítulo 5: estamina infinita o capítulo inteiro (pedido de 2026-12-04;
+	# só o despertar fraco na igreja, acima, segura)
 	return infinite_stamina_test or _stamina_infinita_na_sessao or not _em_combate or carregando_jonny \
-		or SaveManager.realidade_normal()
+		or SaveManager.realidade_normal() or Eventos.capitulo_atual() == Eventos.CAPITULO_5
 
 
 ## Comeco do Capitulo 5: o Maycow acordou queimado no pentagrama da igreja e,
@@ -1474,6 +1476,35 @@ func recarregar_granola() -> void:
 	if combat: combat.recarregar_granola()
 
 
+## SALVA AO ENTRAR EM QUALQUER MAPA (2026-12-04: "sempre salve ao entrar
+## num mapa novo, salve tudo"). Cada cena salvava (ou não) por conta própria;
+## agora quem garante é o Maycow, que existe em todo mapa: alguns quadros
+## depois de a cena abrir — com a HUD dele de pé, pro sangue sair certo —
+## grava inventário, pentes, eventos, sangue e o lugar. A arena continua sem
+## virar checkpoint (`SaveManager._pode_virar_checkpoint`); visita de
+## cutscene (o prólogo passando pelo inferno 2), menu e cenas de teste ficam
+## de fora.
+func _salvar_ao_entrar() -> void:
+	for _i in 6:
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+	if not SaveManager.prolog_finished or SaveManager.sem_slot_escolhido:
+		return
+	var cena := get_tree().current_scene
+	if cena == null or not cena.is_ancestor_of(self) or not is_visible_in_tree():
+		return
+	var caminho := cena.scene_file_path
+	if caminho == "" or caminho.contains("main_menu") or caminho.contains("/tests/") \
+			or caminho.begins_with("res://tools/") or caminho.contains("trailer"):
+		return
+	if cena.has_method("_visita_de_cutscene") and cena.call("_visita_de_cutscene"):
+		return
+	if current_health <= 0:
+		return
+	SaveManager.save_game()
+
+
 ## Saindo da cena: o proximo Maycow nasce com este sangue (ver
 ## `SaveManager.sangue_entre_cenas`). Morto, o proximo nasce cheio.
 func _exit_tree() -> void:
@@ -1482,6 +1513,7 @@ func _exit_tree() -> void:
 
 func _ready():
 	carregar_pentes()
+	_salvar_ao_entrar.call_deferred()
 	# Capítulo 5 depois do amuleto quebrado: o Maycow é o parasita em toda cena
 	# (o modelo sai daqui, antes do _ready da cena)
 	if Eventos.maycow_amaldicoado():
@@ -1663,6 +1695,22 @@ func _ready():
 	var finalizacao_component = load("res://scripts/player/player_finalizacao.gd").new()
 	finalizacao_component.name = "PlayerFinalizacao"
 	add_child(finalizacao_component)
+
+	# Bala de socorro: sem nenhuma bala em arma nenhuma, um pacote da pistola
+	# aparece perto dele (e mais perto se ele não pegar em 20 s)
+	var socorro_component = load("res://scripts/player/player_municao_socorro.gd").new()
+	socorro_component.name = "PlayerMunicaoSocorro"
+	add_child(socorro_component)
+
+	# Capítulo 5: os rusks de cada morte contam na hora (a contagem da arena)
+	var rusks_component = load("res://scripts/player/player_rusks_na_hora.gd").new()
+	rusks_component.name = "PlayerRusksNaHora"
+	add_child(rusks_component)
+
+	# Em cutscene, nada na mão (roda mesmo com a física dele parada)
+	var mao_vazia_component = load("res://scripts/player/player_mao_vazia_na_cena.gd").new()
+	mao_vazia_component.name = "PlayerMaoVaziaNaCena"
+	add_child(mao_vazia_component)
 
 func update_ammo_ui() -> void:
 	var hud = get_node_or_null("PlayerHUD")
@@ -2239,8 +2287,13 @@ func _physics_process(delta: float) -> void:
 		# Dentro de algum lugar o amuleto apaga: o botao avisa por que nao abriu.
 		if normal_can_aim and Input.is_action_just_pressed("ui_amuleto") \
 				and SaveManager.tem_item("amuleto") and not SaveManager.amuleto_disponivel():
+			# contra a Drizzi o amuleto não vale: ela investe e o derruba
+			if SaveManager.no_cemiterio_contra_a_drizzi() and SaveManager.amuleto_no_chao.is_empty():
+				get_tree().call_group("chefe_drizzi", "tentou_o_amuleto")
+			elif not SaveManager.amuleto_no_chao.is_empty():
+				GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_AMULETO_NO_CHAO"))
 			# na rua, com ele fora do pescoço, o aviso é outro: falta pôr (R3 / H)
-			if Eventos.levando_jimmy():
+			elif Eventos.levando_jimmy():
 				GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_CAP5_AMULETO"))
 			else:
 				GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_AMULETO_GUARDADO" if SaveManager.realidade_normal() \
@@ -3166,6 +3219,42 @@ func cutscene_set_camera_current(is_current: bool) -> void:
 ## câmera por uma de 1ª pessoa própria, e o Maycow ficaria de pé dentro dela).
 ## Tem de ser aqui e não no chamador: `_physics_process` reescreve essa
 ## visibilidade todo quadro.
+## NADA NA MÃO EM CUTSCENE (2026-12-04, Capítulo 5): a cogblade e as mãos de
+## primeira pessoa são filhas da câmera dele — com a câmera da cena chegando
+## perto (o púlpito, a red valve da oficina, a viagem do portal) elas apareciam
+## soltas no quadro. Esconde tudo o que pende da câmera e da arma de terceira
+## pessoa, e devolve exatamente como estava quando a cena acaba.
+var _escondidos_pela_cena: Dictionary = {}
+
+func _esconder_o_que_tem_na_mao(esconder: bool) -> void:
+	if esconder:
+		for no in [crescent_cogblade, hand_with_pistol, hand_with_magic,
+				get_node_or_null("Camera3D/hand_with_pistol_2"), get_node_or_null("Camera3D/magic_hand_particles"),
+				amuleto_node]:
+			if no is Node3D and is_instance_valid(no) and (no as Node3D).visible:
+				_escondidos_pela_cena[no] = true
+				(no as Node3D).visible = false
+		for h in ["PlayerGunHold", "PlayerMk3Hold", "PlayerShotgunHold", "PlayerGranolaHold"]:
+			var hold := get_node_or_null("maycow_lopes_normal/Armature/Skeleton3D/" + h)
+			if hold and "suspensa" in hold and not hold.suspensa:
+				hold.suspensa = true
+				_escondidos_pela_cena[hold] = false
+	elif not _escondidos_pela_cena.is_empty():
+		for no in _escondidos_pela_cena:
+			if not is_instance_valid(no):
+				continue
+			if _escondidos_pela_cena[no] == false:
+				no.suspensa = false
+			elif no == hand_with_pistol:
+				hand_with_pistol.visible = _deve_mostrar_maos_fp() and not is_reloading
+			elif no == hand_with_magic or no == crescent_cogblade:
+				# as mãos e a cogblade só valem com a câmera dele na frente
+				(no as Node3D).visible = not GlobalEvents.is_maycow_normal or is_first_person
+			else:
+				(no as Node3D).visible = true
+		_escondidos_pela_cena.clear()
+
+
 func cutscene_set_model_hidden(hidden: bool) -> void:
 	_modelo_escondido_por_cena = hidden
 	if is_instance_valid(modelo_visual) and hidden:

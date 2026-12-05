@@ -38,6 +38,9 @@ const SOM_MORDIDAS := ["res://assets/sounds/igreja/mordida_1.ogg",
 	"res://assets/sounds/igreja/mordida_2.ogg", "res://assets/sounds/igreja/mordida_3.ogg"]
 const COR_POEIRA_TELA := Color(0.33, 0.29, 0.24)
 
+## O giro dela no `_vira`, em segundos do clipe `virar_*` (a cabeça sai antes).
+const GIRO_DE := 0.45
+const GIRO_ATE := 2.9
 ## Andando: ela vem a isto, ele recua a isto (m/s).
 const PASSO_DELA := 0.75
 const PASSO_DELE := 0.7
@@ -131,10 +134,17 @@ func _vira() -> void:
 	var g0: float = drizzi.global_rotation.y
 	var g1: float = drizzi.call("giro_para", _pes())
 	var delta := wrapf(g1 - g0, -PI, PI)
+	# o corpo VIRA (2026-12-04: ela girava parada, "sem movimento algum de
+	# virar"): o clipe põe a cabeça na frente, os ombros atrás e os passinhos
+	# dos pés; o giro do nó acontece no meio dele (GIRO_DE..GIRO_ATE do clipe,
+	# que tem 3,2 s), com a torção do clipe ainda armada
+	drizzi.call("tocar", &"virar_esq" if delta > 0.0 else &"virar_dir", 0.25)
 	fala("Drizzi", "CAP3_DRIZZI_2")
 	await fase(4.0, func(k: float) -> void:
-		drizzi.global_rotation.y = g0 + delta * suave(k)
+		var t := k * 4.0
+		drizzi.global_rotation.y = g0 + delta * suave(clampf((t - GIRO_DE) / (GIRO_ATE - GIRO_DE), 0.0, 1.0))
 		plantar(longe + _lado * k * 0.6, meio + Vector3.UP * 1.0))
+	drizzi.call("tocar", &"parada", 0.4)
 	await esperar_fala()
 
 
@@ -150,10 +160,19 @@ func _vem_atras_dele() -> void:
 	var falas := [[0.2, "CAP3_DRIZZI_3", 3.6], [4.0, "CAP3_DRIZZI_4", 3.9], [8.1, "CAP3_DRIZZI_5", 3.9]]
 	var ditas := {}
 	var dur := 11.5
+	# na ÚLTIMA frase ("o Jimmy confiava em você") os dois param: andando até
+	# o prompt, os dois iam de ré sem fim enquanto a fala esperava (2026-12-04)
+	var para_em: float = falas[-1][0]
+	var parados := {"ja": false}
 	await fase(dur, func(k: float) -> void:
 		var dt := get_process_delta_time()
-		_andar_drizzi(_rumo * PASSO_DELA * dt)
-		_andar_maycow(_rumo * PASSO_DELE * dt)
+		if k * dur < para_em:
+			_andar_drizzi(_rumo * PASSO_DELA * dt)
+			_andar_maycow(_rumo * PASSO_DELE * dt)
+		elif not parados["ja"]:
+			parados["ja"] = true
+			drizzi.call("tocar", &"parada", 0.5)
+			corpo.tocar(&"normal/Long_Breathe_and_Look_Around", 0.5)
 		_virar_maycow_para(drizzi.global_position)
 		var costas := -_rumo
 		var ombro: Vector3 = drizzi.global_position + costas * 2.1 + _lado * 0.75 + Vector3.UP * 2.05

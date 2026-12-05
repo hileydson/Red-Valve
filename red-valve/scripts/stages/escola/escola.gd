@@ -75,7 +75,12 @@ func _ready() -> void:
 	add_child(capitulo_1)
 	capitulo_1.iniciar(self)
 	if not capitulo_1.cuida_do_objetivo():
-		GlobalUtils.mostrar_objetivo(tr("OBJ_ESC_EXPLORAR"))
+		# depois da Drizzi (até ele entrar na red valve) o que se faz aqui é
+		# chegar ao portal do calabouço — não o corredor do Capítulo 1
+		if Eventos.objetivo_atual() == "OBJ_CAP3_RED_VALVE_ESCOLA":
+			GlobalUtils.mostrar_objetivo(tr("OBJ_ESC_PORTAL_CALABOUCO"))
+		else:
+			GlobalUtils.mostrar_objetivo(tr("OBJ_ESC_EXPLORAR"))
 
 
 ## Varre a cena atrás de corpo estático fora da layer do chão. Barato, roda uma

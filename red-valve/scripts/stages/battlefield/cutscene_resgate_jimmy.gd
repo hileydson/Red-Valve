@@ -140,9 +140,10 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	# a volta fica do lado de fora da jaula (do lado da praça): de um flanco
 	# até quase de frente
 	var g0 := atan2(porta_dir.x, porta_dir.z) - deg_to_rad(75.0)
-	await fase(6.0, func(k: float) -> void:
-		var g := g0 + deg_to_rad(65.0) * suave(k)
-		var r := 2.3 - 0.5 * k
+	# (2026-12-04: "bem mais rápido e mais natural") o abraço é curto
+	await fase(3.2, func(k: float) -> void:
+		var g := g0 + deg_to_rad(40.0) * suave(k)
+		var r := 2.3 - 0.4 * k
 		plantar(meio + Vector3(sin(g) * r, 0.25 - 0.15 * k, cos(g) * r), meio))
 	if not vale():
 		return
@@ -213,6 +214,11 @@ func _montar_maycow() -> void:
 func _tocar(clipe: StringName, mistura: float) -> void:
 	if _ap == null or not _ap.has_animation(clipe):
 		push_warning("resgate: sem o clipe %s" % clipe)
+		return
+	# o Walking da captura anda DE RÉ: tocado ao contrário ele anda pra frente
+	# (2026-12-04: "os dois andando pra frente com a animação de andar pra trás")
+	if clipe == &"Walking":
+		_ap.play(clipe, mistura, -1.0, true)
 		return
 	_ap.play(clipe, mistura)
 

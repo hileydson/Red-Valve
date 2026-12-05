@@ -16,6 +16,11 @@
                 abertos, tremendo
   caida         (laco de 4 s) deitada de costas, fraca, respirando — o fim
                 da luta do cemiterio, nos bracos do Maycow
+  virar_esq /   (3,2 s) vira NO LUGAR pra esquerda / pra direita: a cabeca
+  virar_dir     sai na frente, depois os ombros, e os pes dao quatro passinhos.
+                O giro do corpo inteiro quem faz e' o codigo (o no' do ator
+                gira de 0,5 a 3,0 s); o clipe e' a torcao e os passos por cima
+                — a Drizzi do cemiterio virava "sem movimento algum de virar"
 
 O `conversando` (hospital) e' de costas pra camera: o que tem de ler e' o
 braco direito explicando, os ombros e a cabeca.
@@ -161,7 +166,8 @@ def clipes(rig, fontes):
     A.sequencia(rig, "parada", [(0.0, q_pe, p_pe), (4.0, q_pe, p_pe)],
                 laco=True, passo=2, extra=respira)
 
-    A.retarget(rig, ml, _acao(a_ml, "Walking"), "andar", laco=True, velocidade=0.85)
+    # o Walking da captura anda DE RÉ (ver retarget_lib): lido ao contrário
+    A.retarget(rig, ml, _acao(a_ml, "Walking"), "andar", laco=True, velocidade=0.85, reverso=True)
     A.retarget(rig, ml, _acao(a_ml, "Talk_Passionately"), "acusando", laco=True)
     q_cur = rig.pose(CURVADA)
     p_cur = rig.assentar(q_cur)
@@ -233,6 +239,61 @@ def clipes(rig, fontes):
         return pos
     A.sequencia(rig, "caida", [(0.0, q_ca, p_ca), (4.0, q_ca, p_ca)],
                 laco=True, passo=2, extra=fraca)
+
+    _virar(rig, "virar_esq", 1)
+    _virar(rig, "virar_dir", -1)
+
+
+VIRAR_DURACAO = 3.2
+
+
+def _virar(rig, nome, lado):
+    """`lado` +1 = pra esquerda dela (giro positivo em Z), -1 = pra direita."""
+    q_pe = rig.pose(EM_PE)
+    p_pe = rig.assentar(q_pe)
+
+    def env(t, a, b, c, d):
+        # 0 ate' a, sobe ate' b, fica ate' c, desce ate' d
+        if t <= a or t >= d:
+            return 0.0
+        if t < b:
+            u = (t - a) / (b - a)
+        elif t <= c:
+            return 1.0
+        else:
+            u = 1.0 - (t - c) / (d - c)
+        return u * u * (3.0 - 2.0 * u)
+
+    def gira(t, q, pos):
+        # a torcao: a cabeca lidera, os ombros vem atras, o quadril por ultimo
+        e_cab = env(t, 0.0, 0.45, 2.4, 3.1)
+        e_omb = env(t, 0.15, 0.7, 2.5, 3.15)
+        A.girar(rig, q, "spine", A.rz(lado * 9.0 * e_omb))
+        A.girar(rig, q, "chest", A.rz(lado * 9.0 * e_omb))
+        A.girar(rig, q, "neck", A.rz(lado * 12.0 * e_cab))
+        A.girar(rig, q, "head", A.rz(lado * 14.0 * e_cab))
+        # o peito sobe um pouco no comeco (o susto de quem ouve alguem atras)
+        A.girar(rig, q, "chest", A.em_torno((1, 0, 0), 3.0 * e_cab))
+        # quatro passinhos, a perna do lado da virada primeiro
+        desce = 0.0
+        for i in range(4):
+            t0 = 0.55 + i * 0.6
+            f = (t - t0) / 0.5
+            if 0.0 <= f <= 1.0:
+                s = math.sin(math.pi * f)
+                lado_perna = ".L" if (i % 2 == 0) == (lado > 0) else ".R"
+                A.girar(rig, q, "thigh" + lado_perna, A.em_torno((1, 0, 0), -20.0 * s))
+                A.girar(rig, q, "shin" + lado_perna, A.em_torno((1, 0, 0), 34.0 * s))
+                A.girar(rig, q, "foot" + lado_perna, A.em_torno((1, 0, 0), -8.0 * s))
+                # o peso cai na outra perna: o quadril desce de leve
+                desce = max(desce, 0.018 * s)
+        # os bracos soltos acompanham atrasados
+        A.girar(rig, q, "upper_arm.L", A.rz(-lado * 6.0 * e_omb))
+        A.girar(rig, q, "upper_arm.R", A.rz(-lado * 6.0 * e_omb))
+        return pos - Vector((0, 0, desce))
+
+    A.sequencia(rig, nome, [(0.0, q_pe, p_pe), (VIRAR_DURACAO, q_pe, p_pe)],
+                passo=1, extra=gira)
 
 
 def _conversando(rig):
