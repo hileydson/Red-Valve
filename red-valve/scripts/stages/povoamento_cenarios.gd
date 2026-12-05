@@ -35,6 +35,11 @@ const CENAS_INIMIGO := {
 	"cobalt": "res://scenes/enemies/the_cobalt_husker.tscn",
 	"seraph": "res://scenes/enemies/shadow_seraph.tscn",
 	"rock": "res://scenes/enemies/shadow_rock.tscn",
+	"bizentty": "res://scenes/enemies/criaturas/bizentty.tscn",
+	"rukist": "res://scenes/enemies/criaturas/rukist.tscn",
+	"barat": "res://scenes/enemies/criaturas/barat.tscn",
+	"brutoy": "res://scenes/enemies/criaturas/brutoy.tscn",
+	"taran": "res://scenes/enemies/criaturas/taran.tscn",
 }
 ## Teto da distância em que o inimigo posto percebe o Maycow: o Cobalt vem com
 ## 50 m e, no inferno 2, puxaria meia espiral de uma vez.
@@ -168,25 +173,35 @@ const INIMIGOS_INFERNO_4_CAP4 := [
 	["vizinho", "enemy_8"], ["cobalt", "enemy_10"], ["rock", "enemy_12"],
 	["vizinho", "enemy_14"], ["cobalt", "enemy_16"], ["vizinho", "enemy_18"],
 ]
+## A CRIATURA DO CAPÍTULO 4 (2026-12-05): o Brutoy, o carrasco da cidade dos
+## enlutados, nos marcadores livres do caminho dos infernos 3 e 4.
+const BRUTOY_INFERNO_3_CAP4 := [["brutoy", "enemy_11"], ["brutoy", "enemy_19"], ["brutoy", "enemy_29"]]
+const BRUTOY_INFERNO_4_CAP4 := [["brutoy", "enemy_11"], ["brutoy", "enemy_19"]]
+## A CRIATURA DO CAPÍTULO 5: o Taran, o rei deposto, nos infernos 1 e 2 (o
+## reino dele) — dois em cada, fixos; os outros quatro novos entram no rodízio.
+const TARAN_INFERNO_1_CAP5 := [["taran", "enemy_13"], ["taran", "enemy_31"]]
+const TARAN_INFERNO_2_CAP5 := [["taran", "enemy_20"], ["taran", "enemy_38"]]
 ## CAPÍTULO 5 ("cheios de todos os inimigos comuns"): além das listas fixas,
 ## um a cada `CAP5_A_CADA` marcadores livres ganha um, girando os tipos.
 const CAP5_A_CADA := 3
-const CAP5_TIPOS := ["zumbi", "vizinho", "cobalt", "seraph", "rock"]
+const CAP5_TIPOS := ["zumbi", "vizinho", "cobalt", "seraph", "rock", "bizentty", "rukist", "barat", "brutoy"]
 
 
 ## Cena -> [itens, lekrosos, inimigos comuns].
 static func _do_cenario(caminho: String) -> Array:
 	match caminho:
 		"res://scenes/stages/inferno/inferno.tscn":
-			return [ITENS_INFERNO_1, LEKROSOS_INFERNO_1, INIMIGOS_INFERNO_1]
+			return [ITENS_INFERNO_1, LEKROSOS_INFERNO_1,
+				INIMIGOS_INFERNO_1 + (TARAN_INFERNO_1_CAP5 if Eventos.capitulo_atual() == Eventos.CAPITULO_5 else [])]
 		"res://scenes/stages/inferno_2/inferno_2.tscn":
-			return [ITENS_INFERNO_2, LEKROSOS_INFERNO_2, INIMIGOS_INFERNO_2]
+			return [ITENS_INFERNO_2, LEKROSOS_INFERNO_2,
+				INIMIGOS_INFERNO_2 + (TARAN_INFERNO_2_CAP5 if Eventos.capitulo_atual() == Eventos.CAPITULO_5 else [])]
 		"res://scenes/stages/inferno_3/inferno_3.tscn":
 			return [ITENS_INFERNO_3, LEKROSOS_INFERNO_3,
-				INIMIGOS_INFERNO_3_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
+				INIMIGOS_INFERNO_3_CAP4 + BRUTOY_INFERNO_3_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
 		"res://scenes/stages/inferno_4/inferno_4.tscn":
 			return [ITENS_INFERNO_4, LEKROSOS_INFERNO_4,
-				INIMIGOS_INFERNO_4_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
+				INIMIGOS_INFERNO_4_CAP4 + BRUTOY_INFERNO_4_CAP4 if Eventos.capitulo_atual() == Eventos.CAPITULO_4 else []]
 		"res://scenes/stages/cemiterio/cemiterio.tscn":
 			return [ITENS_CEMITERIO, [], []]
 	return [[], [], []]

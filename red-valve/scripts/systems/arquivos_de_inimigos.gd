@@ -26,6 +26,11 @@ const ARQUIVO_DO_TIPO := {
 	"vizinho": "inimigo_vizinho",
 	"seraph": "inimigo_shadow_seraph",
 	"rock": "inimigo_shadow_rock",
+	"bizentty": "inimigo_bizentty",
+	"rukist": "inimigo_rukist",
+	"barat": "inimigo_barat",
+	"brutoy": "inimigo_brutoy",
+	"taran": "inimigo_taran",
 	"dona_nice": "chefe_dona_nice",
 	"grizzolito": "chefe_grizzolito",
 	"drizzi": "chefe_drizzi",
@@ -70,6 +75,11 @@ static func tipo_do_inimigo(corpo: Node) -> String:
 	var caminho := sc.resource_path if sc else ""
 	if caminho.contains("lekroso"):
 		return "lekroso"
+	# as criaturas (scripts/enemies/criaturas/<nome>.gd)
+	if caminho.contains("/criaturas/"):
+		var nome := caminho.get_file().get_basename()
+		if ARQUIVO_DO_TIPO.has(nome):
+			return nome
 	if caminho.contains("grizzolito"):
 		return "grizzolito"
 	if caminho.contains("drizzi_monstro"):

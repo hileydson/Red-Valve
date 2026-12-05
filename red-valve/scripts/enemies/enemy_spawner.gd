@@ -247,14 +247,25 @@ func _monta_tipos() -> void:
 	if cap >= Eventos.CAPITULO_5:
 		_registra_tipo("seraph", seraph_scene, "res://scenes/enemies/shadow_seraph.tscn",
 			seraph_max_active, seraph_min_interval, seraph_max_interval, seraph_aproximacao)
+	# AS CRIATURAS (2026-12-05): cada capítulo traz a sua, e ela continua
+	# nos seguintes, como os outros tipos. Uma de cada viva por vez.
+	for cri in CRIATURAS:
+		if cap >= int(cri[1]):
+			_registra_tipo(String(cri[0]), null, "res://scenes/enemies/criaturas/%s.tscn" % String(cri[0]),
+				1, CRIATURA_INTERVALO.x, CRIATURA_INTERVALO.y, 26.0)
 	# A NOVIDADE DO CAPITULO (2026-12-04: "nao senti os inimigos novos, so'
 	# lekroso"): o tipo que o capitulo trouxe vem primeiro, com intervalo curto
 	# e sem disputar a vaga de "quem passeia". Os outros tipos dividem as vagas
 	# por quem tem menos vivos (ver `_physics_process`).
 	var novo: String = {Eventos.CAPITULO_2: "vizinho", Eventos.CAPITULO_3: "cobalt",
 		Eventos.CAPITULO_4: "rock", Eventos.CAPITULO_5: "seraph"}.get(cap, "")
+	# a criatura do capítulo também é novidade
+	var nova_criatura := ""
+	for cri in CRIATURAS:
+		if int(cri[1]) == cap:
+			nova_criatura = String(cri[0])
 	for tipo in _tipos:
-		if tipo["nome"] == novo:
+		if tipo["nome"] == novo or tipo["nome"] == nova_criatura:
 			tipo["novidade"] = true
 			tipo["min_intervalo"] = 7.0
 			tipo["max_intervalo"] = 14.0
@@ -266,6 +277,14 @@ func _monta_tipos() -> void:
 	_capitulo = cap
 	_pelo_raio()
 	_missao_do_jonny()
+
+
+## [criatura, capítulo em que ela chega] (`scripts/enemies/criaturas/`).
+## (Os números são os `Eventos.CAPITULO_*`: autoload não entra em constante.)
+const CRIATURAS := [
+	["bizentty", 1], ["rukist", 2], ["barat", 3], ["brutoy", 4], ["taran", 5],
+]
+const CRIATURA_INTERVALO := Vector2(55.0, 110.0)
 
 
 ## OS DIFERENTES CHEGAM NO RAIO (2026-12-05): na rua, todo inimigo que não é

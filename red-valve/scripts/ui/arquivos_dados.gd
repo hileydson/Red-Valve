@@ -136,6 +136,36 @@ const CATALOGO := [
 		"paragrafos": [["FILE_ROCK_1"], ["FILE_ROCK_2"], ["FILE_ROCK_3"]],
 	},
 	{
+		"id": "inimigo_bizentty",
+		"titulo": "FILE_BIZENTTY_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_bizentty.png",
+		"paragrafos": [["FILE_BIZENTTY_1"], ["FILE_BIZENTTY_2"], ["FILE_BIZENTTY_3"]],
+	},
+	{
+		"id": "inimigo_rukist",
+		"titulo": "FILE_RUKIST_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_rukist.png",
+		"paragrafos": [["FILE_RUKIST_1"], ["FILE_RUKIST_2"], ["FILE_RUKIST_3"]],
+	},
+	{
+		"id": "inimigo_barat",
+		"titulo": "FILE_BARAT_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_barat.png",
+		"paragrafos": [["FILE_BARAT_1"], ["FILE_BARAT_2"], ["FILE_BARAT_3"]],
+	},
+	{
+		"id": "inimigo_brutoy",
+		"titulo": "FILE_BRUTOY_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_brutoy.png",
+		"paragrafos": [["FILE_BRUTOY_1"], ["FILE_BRUTOY_2"], ["FILE_BRUTOY_3"]],
+	},
+	{
+		"id": "inimigo_taran",
+		"titulo": "FILE_TARAN_TITLE",
+		"imagem": "res://assets/images/arquivos/inimigos/inimigo_taran.png",
+		"paragrafos": [["FILE_TARAN_1"], ["FILE_TARAN_2"], ["FILE_TARAN_3"]],
+	},
+	{
 		"id": "chefe_grizzolito",
 		"titulo": "FILE_GRIZZOLITO_TITLE",
 		"imagem": "res://assets/images/arquivos/inimigos/chefe_grizzolito.png",

@@ -1,0 +1,47 @@
+Sons da criatura rukist.
+Compostos por tools/audio/gerar_sons_criaturas.py a partir de sons que o jogo
+ja tinha (nada baixado), mais sintese (estalos, zumbido, bolhas, rangido,
+metal, baques e vento):
+
+  assets/sounds/capitulo_4/erupcao_fogo.ogg
+  assets/sounds/capitulo_5/grade_pancada.ogg
+  assets/sounds/enemies/growl_1.mp3
+  assets/sounds/enemies/growl_2.mp3
+  assets/sounds/enemies/growl_3.mp3
+  assets/sounds/enemies/inimigo_1_voice_attack.mp3
+  assets/sounds/enemies/scary_smile.mp3
+  assets/sounds/enemies/seco_scream.mp3
+  assets/sounds/enemies/the_cobalt_husker/growl_1.mp3
+  assets/sounds/enemies/zombies/zombie_1_attack.mp3
+  assets/sounds/enemies/zombies/zombie_2_attack.mp3
+  assets/sounds/enemies/zombies/zombie_dead.mp3
+  assets/sounds/enemies/zombies/zombie_girl_attack.mp3
+  assets/sounds/igreja/baba.ogg
+  assets/sounds/igreja/cuspe.ogg
+  assets/sounds/igreja/dano_monstro_1.ogg
+  assets/sounds/igreja/dano_monstro_2.ogg
+  assets/sounds/igreja/gosma_cai.ogg
+  assets/sounds/igreja/grito_monstro.ogg
+  assets/sounds/igreja/morte_monstro.ogg
+  assets/sounds/igreja/pescoco_torcendo.ogg
+  assets/sounds/igreja/respiracao_monstro.ogg
+  assets/sounds/igreja/rugido_monstro.ogg
+  assets/sounds/igreja/sussurro_culto.ogg
+  assets/sounds/igreja/teleporte_some.ogg
+  assets/sounds/igreja/teleporte_surge.ogg
+  assets/sounds/igreja/transformacao_ossos.ogg
+  assets/sounds/pastor/chao_pancada.ogg
+  assets/sounds/pastor/machado_carne.ogg
+  assets/sounds/pastor/machado_vento.ogg
+  assets/sounds/pastor/pastor_dor_1.ogg
+  assets/sounds/pastor/pastor_dor_2.ogg
+  assets/sounds/pastor/pastor_dor_3.ogg
+  assets/sounds/pastor/pastor_esforco_1.ogg
+  assets/sounds/pastor/pastor_esforco_3.ogg
+  assets/sounds/pastor/pastor_morte.ogg
+  assets/sounds/pastor/pastor_riso_1.ogg
+  assets/sounds/pastor/pastor_rugido_1.ogg
+  assets/sounds/pastor/pastor_rugido_2.ogg
+  assets/sounds/pastor/pastor_rugido_3.ogg
+
+Ver os CREDITOS.txt das pastas de origem (igreja, pastor, enemies).

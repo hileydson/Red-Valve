@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/criaturas/rukist.gd" id="1_rukist"]
+
+[node name="rukist" type="CharacterBody3D" groups=["enemies"]]
+editor_description = "Criatura (rukist.gd sobre criatura.gd). Tudo e' montado pelo script: o modelo (rukist_rig.glb, de tools/blender/criaturas/), as caixas de acerto, o sangue e o cerebro."
+script = ExtResource("1_rukist")

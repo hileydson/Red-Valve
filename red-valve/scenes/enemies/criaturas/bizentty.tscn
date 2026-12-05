@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/criaturas/bizentty.gd" id="1_biz"]
+
+[node name="bizentty" type="CharacterBody3D" groups=["enemies"]]
+editor_description = "Bizentty, a criatura do Capitulo 1. Tudo e' montado pelo script (bizentty.gd sobre criatura.gd): o modelo (bizentty_rig.glb, de tools/blender/criaturas/), as caixas de acerto, o sangue e o cerebro."
+script = ExtResource("1_biz")

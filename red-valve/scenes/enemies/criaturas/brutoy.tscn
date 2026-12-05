@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/criaturas/brutoy.gd" id="1_brutoy"]
+
+[node name="brutoy" type="CharacterBody3D" groups=["enemies"]]
+editor_description = "Criatura (brutoy.gd sobre criatura.gd). Tudo e' montado pelo script: o modelo (brutoy_rig.glb, de tools/blender/criaturas/), as caixas de acerto, o sangue e o cerebro."
+script = ExtResource("1_brutoy")

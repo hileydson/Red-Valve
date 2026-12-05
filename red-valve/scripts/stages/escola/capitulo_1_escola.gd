@@ -34,6 +34,7 @@ const CutsceneQuadra := preload("res://scripts/stages/escola/cutscene_quadra.gd"
 const CutscenePortao := preload("res://scripts/stages/escola/cutscene_portao.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
+const CriaturasPostos := preload("res://scripts/enemies/criaturas/criaturas_postos.gd")
 const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 
 const CENA_GRIZZOLITO := "res://scenes/enemies/grizzolito.tscn"
@@ -410,6 +411,15 @@ func _escola_presa(ao_carregar: bool = false) -> void:
 static func povoar_escola_escura(dono: Node3D) -> void:
 	Municao.espalhar(dono, MUNICAO_ESCOLA + SERINGAS_ESCOLA + MUNICAO_DOS_CORREDORES)
 	LekrososPostos.espalhar(dono, LEKROSOS_ESCOLA + VAGANDO)
+	CriaturasPostos.espalhar(dono, BIZENTTY_ESCOLA, true)
+
+
+## A criatura do Capítulo 1 (2026-12-05): duas Bizentty nos corredores
+## compridos da escola escura, longe das salas dos lekrosos.
+const BIZENTTY_ESCOLA := [
+	["escola_bizentty_norte", "bizentty", Vector3(48.0, 2.0, 12.8)],
+	["escola_bizentty_sul", "bizentty", Vector3(22.0, 2.0, 54.5)],
+]
 
 
 ## OS QUE VAGAM PELOS CORREDORES (2026-12-05): poucos, cada um indo e voltando

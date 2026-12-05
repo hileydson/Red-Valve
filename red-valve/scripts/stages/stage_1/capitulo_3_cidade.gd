@@ -119,6 +119,17 @@ const LEKROSOS_ESPALHADOS := [
 	["floresta_lekroso_14", "lekroso_2", 0.87, 0.5],
 	["floresta_lekroso_15", "lekroso_6", 0.92, -0.2],
 ]
+## A CRIATURA DO CAPÍTULO 3 (2026-12-05): o Barat é da mata. Mesmo formato
+## dos lekrosos ([id, criatura, ponto no caminho, lado]) e o mesmo jeito de
+## nascer por perto (o chão do Terrain3D só existe perto da câmera); morto não
+## volta. Dois desde a primeira travessia, o terceiro na volta do cemitério.
+const BARAT_DA_MATA := [
+	["floresta_barat_1", "barat", 0.3, 0.05],
+	["floresta_barat_2", "barat", 0.66, -0.1],
+]
+const BARAT_DA_VOLTA := [["floresta_barat_3", "barat", 0.82, 0.1]]
+const CriaturasPostos := preload("res://scripts/enemies/criaturas/criaturas_postos.gd")
+
 ## E a cada dois lekrosos novos, um pacote de bala — da pistola ou da MK3,
 ## alternando — encostado numa árvore: [id, [caminho, lado], quantidade, tipo].
 const MUNICAO_DA_MATA := [
@@ -330,8 +341,10 @@ func _passo_lekrosos() -> void:
 	if not is_instance_valid(player):
 		return
 	var lista: Array = LEKROSOS_ESPALHADOS.duplicate()
+	lista.append_array(BARAT_DA_MATA)
 	if Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA):
 		lista.append_array(LEKROSOS_DA_FLORESTA)
+		lista.append_array(BARAT_DA_VOLTA)
 	var longe_de_tudo := not cidade.visible or not GlobalEvents.is_maycow_normal
 	var p := player.global_position
 	for it in lista:
@@ -359,7 +372,10 @@ func _nascer_lekroso(id: String, modelo: String, posto: Vector2) -> void:
 	if _terreno and _terreno.get("data"):
 		y = _terreno.data.get_height(Vector3(posto.x, 0.0, posto.y))
 	# o raio do lekrosos_postos desce de 3 m acima do chão
-	await LekrososPostos.espalhar(cidade, [[id, modelo, Vector3(posto.x, y + 3.0, posto.y)]])
+	if modelo.begins_with("lekroso"):
+		await LekrososPostos.espalhar(cidade, [[id, modelo, Vector3(posto.x, y + 3.0, posto.y)]])
+	else:
+		await CriaturasPostos.espalhar(cidade, [[id, modelo, Vector3(posto.x, y + 3.0, posto.y)]])
 	var lek := cidade.get_node_or_null(id)
 	if lek == null:
 		_lekrosos.erase(id)

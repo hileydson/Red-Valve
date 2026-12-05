@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/criaturas/foto_criatura.gd" id="1_foto"]
+
+[node name="foto_criatura" type="Node3D"]
+script = ExtResource("1_foto")
