@@ -314,6 +314,13 @@ static func _por_inimigo(cena: Node3D, tipo: String, marcador: String) -> void:
 	if not (raiz is CharacterBody3D):
 		var achados := raiz.find_children("*", "CharacterBody3D", true, false)
 		corpo = achados[0] if not achados.is_empty() else null
+	# O giro fica no CORPO, não na raiz de embrulho (2026-12-05): os inimigos
+	# escrevem o próprio giro com ângulos do mundo, e a raiz girada somava o
+	# giro dela por cima — o vizinho andava de lado e o zumbi agarrava de costas.
+	if corpo and corpo != raiz:
+		var g := (corpo as Node3D).global_transform
+		raiz.rotation = Vector3.ZERO
+		(corpo as Node3D).global_transform = g
 	if corpo and "distance_to_aproach" in corpo:
 		corpo.distance_to_aproach = minf(float(corpo.distance_to_aproach), PERCEPCAO_MAXIMA)
 

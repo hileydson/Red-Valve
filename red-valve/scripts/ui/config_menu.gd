@@ -2,7 +2,7 @@ extends CanvasLayer
 
 ## O MENU DE CONFIGURAÇÕES (refeito em 2026-12-05 no padrão do pause e do
 ## inventário): fundo escuro com brasa subindo, título com o filete vermelho,
-## abas no alto (LB/RB, teclas 2/1 ou clique) com um traço que desliza até a
+## abas no alto (LB/RB, teclas 1/2 ou clique) com um traço que desliza até a
 ## aba, e cada opção numa LINHA que acende com o foco (degradê vermelho, filete
 ## à esquerda, nome entrando um pouco). Os valores mudam ali mesmo, sem lista
 ## suspensa: `Seletor` (◀ valor ▶, o texto desliza pro lado da troca),
@@ -697,12 +697,12 @@ func _tecla(pai: Control, texto: String) -> Label:
 func _atualizar_dicas() -> void:
 	_dica_controle = GlobalEvents.usando_controle
 	if is_instance_valid(_dica_ant):
-		_dica_ant.text = "LB" if _dica_controle else "2"
-		_dica_prox.text = "RB" if _dica_controle else "1"
+		_dica_ant.text = "LB" if _dica_controle else "1"
+		_dica_prox.text = "RB" if _dica_controle else "2"
 	if is_instance_valid(_rodape):
 		var mudar := "◀ ▶" if _dica_controle else "← →"
 		var voltar := "B" if _dica_controle else "Esc"
-		var abas := "LB / RB" if _dica_controle else "2 / 1"
+		var abas := "LB / RB" if _dica_controle else "1 / 2"
 		_rodape.text = "%s  %s      %s  %s      %s  %s" % [mudar, tr("CONFIG_DICA_MUDAR"), abas,
 			tr("CONFIG_DICA_ABA"), voltar, tr("BTN_BACK")]
 
@@ -904,13 +904,14 @@ func _interruptor(ligado: bool) -> Interruptor:
 func _input(event: InputEvent) -> void:
 	var is_back = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B and event.pressed)
 
-	# ui_r1 é o LB / tecla 2 e ui_l1 o RB / tecla 1 (ver in_game_menu.gd)
-	if event.is_action_pressed("ui_r1"):
-		_ir_para_aba(maxi(0, tab_container.current_tab - 1))
-		get_viewport().set_input_as_handled()
-		return
-	elif event.is_action_pressed("ui_l1"):
-		_ir_para_aba(mini(tab_container.get_tab_count() - 1, tab_container.current_tab + 1))
+	# ui_r1 é o LB / tecla 2 e ui_l1 o RB / tecla 1: no controle o LB vai pra
+	# esquerda, no teclado o 1 vai pra esquerda e o 2 pra direita
+	if event.is_action_pressed("ui_r1") or event.is_action_pressed("ui_l1"):
+		var pra_esquerda: bool = event.is_action_pressed("ui_r1") != (event is InputEventKey)
+		if pra_esquerda:
+			_ir_para_aba(maxi(0, tab_container.current_tab - 1))
+		else:
+			_ir_para_aba(mini(tab_container.get_tab_count() - 1, tab_container.current_tab + 1))
 		get_viewport().set_input_as_handled()
 		return
 

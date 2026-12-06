@@ -860,12 +860,11 @@ func _input(event: InputEvent) -> void:
 		close_menu()
 		return
 
-	if event.is_action_pressed("ui_r1"):
-		current_tab = (current_tab - 1 + tabs.size()) % tabs.size()
-		GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/sair_menu.mp3")
-		update_ui()
-	elif event.is_action_pressed("ui_l1"):
-		current_tab = (current_tab + 1) % tabs.size()
+	# ui_r1 = LB / tecla 2 e ui_l1 = RB / tecla 1: no controle o LB vai pra
+	# esquerda, mas no teclado é o 1 que vai pra esquerda e o 2 pra direita
+	if event.is_action_pressed("ui_r1") or event.is_action_pressed("ui_l1"):
+		var pra_esquerda: bool = event.is_action_pressed("ui_r1") != (event is InputEventKey)
+		current_tab = (current_tab + (-1 if pra_esquerda else 1) + tabs.size()) % tabs.size()
 		GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/sair_menu.mp3")
 		update_ui()
 		

@@ -69,6 +69,9 @@ enum Act { NENHUMA, PEDREGULHO, ESPADA, PAREDE }
 ## Desliga o agarrao neste inimigo. Ele volta ao encostao comum (dano direto),
 ## igual ao de dentro da arena.
 @export var permite_agarrao: bool = true
+## A frente do corpo é o -Z (o `_encara` põe o -Z no alvo): o `player_grab` lê isto
+## pra virar o bicho DE FRENTE no agarrão, e não de costas.
+var frente_no_menos_z := true
 
 @export_group("Movimento")
 ## Passo de quando esta so vagando pela cidade. Pedra nao tem pressa.
@@ -984,9 +987,10 @@ func _encara(alvo: Vector3, delta: float) -> void:
 	# fixa baixa, uma virada de 180 graus levava quase dois segundos — e nesses
 	# dois segundos ele andava de lado com a animacao de andar pra frente, que
 	# era metade da sensacao de travamento.
-	var falta := absf(angle_difference(rotation.y, desejado))
+	# giro GLOBAL: o ângulo é do mundo e a raiz da cena pode vir girada
+	var falta := absf(angle_difference(global_rotation.y, desejado))
 	var v: float = turn_speed * (1.0 + falta * 0.55)
-	rotation.y = lerp_angle(rotation.y, desejado, clampf(delta * v, 0.0, 1.0))
+	global_rotation.y = lerp_angle(global_rotation.y, desejado, clampf(delta * v, 0.0, 1.0))
 
 
 # ==================================================== roteiro dos poderes

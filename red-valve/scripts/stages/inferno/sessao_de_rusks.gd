@@ -151,6 +151,13 @@ func _trazer(player: Node3D) -> void:
 				_corpo_atual = c
 				break
 	if _corpo_atual:
+		# O giro fica no CORPO, não na raiz de embrulho (2026-12-05): os inimigos
+		# escrevem o próprio giro com ângulos do mundo, e a raiz girada somava o
+		# giro dela por cima — o vizinho andava de lado e o zumbi agarrava de costas.
+		if _corpo_atual != raiz:
+			var g := _corpo_atual.global_transform
+			raiz.rotation = Vector3.ZERO
+			_corpo_atual.global_transform = g
 		if "distance_to_aproach" in _corpo_atual:
 			_corpo_atual.set("distance_to_aproach", 40.0)
 		if _corpo_atual.has_method("cacar_ja"):

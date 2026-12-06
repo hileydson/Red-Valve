@@ -1545,7 +1545,9 @@ func _de_frente_pro_caminho(delta: float) -> void:
 	if v.length() < 0.6:
 		return
 	var desejado := atan2(velocity.x, velocity.z)
-	rotation.y = lerp_angle(rotation.y, desejado, clampf(delta * 10.0, 0.0, 1.0))
+	# giro GLOBAL: a raiz da cena pode vir girada (o spawner a fazia olhar pro
+	# jogador) e o ângulo aqui é do mundo — escrito no local, ele andava de lado
+	global_rotation.y = lerp_angle(global_rotation.y, desejado, clampf(delta * 10.0, 0.0, 1.0))
 
 
 ## Caiu pra fora do mundo? Na cidade o criterio e' o absoluto de sempre. Na
@@ -1835,7 +1837,7 @@ func _encara(alvo: Vector3, delta: float) -> void:
 	# o angulo e' `atan2(dx, dz)` e NAO o `atan2(-dx, -dz)` do resto do Godot.
 	# Errar isto poe o vizinho andando de costas.
 	var desejado := atan2(alvo.x - global_position.x, alvo.z - global_position.z)
-	rotation.y = lerp_angle(rotation.y, desejado, clampf(delta * turn_speed, 0.0, 1.0))
+	global_rotation.y = lerp_angle(global_rotation.y, desejado, clampf(delta * turn_speed, 0.0, 1.0))
 
 
 # ====================================================== ROTEIRO DOS PODERES
@@ -2436,7 +2438,7 @@ func _dobra_para(destino: Vector3) -> void:
 	if is_instance_valid(player):
 		var olhar := Vector3(player.global_position.x, destino.y, player.global_position.z)
 		if destino.distance_to(olhar) > 0.3:
-			rotation.y = atan2(olhar.x - destino.x, olhar.z - destino.z)
+			global_rotation.y = atan2(olhar.x - destino.x, olhar.z - destino.z)
 
 	# O respiro entre sumir e aparecer. Curto, mas existe: sem ele o
 	# teletransporte vira um corte de video e o jogador nao registra o

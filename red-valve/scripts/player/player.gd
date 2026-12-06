@@ -1200,25 +1200,50 @@ var _dash_segurado := 0.0
 var _dash_impacto_disparado := false
 
 func _vigiar_dash_segurado(delta: float) -> void:
+	var comp = get_node_or_null("PlayerDash")
 	if not Habilidades.dash_de_impacto() or are_cutscene_inputs_blocked():
 		_dash_segurado = 0.0
+		if comp:
+			comp.carregando(-1.0)
 		return
 	_tutorial_do_dash_de_impacto()
 	if not Input.is_action_pressed("ui_dash"):
 		_dash_segurado = 0.0
 		_dash_impacto_disparado = false
+		if comp:
+			comp.carregando(-1.0)
 		return
 	_dash_segurado += delta
+	# segurando: a energia se junta em volta dele até soltar a investida
+	if comp and not _dash_impacto_disparado:
+		var tem_magia: bool = SaveManager.current_mp >= Habilidades.MAGIA_DASH_IMPACTO
+		comp.carregando(clampf(_dash_segurado / DASH_IMPACTO_SEGURAR, 0.0, 1.0) if tem_magia else -1.0)
 	if _dash_impacto_disparado or _dash_segurado < DASH_IMPACTO_SEGURAR:
 		return
 	_dash_impacto_disparado = true
+	if comp:
+		comp.carregando(-1.0)
 	if SaveManager.current_mp < Habilidades.MAGIA_DASH_IMPACTO:
 		GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_DASH_IMPACTO_SEM_MAGIA"))
 		return
 	SaveManager.current_mp -= Habilidades.MAGIA_DASH_IMPACTO
-	var comp = get_node_or_null("PlayerDash")
 	if comp and comp.has_method("dash_de_impacto"):
 		comp.dash_de_impacto()
+
+
+## NADA DE AGARRÃO NO DASH (2026-12-05: "ao invés de levar o dano ele me
+## agarra"): no dash, segurando o de impacto e um respiro logo depois dele, o
+## encostão do inimigo é engolido (`grab_from_touch` devolve true sem cena) —
+## quem encosta leva o atropelo, não pega o Maycow.
+const SEM_AGARRAO_DEPOIS_DO_IMPACTO := 0.6
+var _sem_agarrao_ate := 0.0
+
+func imune_a_agarrao() -> bool:
+	if is_dashing or dash_de_impacto_ativo:
+		return true
+	if _dash_segurado > 0.0 and Habilidades.dash_de_impacto():
+		return true
+	return Time.get_ticks_msec() / 1000.0 < _sem_agarrao_ate
 
 
 const TUTORIAL_DASH_IMPACTO := "tutorial_dash_impacto"
@@ -2297,6 +2322,11 @@ func _physics_process(delta: float) -> void:
 			dash_timer -= delta
 			if dash_timer <= 0:
 				is_dashing = false
+				if dash_de_impacto_ativo:
+					_sem_agarrao_ate = Time.get_ticks_msec() / 1000.0 + SEM_AGARRAO_DEPOIS_DO_IMPACTO
+					var comp_fim = get_node_or_null("PlayerDash")
+					if comp_fim and comp_fim.has_method("fim_do_impacto"):
+						comp_fim.fim_do_impacto()
 				dash_de_impacto_ativo = false
 		else:
 			# MOVIMENTO NORMAL (WALK/RUN)
@@ -3318,6 +3348,9 @@ func grab_from_touch(enemy: Node3D) -> bool:
 	# com o Jonny no colo nao ha' agarrao (nem ida pra arena): ele so' carrega
 	if carregando_jonny:
 		return false
+	# no dash ninguém pega o Maycow: o toque é engolido, sem cena e sem dano
+	if imune_a_agarrao():
+		return true
 	var comp = get_node_or_null("PlayerGrab")
 	if comp: return comp.grab_from_touch(enemy)
 	return false

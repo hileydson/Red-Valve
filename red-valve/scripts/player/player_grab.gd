@@ -938,13 +938,19 @@ func _mover_inimigo(inimigo: Node3D, destino: Vector3, duracao: float) -> void:
 	olhar.y = destino.y
 	if destino.distance_to(olhar) > 0.2:
 		var giro := atan2(olhar.x - destino.x, olhar.z - destino.z)
-		# as criaturas (`criatura.gd`) têm a frente no -Z: com o giro dos
-		# outros (frente no +Z) elas viravam de costas na hora do agarrão
+		# quem tem a frente no -Z (criaturas, zumbi/cobalt do enemy.gd, shadow
+		# rock e seraph) declara `frente_no_menos_z`: com o giro dos outros
+		# (frente no +Z) eles viravam de costas na hora do agarrão
 		if inimigo.get("frente_no_menos_z") == true:
 			giro += PI
-		# pelo lado mais curto (sem dar a volta inteira no tween)
-		giro = inimigo.rotation.y + wrapf(giro - inimigo.rotation.y, -PI, PI)
-		t.parallel().tween_property(inimigo, "rotation:y", giro, duracao)
+		# GLOBAL (2026-12-05): o zumbi, o vizinho e as sombras moram dentro de
+		# uma raiz que pode vir girada — o ângulo do mundo escrito no giro
+		# local deixava o bicho de lado ou de costas
+		var atual := inimigo.global_rotation.y
+		giro = atual + wrapf(giro - atual, -PI, PI)
+		t.parallel().tween_method(func(y: float) -> void:
+			if is_instance_valid(inimigo):
+				inimigo.global_rotation.y = y, atual, giro, duracao)
 
 
 func _atacar_inimigo(inimigo: Node3D) -> void:

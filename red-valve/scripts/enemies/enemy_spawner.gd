@@ -752,6 +752,13 @@ func _nasce(tipo: Dictionary, pos: Vector3, ppos: Vector3) -> void:
 	if corpo == null:
 		raiz.queue_free()
 		return
+	# O giro fica no CORPO, não na raiz de embrulho (2026-12-05): os inimigos
+	# escrevem o próprio giro com ângulos do mundo, e a raiz girada somava o
+	# giro dela por cima — o vizinho andava de lado e o zumbi agarrava de costas.
+	if corpo != raiz:
+		var g := corpo.global_transform
+		raiz.rotation = Vector3.ZERO
+		corpo.global_transform = g
 	var aprox := float(tipo.get("aproximacao", 0.0))
 	if aprox <= 0.0:
 		aprox = distance_to_aproach

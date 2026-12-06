@@ -186,7 +186,7 @@ CTRL_MAP_PAD,Back (Select),Back (Select),Back (Select),Back（Select）,Back（S
 CTRL_MAP_KB,M key,tecla M,tecla M,M 键,Mキー,tasto M
 CTRL_MENU_TAB,Switch Menu Tab,Trocar de aba no Menu,Cambiar de pestaña en el menú,切换菜单标签页,メニューのタブ切り替え,Cambia scheda nel menu
 CTRL_MENU_TAB_PAD,LB and RB,LB e RB,LB y RB,LB 和 RB,LBとRB,LB e RB
-CTRL_MENU_TAB_KB,keys 2 and 1,teclas 2 e 1,teclas 2 y 1,2 键和 1 键,2キーと1キー,tasti 2 e 1
+CTRL_MENU_TAB_KB,keys 1 and 2,teclas 1 e 2,teclas 1 y 2,1 键和 2 键,1キーと2キー,tasti 1 e 2
 CTRL_BACK,Back / Close,Voltar / Fechar,Volver / Cerrar,返回 / 关闭,戻る / 閉じる,Indietro / Chiudi
 CTRL_BACK_PAD,B,B,B,B,B,B
 CTRL_BACK_KB,Esc,Esc,Esc,Esc,Esc,Esc

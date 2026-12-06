@@ -53,6 +53,9 @@ const ACCEL = 4.0
 ## dano), igual ao de dentro da arena. Serve para encontros roteirizados onde
 ## uma cinemática de 4 segundos atrapalharia.
 @export var permite_agarrao: bool = true
+## A frente do corpo é o -Z (o `look_at` põe o -Z no alvo): o `player_grab` lê isto
+## pra virar o bicho DE FRENTE no agarrão, e não de costas.
+var frente_no_menos_z := true
 # ----------------------------------------
 
 # --- Sistema de Ataque Ranged ---
@@ -432,7 +435,8 @@ func _vaga_sem_ver(delta: float) -> void:
 	velocity.x = lerp(velocity.x, dir.x * SPEED, delta * ACCEL)
 	velocity.z = lerp(velocity.z, dir.z * SPEED, delta * ACCEL)
 	# Vira aos poucos pro caminho (o corpo olha pro -Z, como no look_at).
-	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), clampf(delta * 3.0, 0.0, 1.0))
+	# (global: o zumbi e o cobalt nascem dentro de uma raiz que pode vir girada)
+	global_rotation.y = lerp_angle(global_rotation.y, atan2(-dir.x, -dir.z), clampf(delta * 3.0, 0.0, 1.0))
 	if steps.playing == false and !dead:
 		steps.play()
 		_travel("walk")

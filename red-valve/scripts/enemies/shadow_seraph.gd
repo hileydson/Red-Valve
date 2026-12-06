@@ -71,6 +71,9 @@ enum Act { NENHUMA, ORBE, RAIO, FOGUETE, ESPADA, ESFERA, ANEL }
 ## Desliga o agarrao neste inimigo. Ele volta ao encostao comum (dano direto),
 ## igual ao de dentro da arena.
 @export var permite_agarrao: bool = true
+## A frente do corpo é o -Z (o `_encara` põe o -Z no alvo): o `player_grab` lê isto
+## pra virar o bicho DE FRENTE no agarrão, e não de costas.
+var frente_no_menos_z := true
 
 @export_group("Movimento")
 ## Passo de quando esta so vagando pela cidade.
@@ -1170,7 +1173,8 @@ func _encara(alvo: Vector3, delta: float) -> void:
 	# giro suave: o `look_at` seco dos outros inimigos faz o corpo estalar de
 	# um lado pro outro, e este aqui tem de se mover como bicho.
 	var desejado := atan2(global_position.x - alvo.x, global_position.z - alvo.z)
-	rotation.y = lerp_angle(rotation.y, desejado, clampf(delta * turn_speed, 0.0, 1.0))
+	# giro GLOBAL: o ângulo é do mundo e a raiz da cena pode vir girada
+	global_rotation.y = lerp_angle(global_rotation.y, desejado, clampf(delta * turn_speed, 0.0, 1.0))
 
 
 # ==================================================== roteiro dos poderes
