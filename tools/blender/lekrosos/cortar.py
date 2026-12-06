@@ -449,8 +449,13 @@ class Corte:
         # a mesma pele, pro teste de "esta' escondido" (sem os membros: o
         # braco do lado tamparia um ponto que esta' fora do tronco)
         pele = bvh
-        kd = KDTree(len(self.bm.verts))
-        for v in self.bm.verts:
+        # o peso de cada ponto da tigela vem do vertice de PELE DO CORPO mais
+        # perto — sem os membros (2026-12-06: com a mao pendurada do lado do
+        # quadril, a tigela do quadril pegava peso da mao e virava um fio
+        # vermelho esticado quando ele erguia o braco)
+        do_corpo = {v for f in base for v in f.verts}
+        kd = KDTree(len(do_corpo))
+        for v in do_corpo:
             kd.insert(v.co, v.index)
         kd.balance()
         pesos_de = [self.pesos(v) for v in self.bm.verts]

@@ -5,19 +5,19 @@
 ## membro: o membro inteiro cai (`pai` = quem esta' acima dele).
 
 const PECAS := {
-	"antebraco_l": {"tipo": "membro", "zona": "antebraco_l", "osso": "forearm.L", "centro": Vector3(0.2708, 1.0581, -0.0169), "normal": Vector3(0.1859, -0.9821, -0.0315), "raio": 0.0756, "massa": 1209, "pai": "braco_l", "junta": Vector3(0.2654, 1.1845, -0.0201)},
-	"antebraco_r": {"tipo": "membro", "zona": "antebraco_r", "osso": "forearm.R", "centro": Vector3(-0.2748, 1.0631, -0.0171), "normal": Vector3(-0.1527, -0.987, 0.0511), "raio": 0.0748, "massa": 1192, "pai": "braco_r", "junta": Vector3(-0.2704, 1.1854, -0.0365)},
+	"antebraco_l": {"tipo": "membro", "zona": "antebraco_l", "osso": "forearm.L", "centro": Vector3(0.2875, 1.0442, -0.011), "normal": Vector3(0.1588, -0.9873, -0.0085), "raio": 0.0659, "massa": 917, "pai": "braco_l", "junta": Vector3(0.2802, 1.1891, -0.0273)},
+	"antebraco_r": {"tipo": "membro", "zona": "antebraco_r", "osso": "forearm.R", "centro": Vector3(-0.2698, 1.0138, 0.0008), "normal": Vector3(-0.1465, -0.9891, 0.0141), "raio": 0.0673, "massa": 1335, "pai": "braco_r", "junta": Vector3(-0.2844, 1.1883, -0.0283)},
 	"barriga": {"tipo": "pedaco", "zona": "tronco", "osso": "spine", "centro": Vector3(0.0162, 1.1145, 0.1715), "normal": Vector3(0.0, 0.0, 1.0), "raio": 0.0850, "massa": 285},
-	"braco_l": {"tipo": "membro", "zona": "braco_l", "osso": "upper_arm.L", "centro": Vector3(0.2457, 1.3268, -0.0405), "normal": Vector3(0.9798, -0.1398, -0.143), "raio": 0.1592, "massa": 2036, "pai": "", "junta": Vector3(0.1941, 1.3799, -0.0242)},
-	"braco_r": {"tipo": "membro", "zona": "braco_r", "osso": "upper_arm.R", "centro": Vector3(-0.2504, 1.3275, -0.0347), "normal": Vector3(-0.9876, -0.1302, -0.0878), "raio": 0.1749, "massa": 2210, "pai": "", "junta": Vector3(-0.1877, 1.3715, -0.006)},
+	"braco_l": {"tipo": "membro", "zona": "braco_l", "osso": "upper_arm.L", "centro": Vector3(0.2667, 1.3263, -0.0065), "normal": Vector3(0.9294, -0.3688, 0.0146), "raio": 0.0767, "massa": 1351, "pai": "", "junta": Vector3(0.2312, 1.4861, 0.0233)},
+	"braco_r": {"tipo": "membro", "zona": "braco_r", "osso": "upper_arm.R", "centro": Vector3(-0.2703, 1.3276, -0.0084), "normal": Vector3(-0.8447, -0.5333, -0.0457), "raio": 0.0773, "massa": 1596, "pai": "", "junta": Vector3(-0.2338, 1.4933, 0.0234)},
 	"cabeca_nuca": {"tipo": "pedaco", "zona": "cabeca", "osso": "head", "centro": Vector3(-0.0029, 1.7508, -0.0604), "normal": Vector3(0.0, 0.1483, -0.9889), "raio": 0.0600, "massa": 524},
 	"cabeca_rosto_l": {"tipo": "pedaco", "zona": "cabeca", "osso": "head", "centro": Vector3(0.0722, 1.7341, 0.1137), "normal": Vector3(0.6541, 0.0503, 0.7547), "raio": 0.0500, "massa": 197},
 	"cabeca_rosto_r": {"tipo": "pedaco", "zona": "cabeca", "osso": "head", "centro": Vector3(-0.075, 1.7294, 0.1124), "normal": Vector3(-0.6541, 0.0503, 0.7547), "raio": 0.0500, "massa": 211},
 	"cabeca_topo": {"tipo": "pedaco", "zona": "cabeca", "osso": "head", "centro": Vector3(0.0054, 1.8591, 0.0423), "normal": Vector3(0.2357, 0.9428, -0.2357), "raio": 0.0580, "massa": 552},
 	"canela_l_frente": {"tipo": "pedaco", "zona": "canela_l", "osso": "shin.L", "centro": Vector3(0.1748, 0.3527, 0.0375), "normal": Vector3(0.0, 0.0, 1.0), "raio": 0.0620, "massa": 166},
 	"canela_r_frente": {"tipo": "pedaco", "zona": "canela_r", "osso": "shin.R", "centro": Vector3(-0.1632, 0.367, 0.0419), "normal": Vector3(0.0, 0.0, 1.0), "raio": 0.0620, "massa": 323},
-	"costas_l": {"tipo": "pedaco", "zona": "tronco", "osso": "upper_chest", "centro": Vector3(0.0696, 1.4792, -0.1706), "normal": Vector3(0.4104, 0.0, -0.9119), "raio": 0.0900, "massa": 111},
-	"costas_r": {"tipo": "pedaco", "zona": "tronco", "osso": "upper_chest", "centro": Vector3(-0.0761, 1.4846, -0.1708), "normal": Vector3(-0.4104, 0.0, -0.9119), "raio": 0.0900, "massa": 86},
+	"costas_l": {"tipo": "pedaco", "zona": "tronco", "osso": "upper_chest", "centro": Vector3(0.076, 1.474, -0.1703), "normal": Vector3(0.4104, 0.0, -0.9119), "raio": 0.0900, "massa": 121},
+	"costas_r": {"tipo": "pedaco", "zona": "tronco", "osso": "upper_chest", "centro": Vector3(-0.0833, 1.4763, -0.1706), "normal": Vector3(-0.4104, 0.0, -0.9119), "raio": 0.0900, "massa": 97},
 	"coxa_l_fora": {"tipo": "pedaco", "zona": "coxa_l", "osso": "thigh.L", "centro": Vector3(0.2148, 0.7348, -0.0093), "normal": Vector3(1.0, 0.0, 0.0), "raio": 0.0780, "massa": 165},
 	"coxa_l_frente": {"tipo": "pedaco", "zona": "coxa_l", "osso": "thigh.L", "centro": Vector3(0.1553, 0.7172, 0.1045), "normal": Vector3(0.0995, 0.0, 0.995), "raio": 0.0800, "massa": 371},
 	"coxa_l_tras": {"tipo": "pedaco", "zona": "coxa_l", "osso": "thigh.L", "centro": Vector3(0.1358, 0.6774, -0.0964), "normal": Vector3(0.0, 0.0, -1.0), "raio": 0.0780, "massa": 86},
@@ -35,8 +35,8 @@ const PECAS := {
 	"panturrilha_r": {"tipo": "pedaco", "zona": "canela_r", "osso": "shin.R", "centro": Vector3(-0.1433, 0.3697, -0.1207), "normal": Vector3(0.0, 0.0, -1.0), "raio": 0.0660, "massa": 40},
 	"peito_l": {"tipo": "pedaco", "zona": "tronco", "osso": "upper_chest", "centro": Vector3(0.0633, 1.4317, 0.156), "normal": Vector3(0.4104, 0.0, 0.9119), "raio": 0.0850, "massa": 626},
 	"peito_r": {"tipo": "pedaco", "zona": "tronco", "osso": "upper_chest", "centro": Vector3(-0.0791, 1.4278, 0.1583), "normal": Vector3(-0.4104, 0.0, 0.9119), "raio": 0.0850, "massa": 534},
-	"quadril_l": {"tipo": "pedaco", "zona": "cintura", "osso": "hips", "centro": Vector3(0.1697, 0.9295, 0.101), "normal": Vector3(0.8838, 0.0, 0.4679), "raio": 0.0750, "massa": 404},
-	"quadril_r": {"tipo": "pedaco", "zona": "cintura", "osso": "hips", "centro": Vector3(-0.1759, 0.9217, 0.099), "normal": Vector3(-0.8838, 0.0, 0.4679), "raio": 0.0750, "massa": 433},
+	"quadril_l": {"tipo": "pedaco", "zona": "cintura", "osso": "hips", "centro": Vector3(0.1694, 0.9295, 0.1011), "normal": Vector3(0.8838, 0.0, 0.4679), "raio": 0.0750, "massa": 405},
+	"quadril_r": {"tipo": "pedaco", "zona": "cintura", "osso": "hips", "centro": Vector3(-0.1746, 0.9213, 0.1001), "normal": Vector3(-0.8838, 0.0, 0.4679), "raio": 0.0750, "massa": 431},
 }
 
 ## Metros por ciclo de cada clipe de andar (animar.py).
