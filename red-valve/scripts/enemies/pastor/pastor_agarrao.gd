@@ -91,6 +91,8 @@ func _sequencia() -> void:
 	# a mão fecha no pescoço: a câmera vai pra ela
 	fp.tremer(0.03, 0.4)
 	_som_pastor("esforco")
+	# todo agarrão tem o berro do bicho (2026-12-06)
+	_som_pastor("rugido")
 	GlobalUtils.vibrate_controller(null, 0.8, 0.8, 0.3)
 	await _seguir_a_mao(0.35, 0.0, 12.0)
 	fp.tocar(&"agarrado", 1.0, 0.12)

@@ -224,6 +224,14 @@ func _preparar_aura() -> void:
 	_aura_selecao.pegar.connect(_pegar_aura)
 	_aura_chama = AuraDoAmuleto.chama(aura_tamanho)
 	altar.add_child(_aura_chama)
+	# o "?" amarelo no mapa, como nos púlpitos dos outros poderes
+	# (2026-12-06: sem ele o altar do primeiro poder passava despercebido).
+	# Sai junto com o altar quando a chama é pega.
+	var ponto = load("res://scripts/ui/ponto_no_mapa.gd").new()
+	ponto.name = "ponto_no_mapa"
+	ponto.tipo = "interrogacao"
+	ponto.sempre_visivel = true
+	altar.add_child(ponto)
 
 
 func _pegar_aura() -> void:

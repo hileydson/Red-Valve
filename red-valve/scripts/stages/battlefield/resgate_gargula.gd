@@ -209,6 +209,8 @@ func _sequencia() -> void:
 	if is_instance_valid(gargula):
 		gargula.voo_dirigido_frear()
 	fp.tocar(&"agarrado")
+	# pendurado nas garras: a câmera balança até ela soltar (2026-12-06)
+	fp.carregado = 1.0
 	_sons_do_agarrao()
 	_resmungos_ate(DUR_AGARRAO + DUR_SUBIDA)
 	fp.tremer(0.030, 0.6)
@@ -267,6 +269,7 @@ func _sequencia() -> void:
 	# embora enquanto o jogador despenca, e nao depois que ele bate.
 	_fugir(gargula, soltura, lado)
 	_sons_da_soltura()
+	fp.carregado = 0.0
 	fp.tocar(&"queda")
 	GlobalUtils.vibrate_controller(null, 0.6, 0.6, 0.3)
 	var caido := chao_alvo + Vector3.UP * ALTURA_CAIDO
@@ -341,7 +344,7 @@ const SOM_GEMIDO := "res://assets/sounds/capitulo_4/gemido_maycow.ogg"
 const SOM_PANCADA := "res://assets/sounds/amuleto_quebrado/pancada_1.ogg"
 const SONS_ESFORCO := "res://assets/sounds/amuleto_quebrado/esforco_%d.ogg"
 ## De quanto em quanto tempo ele resmunga no voo (s, sorteado no intervalo).
-const RESMUNGO_INTERVALO := Vector2(1.3, 2.4)
+const RESMUNGO_INTERVALO := Vector2(0.9, 1.7)
 var _asas: AudioStreamPlayer = null
 var _proximo_resmungo := 0.0
 var _ultimo_esforco := 0
@@ -412,7 +415,7 @@ func _resmungos_ate(dur: float) -> void:
 	var fim := _agora() + dur
 	await get_tree().create_timer(2.4, false).timeout
 	while is_inside_tree() and _agora() < fim:
-		_resmungar(randf_range(0.9, 1.02), randf_range(-6.0, -2.0))
+		_resmungar(randf_range(0.9, 1.02), randf_range(-4.0, 0.0))
 		await get_tree().create_timer(randf_range(RESMUNGO_INTERVALO.x, RESMUNGO_INTERVALO.y), false).timeout
 
 

@@ -77,6 +77,9 @@ const LEKROSOS_INFERNO_4 := [
 	["inferno_4_lekroso_17", "lekroso_4", Vector3(18.75, 18.22, -261.25)],
 	["inferno_4_lekroso_9", "lekroso_5", Vector3(3.75, 42.41, -76.25)],
 	["inferno_4_lekroso_14", "lekroso_6", Vector3(26.25, 42.88, -166.25)],
+	# a subida da escada até o mirante (2026-12-06), entre a MK3 e a seringa
+	["inferno_4_lekroso_subida_1", "lekroso_7", Vector3(11.62, 37.20, -60.00)],
+	["inferno_4_lekroso_subida_2", "lekroso_1", Vector3(21.31, 32.50, -45.68)],
 ]
 
 const ITENS_INFERNO_1 := [
@@ -207,6 +210,29 @@ static func _do_cenario(caminho: String) -> Array:
 	return [[], [], []]
 
 
+## O inferno 4 é escuro e a lanterna entra apagada nele: os itens da subida da
+## escada ficavam no breu — o indicador aparecia, o item não (2026-12-06).
+## Cada um ganha uma luz fraca e quente em cima, que sai junto quando é pego.
+const CENAS_ITENS_ACESOS := ["res://scenes/stages/inferno_4/inferno_4.tscn"]
+
+static func _espalhar_acesos(cena: Node3D, itens: Array) -> void:
+	await Municao.espalhar(cena, itens, false, true)
+	if not is_instance_valid(cena):
+		return
+	for it in itens:
+		var no := cena.get_node_or_null(String(it[0])) as Node3D
+		if no == null or no.get_node_or_null("luz_do_item") != null:
+			continue
+		var luz := OmniLight3D.new()
+		luz.name = "luz_do_item"
+		luz.position = Vector3(0.0, 0.7, 0.0)
+		luz.omni_range = 2.6
+		luz.light_energy = 1.5
+		luz.light_color = Color(1.0, 0.82, 0.55)
+		luz.shadow_enabled = false
+		no.add_child(luz)
+
+
 static func _criatura_do_capitulo(marcadores: Array) -> Array:
 	var nome := String(CRIATURA_DO_CAPITULO.get(Eventos.capitulo_atual(), ""))
 	var saida: Array = []
@@ -222,7 +248,10 @@ static func povoar(cena: Node3D) -> void:
 	cena.set_meta("cenario_povoado", true)
 	var tudo := _do_cenario(cena.scene_file_path)
 	if not tudo[0].is_empty():
-		Municao.espalhar(cena, tudo[0], false, true)
+		if CENAS_ITENS_ACESOS.has(cena.scene_file_path):
+			_espalhar_acesos(cena, tudo[0])
+		else:
+			Municao.espalhar(cena, tudo[0], false, true)
 	_fartura_do_capitulo_5(cena)
 	if not tudo[1].is_empty():
 		LekrososPostos.espalhar(cena, tudo[1])

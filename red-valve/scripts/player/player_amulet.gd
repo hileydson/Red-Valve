@@ -1283,6 +1283,9 @@ func _carencia_apos_voltar() -> void:
 		player.invulnerable = false
 
 
+## Ligado enquanto a contagem está na tela (o `player_rusks_na_hora` espera).
+var contando_rusks := false
+
 func _play_iron_rusks_tally() -> void:
 	var earned = SaveManager.iron_rusks_pending
 	if earned <= 0: return
@@ -1291,9 +1294,13 @@ func _play_iron_rusks_tally() -> void:
 	var target_layer = player.iron_rusks_value_label.get_parent()
 	if not target_layer: return
 
+	contando_rusks = true
+	# veio de finalização: o número sai maior e vermelho (2026-12-06)
+	var da_finalizacao: bool = SaveManager.rusks_da_finalizacao_pendentes > 0
+	SaveManager.rusks_da_finalizacao_pendentes = 0
 	var tally_label = Label.new()
-	tally_label.add_theme_font_size_override("font_size", 80)
-	tally_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3, 1.0))
+	tally_label.add_theme_font_size_override("font_size", 104 if da_finalizacao else 80)
+	tally_label.add_theme_color_override("font_color", Color(1.0, 0.16, 0.12, 1.0) if da_finalizacao else Color(1.0, 0.85, 0.3, 1.0))
 	tally_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
 	tally_label.add_theme_constant_override("outline_size", 10)
 	tally_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -1320,6 +1327,7 @@ func _play_iron_rusks_tally() -> void:
 	await fly_tween.finished
 
 	tally_label.queue_free()
+	contando_rusks = false
 
 	SaveManager.iron_rusks_display += earned
 	SaveManager.iron_rusks_pending -= earned

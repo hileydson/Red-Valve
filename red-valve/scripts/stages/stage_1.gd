@@ -17,6 +17,8 @@ const TUTORIAL_AMULETO_TEXTOS := ["TUTORIAL_AMULET_1", "TUTORIAL_AMULET_2", "TUT
 # abertura da stage_1 (so na primeira vez, junto com ela).
 const OBJETIVO_ESPERA_APOS_INTRO := 6.0
 const OBJETIVO_PRIMEIRO_DURACAO := 30.0
+const DicaDeCorrer := preload("res://scripts/ui/dica_de_correr.gd")
+const DICA_CORRER_ESPERA := 15.0
 
 # Objetivo do Capitulo 1: nao entra junto com a abertura. Espera um tempo de
 # gameplay de VERDADE (ver _esperar_gameplay: pausa, cutscene e ida a arena nao
@@ -1021,6 +1023,7 @@ func _play_intro_text() -> void:
 		_mostrar_objetivo_da_historia(2.5)
 		return
 
+	_dica_de_correr()
 	if SaveManager.stage_1_intro_played:
 		return
 	SaveManager.stage_1_intro_played = true
@@ -1049,6 +1052,16 @@ func _play_intro_text() -> void:
 			break
 		GlobalUtils.hide_center_message("intro_stage_1")
 		await get_tree().create_timer(0.5, false).timeout
+
+
+## Prólogo (2026-12-06): uns 15 s de cidade e o canto superior direito sugere
+## o botão de correr (`dica_de_correr.gd`). Uma vez por chegada na cidade.
+func _dica_de_correr() -> void:
+	if not await _esperar_gameplay(DICA_CORRER_ESPERA):
+		return
+	if SaveManager.prolog_finished or player_na_oficina:
+		return
+	add_child(DicaDeCorrer.new())
 
 
 ## O título de capítulo: o nome bem grande, em vermelho, no meio da tela, e o

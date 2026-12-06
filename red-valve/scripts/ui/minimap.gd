@@ -77,6 +77,7 @@ const COR_TIPO := {
 }
 const COR_PADRAO := Color(0.85, 0.85, 0.85)
 const MarcaSaida := preload("res://scripts/ui/marca_saida.gd")
+const COR_SAIDA := Color(0.25, 0.95, 0.45)
 ## Amarelo de interrogação: nenhum tipo de ponto usa esta cor, então "amarelo"
 ## passa a significar "tem coisa aqui e o jogo não vai dizer o quê".
 const COR_INTERROGACAO := Color(1.0, 0.86, 0.25)
@@ -172,6 +173,12 @@ func _criar_marcadores() -> void:
 	var pontos: Array = MapaDados.pontos_vivos(get_tree(), dados_json)
 	if pontos_no_minimapa:
 		pontos = _dados.pontos + pontos
+	else:
+		# a SAÍDA entra sempre (2026-12-06: no minimapa da escola, que esconde
+		# os pontos fixos, não havia marca nenhuma de por onde sair)
+		for fixo in _dados.pontos:
+			if String(fixo.get("tipo", "")) == "saida":
+				pontos.append(fixo)
 	_marcas.visible = not pontos.is_empty()
 	for p in pontos:
 		var no := Control.new()
@@ -185,8 +192,18 @@ func _criar_marcadores() -> void:
 			_marcas.add_child(no)
 			continue
 		if tipo == "saida":
-			# a saída: disco verde com seta e anel pulsando (ver mapa_painel)
-			no.add_child(MarcaSaida.desenhar(6.5, Color(0.25, 0.95, 0.45), true))
+			# a saída: disco verde com seta e anel pulsando, e "SAÍDA" escrito
+			# do lado — como no mapa do menu (ver mapa_painel), só que menor
+			no.add_child(MarcaSaida.desenhar(9.0, COR_SAIDA, true))
+			var lb := Label.new()
+			lb.text = tr("MAP_SAIDA_CURTA")
+			lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lb.position = Vector2(12.0, -10.0)
+			lb.add_theme_font_size_override("font_size", 12)
+			lb.add_theme_color_override("font_color", COR_SAIDA)
+			lb.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+			lb.add_theme_constant_override("outline_size", 5)
+			no.add_child(lb)
 			_marcas.add_child(no)
 			continue
 		var cor: Color = COR_TIPO.get(tipo, COR_PADRAO)
@@ -364,10 +381,10 @@ func _pos_marcas(centro: Vector2) -> void:
 		var d := (_dados.uv(m.x, m.y) - centro) / raio_uv
 		var q := Vector2(d.x * c - d.y * s, d.x * s + d.y * c)
 		if q.length() > 0.94:
-			# o "?" amarelo (para onde ir, arma, poder) nao some longe: fica
-			# preso na borda, apontando a direcao. O resto some.
+			# o "?" amarelo (para onde ir, arma, poder) e a SAÍDA nao somem
+			# longe: ficam presos na borda, apontando a direcao. O resto some.
 			var ponto: Dictionary = no.get_meta("ponto", {})
-			if String(ponto.get("tipo", "")) != "interrogacao":
+			if not String(ponto.get("tipo", "")) in ["interrogacao", "saida"]:
 				no.visible = false
 				continue
 			q = q.normalized() * 0.94

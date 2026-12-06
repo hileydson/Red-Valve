@@ -312,6 +312,8 @@ var run_label: Label
 var run_option: Seletor
 var aim_assist_label: Label
 var aim_assist_check: Interruptor
+var balanco_check: Interruptor
+var balanco_label: Label
 var aim_strength_label: Label
 var aim_strength_slider: HSlider
 
@@ -1037,6 +1039,11 @@ func _build_gameplay_tab():
 	run_option.item_selected.connect(_on_run_selected)
 	run_label = _linha(vbox, tr("CONFIG_RUN_MODE"), run_option)
 
+	# Balanço da câmera na corrida (Maycow normal)
+	balanco_check = _interruptor(SaveManager.config.get("balanco_corrida", true))
+	balanco_check.toggled.connect(func(ligado: bool) -> void: SaveManager.config["balanco_corrida"] = ligado)
+	balanco_label = _linha(vbox, tr("CONFIG_BALANCO_CORRIDA"), balanco_check)
+
 	# Assistente de mira
 	aim_assist_check = _interruptor(SaveManager.config.get("aim_assist", true))
 	aim_assist_check.toggled.connect(_on_aim_assist_toggled)
@@ -1755,7 +1762,8 @@ func _on_lang_selected(index: int) -> void:
 	run_option.set_item_text(1, tr("CONFIG_RUN_TOGGLE"))
 
 	if is_instance_valid(aim_assist_label): aim_assist_label.text = tr("CONFIG_AIM_ASSIST")
-	for chave in [aim_assist_check, cel_check]:
+	if is_instance_valid(balanco_label): balanco_label.text = tr("CONFIG_BALANCO_CORRIDA")
+	for chave in [aim_assist_check, balanco_check, cel_check]:
 		var i := chave as Interruptor
 		if is_instance_valid(i):
 			i.texto_sim = tr("CONFIG_LIGADO")

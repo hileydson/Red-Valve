@@ -109,11 +109,12 @@ enum Perfil { ANCORA, CLASSICO, ABERTO }
 @export var partida_take_2: float = 0.0
 
 ## Take 3 (22s), o da transformacao. (O primeiro lugar tentado foi
-## 719, 0, -195; este aqui ficou melhor.)
-@export var ancora_take_3 := Vector3(566.0, 0.0, -318.0)
+## 719, 0, -195; depois 566, 0, -318, perto demais dos outros dois — em
+## 2026-12-06 ele mudou pra outra parte da cidade.)
+@export var ancora_take_3 := Vector3(780.0, 0.0, -170.0)
 @export var perfil_take_3: Perfil = Perfil.CLASSICO
 @export var busca_take_3: float = 30.0
-@export var partida_take_3: float = 28.0
+@export var partida_take_3: float = 35.5
 
 @export_group("Quanta gente")
 @export var qtd_take_1: int = 8
@@ -136,7 +137,7 @@ enum Perfil { ANCORA, CLASSICO, ABERTO }
 ## O mesmo pro take da transformacao, que dura mais que o triplo. O recuo de
 ## 10 m e o que estava bom; o empurrao pra frente vem do `partida_take_3`, que
 ## desloca as DUAS pontas e por isso nao encurta o percurso.
-@export var dolly_longo := Vector2(-10.0, 14.0)
+@export var dolly_longo := Vector2(-10.0, 8.0)
 ## Desvio lateral da camera em relacao ao eixo da rua, pra os moradores
 ## passarem AO LADO da lente e nao serem atropelados por ela.
 @export var desvio_camera: float = 1.5
@@ -254,14 +255,16 @@ func take_3() -> void:
 
 
 ## 32s — de volta na camera principal, la em cima: a mesma nevoa, agora do
-## tamanho da cidade, avancando por cima dos telhados.
+## tamanho da cidade, avancando por cima dos telhados. A camera (animacao
+## "intro") desce em direcao a oficina do Jimmy enquanto a tela apaga
+## (2026-12-06: antes ficava parada no alto e tremia).
 func take_cidade_tomada() -> void:
 	voltar_camera_principal()
 	_nevoa_pela_cidade()
-	# a nevoa do tamanho da cidade passa por baixo do voo: um ronco longo
+	# a nevoa do tamanho da cidade passa por baixo do voo: um ronco longo,
+	# sem tremor — a camera esta descendo suave ate a oficina
 	var filtro = _filtro()
 	if filtro:
-		filtro.tremer(0.32, 0.18)
 		filtro.som_grave(0.5)
 
 
@@ -703,7 +706,7 @@ func _nevoa_pela_cidade() -> void:
 	t.tween_property(muro, "global_position",
 		Vector3(perto.x, chao + 18.0, perto.z), dur_nevoa_cidade)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_baque()
+	_baque(false)
 
 
 ## Uma parede de fumaca escura, deitada no eixo X (largura) e fina no Z
@@ -918,11 +921,12 @@ func _coluna_de_fumaca(pos: Vector3, altura: float) -> GPUParticles3D:
 
 ## Bafo grave da virada. Nao e som posicional: a cutscene ja tem a trilha
 ## tocando e o que se quer aqui e um peso por baixo dela, nao um ponto no mapa.
-func _baque() -> void:
+func _baque(tremer: bool = true) -> void:
 	# o muro cai na rua: a camera sente antes de ver
 	var filtro = _filtro()
 	if filtro:
-		filtro.tremer(0.45, 0.35)
+		if tremer:
+			filtro.tremer(0.45, 0.35)
 		filtro.pulso("aberration", 0.006, 1.2)
 	var stream := load(SOM_SOMBRA) as AudioStream
 	if stream == null:

@@ -610,6 +610,10 @@ var _pivo_anim: float = 0.0
 ## Cadência do andar de ré (a caminhada ao contrário): ele anda a 65% da
 ## velocidade pra trás; 0,78 encurta o passo sem deixar o pé patinando.
 const ANIM_ANDAR_DE_RE := 0.78
+## Intervalo entre duas pisadas de ré: o do andar (~0,52 s, o passos.mp3 de
+## 0,47 s no tom 0,9) dividido pela velocidade da animação de ré.
+const PASSO_RE_INTERVALO := 0.67
+var _passo_re_espera := 0.0
 const PAREDE_TEMPO_ANDANDO := 0.9
 const PAREDE_TEMPO_CORRENDO := 0.6
 ## Quão de frente tem de ser (cosseno entre o andar e a normal da parede):
@@ -2694,10 +2698,15 @@ func _physics_process(delta: float) -> void:
 					else:
 						playback.travel("walk")
 			
-			if !passos.playing and is_on_floor(): 
+			_passo_re_espera = maxf(_passo_re_espera - delta, 0.0)
+			if !passos.playing and is_on_floor() and (alinhamento >= -0.2 or _passo_re_espera <= 0.0):
 				if alinhamento < -0.2:
-					passos.pitch_scale = randf_range(0.95, 1.05)
+					# de ré a passada é mais lenta (`ANIM_ANDAR_DE_RE`): o mesmo
+					# tom do andar e um intervalo maior entre as pisadas
+					# (2026-12-06: o som corria na frente dos pés)
+					passos.pitch_scale = randf_range(0.85, 0.95)
 					passos.volume_db = -PASSOS_MAIS_BAIXO + randf_range(-15.0, -12.0)
+					_passo_re_espera = PASSO_RE_INTERVALO
 				elif is_running:
 					passos.pitch_scale = randf_range(1.15, 1.3)
 					passos.volume_db = -PASSOS_MAIS_BAIXO + randf_range(-12.0, -9.0)
@@ -3020,6 +3029,39 @@ func head_bob(delta: float):
 	# Mantém a câmera colada no marker com o balanço
 	if !transition_camera:
 		cam_atual.global_transform.origin = marker_referencia.global_transform.origin + pos_bob
+	_balanco_da_corrida(delta, cam_atual)
+
+
+## O BALANÇO DA CORRIDA (2026-12-06): correndo, o Maycow normal leva a câmera
+## num balanço leve — inclina pros lados a cada passada e cabeceia no passo.
+## Entra e sai suave, e o menu (Gameplay) desliga (`config.balanco_corrida`).
+## É somado por DIFERENÇA ao giro da câmera (o que se pôs no quadro anterior
+## sai antes de entrar o novo): quem mexe no giro dela continua mandando.
+const BALANCO_ROLAGEM := 0.014
+const BALANCO_CABECEIO := 0.007
+var _balanco_peso := 0.0
+var _balanco_aplicado := Vector2.ZERO
+var _balanco_camera: Camera3D = null
+
+func _balanco_da_corrida(delta: float, cam_atual: Camera3D) -> void:
+	var quer := GlobalEvents.is_maycow_normal and _run_toggle_active and not is_aiming \
+		and is_on_floor() and velocity.length() > 2.0 and not transition_camera \
+		and bool(SaveManager.config.get("balanco_corrida", true))
+	_balanco_peso = move_toward(_balanco_peso, 1.0 if quer else 0.0, delta * 3.0)
+	# trocou de câmera: tira o que estava na outra
+	if _balanco_camera != cam_atual:
+		if is_instance_valid(_balanco_camera):
+			_balanco_camera.rotation.z -= _balanco_aplicado.x
+			_balanco_camera.rotation.x -= _balanco_aplicado.y
+		_balanco_aplicado = Vector2.ZERO
+		_balanco_camera = cam_atual
+	var novo := Vector2.ZERO
+	if _balanco_peso > 0.0:
+		var fase: float = float(t_bob) * float(bob_freq)
+		novo = Vector2(sin(fase * 0.5) * BALANCO_ROLAGEM, -absf(sin(fase)) * BALANCO_CABECEIO) * _balanco_peso
+	cam_atual.rotation.z += novo.x - _balanco_aplicado.x
+	cam_atual.rotation.x += novo.y - _balanco_aplicado.y
+	_balanco_aplicado = novo
 	
 
 # Função auxiliar para não repetir código

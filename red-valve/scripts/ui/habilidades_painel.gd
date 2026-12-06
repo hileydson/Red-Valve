@@ -216,6 +216,9 @@ func desativar() -> void:
 
 func _itens_da_sub(sub: String) -> Array:
 	var ids: Array = []
+	# No prólogo a aba fica vazia (2026-12-06): as habilidades só aparecem do Cap. 1 em diante.
+	if not SaveManager.prolog_finished:
+		return ids
 	match sub:
 		"armas":
 			for a in Habilidades.ARMAS:

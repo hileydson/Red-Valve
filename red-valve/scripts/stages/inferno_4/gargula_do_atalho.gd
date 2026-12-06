@@ -104,6 +104,8 @@ func _roteiro() -> void:
 	if is_instance_valid(gargula):
 		gargula.voo_dirigido_frear()
 	fp.tocar(&"agarrado")
+	# pendurado nas garras: a câmera balança até ela soltar (2026-12-06)
+	fp.carregado = 1.0
 	_sons_do_agarrao()
 	fp.tremer(0.030, 0.6)
 	if is_instance_valid(filtro):
@@ -162,6 +164,7 @@ func _roteiro() -> void:
 	rumo_fim = rumo_fim.normalized() if rumo_fim.length() > 0.1 else -lado
 	_fugir(gargula, soltura, rumo_fim)
 	_sons_da_soltura()
+	fp.carregado = 0.0
 	fp.tocar(&"queda")
 	var de := fp.global_position
 	var caido := chao_alvo + Vector3.UP * (_altura_do_corpo + alt_olho)

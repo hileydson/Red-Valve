@@ -7,6 +7,8 @@ extends Node
 ## tela que voa pro canto, `player_amulet._play_iron_rusks_tally`). No
 ## Capítulo 5 a contagem roda logo depois da morte, fora da arena: juntadas as
 ## mortes de um mesmo instante, `JUNTAR` segundos depois da última.
+## Desde 2026-12-06 vale em todo capítulo (o Maycow normal matando na cidade
+## também vê os rusks entrarem); só o prólogo, sem contador, fica de fora.
 
 const JUNTAR := 0.8
 
@@ -22,7 +24,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var leo := GlobalEvents.luta_no_esquema_do_cap5
-	if _contando or (Eventos.capitulo_atual() != Eventos.CAPITULO_5 and not leo):
+	if _contando or not SaveManager.prolog_finished:
 		return
 	var pendente := SaveManager.iron_rusks_pending
 	if pendente <= 0:
@@ -41,6 +43,9 @@ func _process(delta: float) -> void:
 		return
 	var amuleto := player.get_node_or_null("PlayerAmulet")
 	if amuleto == null or not amuleto.has_method("_play_iron_rusks_tally"):
+		return
+	# a volta da arena já está contando: não abre uma segunda contagem
+	if amuleto.get("contando_rusks") == true:
 		return
 	_contando = true
 	await amuleto.call("_play_iron_rusks_tally")

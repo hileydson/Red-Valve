@@ -63,6 +63,12 @@ var _tremor_relogio: float = 0.0
 ## e deriva um pouco pros lados, como quem olha de verdade. Soma com o tremor.
 var respiro: float = 0.0
 var _respiro_relogio: float = 0.0
+## Balanço de quem está sendo CARREGADO pelas garras (2026-12-06): a câmera
+## pendula devagar pros lados, guina e inclina, como o corpo solto embaixo da
+## gárgula. 0 = parado, 1 = o normal. Entra e sai suave (`_carregado_atual`).
+var carregado: float = 0.0
+var _carregado_atual: float = 0.0
+var _carregado_relogio: float = 0.0
 
 var _anim_atual: StringName = &""
 
@@ -228,6 +234,20 @@ func _passo_do_tremor(delta: float) -> void:
 			-folego * 0.0055 + sin(t * 0.37 + 1.1) * 0.004,
 			sin(t * 0.29 + 2.0) * 0.006 + sin(t * 0.71) * 0.002,
 			sin(t * 0.43 + 0.6) * 0.004) * respiro
+	_carregado_atual = lerpf(_carregado_atual, carregado, 1.0 - exp(-delta * 2.5))
+	if _carregado_atual > 0.001:
+		_carregado_relogio += delta
+		var c := _carregado_relogio
+		# o pêndulo (~2,6 s) com senos soltos por cima: nunca repete igual
+		var pendulo := sin(c * TAU / 2.6)
+		pos += Vector3(
+			pendulo * 0.10 + sin(c * 1.9 + 0.5) * 0.025,
+			absf(sin(c * TAU / 1.3)) * -0.05 + sin(c * 2.3) * 0.015,
+			sin(c * 1.1 + 1.7) * 0.04) * _carregado_atual
+		giro += Vector3(
+			sin(c * TAU / 3.1 + 0.8) * 0.045 + sin(c * 2.7) * 0.012,
+			-pendulo * 0.07 + sin(c * 0.9 + 2.2) * 0.03,
+			pendulo * 0.085 + sin(c * 1.7 + 0.3) * 0.02) * _carregado_atual
 	if _tremor_tempo <= 0.0:
 		if suporte_tremor.position != pos or suporte_tremor.rotation != giro:
 			suporte_tremor.position = pos

@@ -890,7 +890,10 @@ func _matar(inimigo: Node3D) -> void:
 			(co as Area3D).set_deferred("monitorable", false)
 	inimigo.process_mode = _ini_modo
 	inimigo.current_health = 0
+	# os rusks desta morte ganham o bônus da finalização (2026-12-06)
+	SaveManager.morte_por_finalizacao = true
 	inimigo.die()
+	SaveManager.morte_por_finalizacao = false
 	var hud := get_tree().root.get_node_or_null("GlobalEnemyHealthUI")
 	if hud != null and hud.has_method("hide_if_showing"):
 		hud.hide_if_showing(inimigo)

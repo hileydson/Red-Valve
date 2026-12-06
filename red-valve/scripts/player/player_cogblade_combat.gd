@@ -45,7 +45,8 @@ func _atualizar_aura() -> void:
 	_aura = null
 	if nivel >= 2:
 		var cor := Habilidades.cor_da_cogblade()
-		_aura = AuraDoAmuleto.vestir(lamina, false, true, cor, cor.lerp(Color.WHITE, 0.45))
+		# discreta (2026-12-06: a cheia atrapalhava ver a tela)
+		_aura = AuraDoAmuleto.vestir(lamina, false, true, cor, cor.lerp(Color.WHITE, 0.45), true)
 
 
 func _process(delta: float) -> void:

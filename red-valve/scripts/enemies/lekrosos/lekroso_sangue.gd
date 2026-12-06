@@ -89,7 +89,48 @@ static func chao(mundo: World3D, de: Vector3, alcance: float = 4.0,
 	var pular: Array[RID] = []
 	pular.assign(fora)
 	var q := PhysicsRayQueryParameters3D.create(de, de + Vector3.DOWN * alcance, MASCARA_CHAO, pular)
-	return mundo.direct_space_state.intersect_ray(q)
+	# Colisão que não se vê (a `colisao_mobilia` da escola, de 1,6 m em volta
+	# de cada móvel; muro invisível da cidade; corpo de quem anda) é pulada:
+	# a mancha deitada ali ficava boiando no ar por 40-90 s (2026-12-06).
+	for _i in 4:
+		var toque := mundo.direct_space_state.intersect_ray(q)
+		if toque.is_empty() or _superficie_visivel(mundo, toque):
+			return toque
+		pular.append(toque["rid"])
+		q.exclude = pular
+	return {}
+
+
+## O ponto do toque está numa coisa que aparece na tela? Chão físico (camada 2)
+## vale sempre; quem se mexe nunca; o resto precisa de uma malha visível
+## passando por ali (pelo AABB do servidor de render).
+static func _superficie_visivel(mundo: World3D, toque: Dictionary) -> bool:
+	var col: Object = toque.get("collider")
+	if col is CharacterBody3D or col is RigidBody3D:
+		return false
+	if col is CollisionObject3D and ((col as CollisionObject3D).collision_layer & 2) != 0:
+		return true
+	if col is CSGShape3D:
+		return true
+	var p: Vector3 = toque["position"]
+	var n: Vector3 = toque["normal"]
+	var ids := RenderingServer.instances_cull_ray(p + n * 0.12, p - n * 0.12, mundo.scenario)
+	for id in ids:
+		var o := instance_from_id(id)
+		if o == null:
+			return true # instância sem nó (o terreno desenha assim)
+		if not (o is GeometryInstance3D) or o is GPUParticles3D or o is CPUParticles3D:
+			continue
+		var g := o as GeometryInstance3D
+		if not g.is_visible_in_tree() or g.get_parent() is Chao:
+			continue
+		# malha gigante (vegetação em lote, cidade inteira numa peça) cobre
+		# tudo pelo AABB e não prova nada
+		var caixa := g.global_transform * g.get_aabb()
+		if caixa.size.x > 40.0 and caixa.size.z > 40.0:
+			continue
+		return true
+	return false
 
 
 static func _no_chao(arvore: SceneTree) -> Chao:

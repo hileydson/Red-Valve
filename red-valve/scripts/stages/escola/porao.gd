@@ -107,6 +107,7 @@ func _ready() -> void:
 	_avisar_da_lanterna()
 	_preparar_red_valve()
 	_falar_que_e_fraco()
+	_vacuo_da_subida()
 	Municao.espalhar(self, MUNICAO_PORAO + SERINGAS_PORAO)
 	var lekrosos := LEKROSOS_PORAO.duplicate()
 	if Eventos.feito(Eventos.CAP1_RED_VALVE):
@@ -338,3 +339,83 @@ func _process(delta: float) -> void:
 			var acesa := randf() < 0.11
 			luz.light_energy = lamp["base"] * (randf_range(0.8, 1.7) if acesa else 0.0)
 			lamp["proximo"] = randf_range(0.05, 0.3) if acesa else randf_range(0.9, 4.2)
+
+
+# ==============================================================================
+# O VÁCUO DA SUBIDA
+# ==============================================================================
+## A escada da saída (pro almoxarifado da escola) batia num teto de terra
+## (2026-12-06: "faça em cima, na ponta da escada, um vácuo escuro, simulando
+## uma subida"). O nicho dela (1 x 2 m, além da boca de saída, teto a 2,6 m)
+## ganha o teto preto de bordas macias e o alto das três paredes apagando pro
+## preto: a escada some lá em cima, como quem sobe por um poço. Feito aqui, e
+## não no gerador da cena, pra sobreviver à próxima geração do porão.
+const VACUO_X := Vector2(79.0, 80.0)
+const VACUO_Z := Vector2(73.0, 75.0)
+const VACUO_TETO := 2.6
+## Onde as paredes começam a apagar (o preto cheio fica no teto).
+const VACUO_DESDE := 1.25
+
+func _vacuo_da_subida() -> void:
+	var raiz := Node3D.new()
+	raiz.name = "vacuo_da_subida"
+	add_child(raiz)
+	var cx := (VACUO_X.x + VACUO_X.y) * 0.5
+	var cz := (VACUO_Z.x + VACUO_Z.y) * 0.5
+	var largura_x := VACUO_X.y - VACUO_X.x
+	var largura_z := VACUO_Z.y - VACUO_Z.x
+	var altura := VACUO_TETO - VACUO_DESDE
+	var meio_y := (VACUO_TETO + VACUO_DESDE) * 0.5
+	var folga := 0.012
+	# o teto: preto cheio, bordas macias
+	var teto := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(largura_x + 0.2, largura_z + 0.2)
+	plano.material = _material_do_vacuo(true)
+	teto.mesh = plano
+	teto.position = Vector3(cx, VACUO_TETO - folga, cz)
+	raiz.add_child(teto)
+	# as paredes: do fundo (x = VACUO_X.y) e as duas do lado, apagando pra cima
+	var paredes := [
+		[Vector3(VACUO_X.y - folga, meio_y, cz), largura_z, PI * 0.5],
+		[Vector3(cx, meio_y, VACUO_Z.x + folga), largura_x, 0.0],
+		[Vector3(cx, meio_y, VACUO_Z.y - folga), largura_x, 0.0],
+	]
+	for pa in paredes:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(float(pa[1]), altura)
+		q.material = _material_do_vacuo(false)
+		mi.mesh = q
+		mi.position = pa[0]
+		mi.rotation.y = float(pa[2])
+		raiz.add_child(mi)
+
+
+## Preto sem luz (a lanterna não revela o fundo do poço). `teto` = mancha de
+## bordas macias; senão, degradê transparente embaixo e preto em cima.
+func _material_do_vacuo(teto: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.0, 0.0, 0.0, 1.0)
+	var g := Gradient.new()
+	var tex := GradientTexture2D.new()
+	tex.width = 64
+	tex.height = 64
+	if teto:
+		g.offsets = PackedFloat32Array([0.0, 0.7, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		tex.fill = GradientTexture2D.FILL_SQUARE
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+	else:
+		g.offsets = PackedFloat32Array([0.0, 0.8, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1)])
+		# a UV do quad cresce pra baixo: do pé (v = 1) pro alto (v = 0)
+		tex.fill_from = Vector2(0.5, 1.0)
+		tex.fill_to = Vector2(0.5, 0.0)
+	tex.gradient = g
+	m.albedo_texture = tex
+	return m

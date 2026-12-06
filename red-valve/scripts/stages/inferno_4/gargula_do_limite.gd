@@ -115,6 +115,8 @@ func _roteiro() -> void:
 	if is_instance_valid(gargula):
 		gargula.voo_dirigido_frear()
 	fp.tocar(&"agarrado")
+	# pendurado nas garras: a câmera balança até ela soltar (2026-12-06)
+	fp.carregado = 1.0
 	_som(SOM_PANCADA, 0.0, 0.85)
 	_resmungar(0.92, 1.0)
 	fp.tremer(0.030, 0.6)
@@ -165,7 +167,7 @@ func _roteiro() -> void:
 			return
 		if _agora() >= _proximo_resmungo:
 			_proximo_resmungo = _agora() + randf_range(RESMUNGO_INTERVALO.x, RESMUNGO_INTERVALO.y)
-			_resmungar(randf_range(0.9, 1.02), randf_range(-6.0, -2.0))
+			_resmungar(randf_range(0.9, 1.02), randf_range(-4.0, 0.0))
 		var suave: float = Tween.interpolate_value(0.0, 1.0, k, 1.0,
 				Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 		var pos_g := _bezier(s0, s1, s2, arremesso, suave)
@@ -192,6 +194,7 @@ func _roteiro() -> void:
 	if is_instance_valid(_asas):
 		var some := create_tween()
 		some.tween_property(_asas, "volume_db", -40.0, 1.2)
+	fp.carregado = 0.0
 	fp.tocar(&"queda")
 	GlobalUtils.vibrate_controller(null, 0.7, 0.7, 0.4)
 	if is_instance_valid(filtro):

@@ -253,6 +253,7 @@ func _sequencia(inimigo: Node3D) -> void:
 
 	# --- agarrou ---
 	_atacar_inimigo(inimigo)
+	_gritar_no_agarrao(inimigo, tipo)
 	var preso := olho + frente * 0.16 + Vector3.UP * 0.16
 	fp.tocar(&"agarrado")
 	fp.mirar(preso, _cabeca(inimigo), 7.0, 8.0, 0.045)
@@ -372,6 +373,7 @@ func _ramo_pescoco(fp: Node3D, inimigo: Node3D) -> void:
 	var mordidas: Array = inimigo.get("mordidas_do_agarrao")
 	_mover_inimigo(inimigo, _ponto_na_frente(inimigo, dist), 0.3)
 	_atacar_inimigo(inimigo)
+	_gritar_no_agarrao(inimigo, "pescoco")
 	GlobalUtils.vibrate_controller(null, 0.7, 0.7, 0.4)
 
 	var t := 0.0
@@ -450,6 +452,7 @@ func _ramo_cabeca(fp: Node3D, inimigo: Node3D) -> void:
 	var dano: int = int(inimigo.get("dano_da_cabecada"))
 	var no_chao := _olho()
 	_atacar_inimigo(inimigo)
+	_gritar_no_agarrao(inimigo, "cabeca")
 
 	var t := 0.0
 	var proximo := 0
@@ -981,6 +984,36 @@ func _atacar_inimigo(inimigo: Node3D) -> void:
 	var arvore = inimigo.get("animation_tree")
 	if arvore is AnimationTree:
 		GlobalUtils.safe_travel(arvore, &"attack")
+
+
+## O GRITO DO AGARRÃO (2026-12-06: "todo inimigo que agarrar deve gritar"):
+## na hora em que pega, o bicho berra. Quem tem `gritar_no_agarrao()` manda
+## o próprio grito; as criaturas usam a voz delas (na mordida o `_ramo_mordida`
+## já grita, então aqui não repete); o resto berra com um dos gritos de
+## monstro do jogo. Sem posição: a câmera está colada na cara dele.
+const GRITOS_DE_MONSTRO := ["res://assets/sounds/enemies/seco_scream.mp3",
+	"res://assets/sounds/enemies/inimigo_1_voice_attack.mp3",
+	"res://assets/sounds/enemies/zombies/zombie_1_attack.mp3",
+	"res://assets/sounds/enemies/zombies/zombie_2_attack.mp3",
+	"res://assets/sounds/enemies/zombies/zombie_girl_attack.mp3",
+	"res://assets/sounds/enemies/the_cobalt_husker/growl_1.mp3"]
+var _ultimo_grito := -1
+
+func _gritar_no_agarrao(inimigo: Node3D, tipo: String) -> void:
+	if not is_instance_valid(inimigo):
+		return
+	if inimigo.has_method("gritar_no_agarrao"):
+		inimigo.call("gritar_no_agarrao")
+		return
+	if inimigo.get("frente_no_menos_z") == true:
+		if tipo != "mordida":
+			_voz_do_bicho(inimigo, "grito")
+		return
+	var n := randi() % GRITOS_DE_MONSTRO.size()
+	if n == _ultimo_grito:
+		n = (n + 1) % GRITOS_DE_MONSTRO.size()
+	_ultimo_grito = n
+	_som_da_cena(String(GRITOS_DE_MONSTRO[n]), 0.0, randf_range(0.82, 1.0))
 
 
 func _rosnar(inimigo: Node3D) -> void:

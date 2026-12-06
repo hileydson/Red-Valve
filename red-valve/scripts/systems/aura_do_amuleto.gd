@@ -61,6 +61,12 @@ var _nucleo: MeshInstance3D
 var _fogo: CPUParticles3D
 var _tempo: float = 0.0
 var _forca: float = 1.0
+## Aura DISCRETA (2026-12-06, a da cogblade melhorada: colada na câmera, a
+## aura cheia tapava a tela). Valem só antes do `_ready`: quanto das
+## partículas sai (0..1), o tamanho delas e a opacidade.
+var quantidade: float = 1.0
+var escala_particula: float = 1.0
+var opacidade: float = 1.0
 
 
 static func chama(tamanho: float, cor_fogo: Color = ROXO, cor_miolo: Color = LILAS) -> Node3D:
@@ -91,7 +97,7 @@ static func icone_atual() -> String:
 ## Põe a aura em volta de `modelo` (o amuleto), no tamanho dele. Mede a caixa
 ## das malhas no espaço do próprio modelo e centra a aura nela.
 static func vestir(modelo: Node3D, luz: bool = true, no_espaco_do_modelo: bool = false,
-		cor_fogo: Color = ROXO, cor_miolo: Color = LILAS) -> Node3D:
+		cor_fogo: Color = ROXO, cor_miolo: Color = LILAS, discreta: bool = false) -> Node3D:
 	if modelo == null:
 		return null
 	var velha := modelo.get_node_or_null("aura_do_amuleto")
@@ -115,6 +121,10 @@ static func vestir(modelo: Node3D, luz: bool = true, no_espaco_do_modelo: bool =
 		# o quebrado ainda brilha, fraco
 		a.raio *= 0.75
 		a._forca = FORCA_QUEBRADO
+	if discreta:
+		a.quantidade = 0.35
+		a.escala_particula = 0.5
+		a.opacidade = 0.22
 	modelo.add_child(a)
 	a.position = caixa.get_center()
 	return a
@@ -148,7 +158,7 @@ func _ready() -> void:
 	_fogo = CPUParticles3D.new()
 	_fogo.name = "fogo"
 	_fogo.local_coords = local
-	_fogo.amount = 48 if chama_ else 36
+	_fogo.amount = maxi(4, int(round((48 if chama_ else 36) * quantidade)))
 	_fogo.lifetime = 0.9 if chama_ else 1.3
 	_fogo.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_fogo.emission_sphere_radius = r * (0.32 if chama_ else 0.75)
@@ -166,11 +176,11 @@ func _ready() -> void:
 	_fogo.scale_amount_curve = curva
 	var cores := Gradient.new()
 	cores.offsets = PackedFloat32Array([0.0, 0.2, 0.55, 1.0])
-	cores.colors = PackedColorArray([Color(cor_clara, 0.0), Color(cor_clara, 0.75),
-		Color(cor, 0.65), Color(cor.darkened(0.6), 0.0)])
+	cores.colors = PackedColorArray([Color(cor_clara, 0.0), Color(cor_clara, 0.75 * opacidade),
+		Color(cor, 0.65 * opacidade), Color(cor.darkened(0.6), 0.0)])
 	_fogo.color_ramp = cores
 	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * r * (0.9 if chama_ else 0.45)
+	quad.size = Vector2.ONE * r * (0.9 if chama_ else 0.45) * escala_particula
 	quad.material = _material_brilho()
 	_fogo.mesh = quad
 	add_child(_fogo)

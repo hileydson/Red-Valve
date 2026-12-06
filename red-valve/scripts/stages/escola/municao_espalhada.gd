@@ -91,7 +91,12 @@ static func espalhar(cena: Node3D, itens: Array, alturas_exatas: bool = false,
 		var p: Vector3 = it[1]
 		var chao := p
 		if raio_sempre or (p.y >= ALTURA_DO_RAIO and not alturas_exatas):
-			var consulta := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 6.0, 2, fora)
+			# Nos cenários abertos (`raio_sempre`) a colisão gerada do .glb fica
+			# na camada 1: só com a 2 o raio atravessava a escada e o item
+			# caía 2 m, pra dentro do degrau — invisível, mas pegável
+			# (2026-12-06, a subida do inferno 4).
+			var consulta := PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 6.0,
+				3 if raio_sempre else 2, fora)
 			var batida := espaco.intersect_ray(consulta)
 			if batida:
 				chao = batida.position

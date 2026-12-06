@@ -22,8 +22,9 @@ const RENDER := 1024
 const MARGEM := 12
 
 const ITENS := [
+	# de frente, com a tampa aberta (2026-12-06: de cima, a 70 graus, nao se via o mostrador)
 	{"nome": "relogio", "modelo": "res://assets/3d_model/player/Maycow Lopes/relogio.glb",
-		"giro": Vector3(70, 0, 0), "saida": "res://assets/images/menu/itens/relogio.png"},
+		"giro": Vector3(0, 0, 0), "saida": "res://assets/images/menu/itens/relogio.png"},
 	{"nome": "amuleto", "modelo": "res://assets/3d_model/player/Maycow Lopes/amuleto_power.glb",
 		"giro": Vector3(0, 0, 0), "saida": "res://assets/images/menu/itens/amuleto_2d.png"},
 	# o mesmo amuleto, meio quebrado (Capitulo 5 em diante; tools/blender/amuleto/)

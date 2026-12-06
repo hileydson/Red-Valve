@@ -153,6 +153,7 @@ var default_config = {
 	"brightness": 1.0,
 	"aim_assist": true,
 	"aim_assist_strength": 0.1, # 0.1 = o mais fraco (o padrao do jogo), 2.0 = bem grudento (menu: 10-200%)
+	"balanco_corrida": true, # a câmera balança leve na corrida do Maycow normal (menu: Gameplay)
 	"cel_shading": false,
 	"cel_shading_intensity": 0.65 # Faixa útil: 0.55 a 0.85 (ver menu de vídeo)
 }
@@ -1070,9 +1071,30 @@ func marcar_tutorial(id: String) -> void:
 	save_game()
 
 
+## A finalização (`player_finalizacao._matar`) liga isto só em volta do `die()`
+## do inimigo: a soma daquela morte ganha o bônus dela.
+var morte_por_finalizacao := false
+## Quanto do que ainda não foi contado na tela veio de finalização: a contagem
+## (`player_amulet._play_iron_rusks_tally`) sai maior e vermelha.
+var rusks_da_finalizacao_pendentes := 0
+
+## Toda morte de inimigo passa por aqui. Desde 2026-12-06 cada uma rende 20% a
+## mais (sempre arredondado pra cima), e a finalização mais 20% em cima disso.
 func add_iron_rusks(amount: int) -> void:
+	amount = _mais_20_por_cento(amount)
+	if morte_por_finalizacao:
+		amount = _mais_20_por_cento(amount)
+		rusks_da_finalizacao_pendentes += amount
 	iron_rusks += amount
 	iron_rusks_pending += amount
+
+
+## 20% a mais, pra cima (10 -> 12, 2 -> 3). O desconto tira o erro do float
+## (10 * 1.2 dá 12,000000000000002, e o ceil virava 13).
+func _mais_20_por_cento(n: int) -> int:
+	if n <= 0:
+		return n
+	return ceili(float(n) * 1.2 - 0.0001)
 
 
 ## Avisa o contador da HUD (a animação de gasto). `restam` já é o saldo novo.

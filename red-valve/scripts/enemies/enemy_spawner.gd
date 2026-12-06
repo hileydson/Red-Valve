@@ -190,8 +190,17 @@ func _ready() -> void:
 ## O ELENCO CRESCE COM A HISTORIA (pedido de 2026-12-03): no Capitulo 1 a
 ## cidade e' so' de lekrosos; o Capitulo 2 traz o vizinho, o 3 o Cobalt, o 4 o
 ## Shadow Rock e o 5 o Shadow Seraph. O zumbi saiu da rua. Todo intervalo e'
-## dividido por FREQUENCIA (30% mais encontros), com o teto de 2 vivos.
-const FREQUENCIA := 1.3
+## dividido por FREQUENCIA, com o teto de 2 vivos.
+## (2026-12-06: "muito frequente, deixe mais aleatório, porém não muito tempo
+## sem aparecer inimigo" — a FREQUENCIA voltou a 1, as faixas de sorteio
+## abriram e a seca ficou sorteada; no Capítulo 1 tudo ainda anda `RITMO_CAP1`
+## vezes mais devagar, "frenético demais para o início".)
+const FREQUENCIA := 1.0
+const RITMO_CAP1 := 1.4
+## Espera antes do primeiro inimigo no Capítulo 1 (no lugar do `initial_delay`).
+const ESPERA_INICIAL_CAP1 := 45.0
+## Multiplica os intervalos (1 = normal; o Capítulo 1 usa `RITMO_CAP1`).
+var _ritmo := 1.0
 ## Os lekrosos saem de `lekrosos_postos.gd` (todos os que existem, em rodizio).
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
 
@@ -210,17 +219,23 @@ const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.
 ## (2026-12-04, segunda rodada: dois sempre perto era lekroso demais. Agora
 ## um sempre, e o segundo de vez em quando — `LEK_SEGUNDO` s depois.)
 const LEK_MINIMO := 1
-const LEK_SEGUNDO := Vector2(25.0, 40.0)
+const LEK_SEGUNDO := Vector2(50.0, 100.0)
 const LEK_PERTO := 20.0
 const LEK_ANEL := Vector2(9.0, 15.0)
 const LEK_TETO := 2
-const LEK_RESPIRO := Vector2(7.0, 11.0)
+const LEK_RESPIRO := Vector2(14.0, 32.0)
+## O lekroso que ficou pra tras some e o proximo nao vem na hora: um respiro
+## sorteado (antes nascia outro do lado logo em seguida — sempre alguem).
+const LEK_AUSENCIA := Vector2(8.0, 26.0)
 @export var lekroso_max_active: int = 2
 @export var lekroso_min_interval: float = 4.0
 @export var lekroso_max_interval: float = 9.0
 
 func _monta_tipos() -> void:
 	var cap := Eventos.capitulo_atual()
+	_ritmo = RITMO_CAP1 if cap == Eventos.CAPITULO_1 else 1.0
+	if cap == Eventos.CAPITULO_1:
+		initial_delay = maxf(initial_delay, ESPERA_INICIAL_CAP1)
 	_registra_tipo("lekroso", null, LekrososPostos.PASTA + "lekroso_1.tscn",
 		lekroso_max_active, lekroso_min_interval, lekroso_max_interval)
 	if not _tipos.is_empty():
@@ -268,8 +283,8 @@ func _monta_tipos() -> void:
 	for tipo in _tipos:
 		if tipo["nome"] == novo or tipo["nome"] == nova_criatura:
 			tipo["novidade"] = true
-			tipo["min_intervalo"] = 7.0
-			tipo["max_intervalo"] = 14.0
+			tipo["min_intervalo"] = NOVIDADE_INTERVALO.x * _ritmo
+			tipo["max_intervalo"] = NOVIDADE_INTERVALO.y * _ritmo
 			tipo["cooldown"] = minf(float(tipo["cooldown"]), initial_delay * 0.5)
 			# e nota o Maycow de mais longe (o vizinho, 14 m, passava por morador
 			# e ninguem chegava a ver que era inimigo)
@@ -286,6 +301,8 @@ const CRIATURAS := [
 	["bizentty", 1], ["rukist", 2], ["barat", 3], ["brutoy", 4], ["taran", 5],
 ]
 const CRIATURA_INTERVALO := Vector2(55.0, 110.0)
+## A novidade do capítulo (era 7-14 s: frequente demais).
+const NOVIDADE_INTERVALO := Vector2(18.0, 42.0)
 
 
 ## OS DIFERENTES CHEGAM NO RAIO (2026-12-05): na rua, todo inimigo que não é
@@ -296,10 +313,13 @@ const ZUMBI_MAX := 2
 const SEM_RAIO := ["lekroso", "zumbi"]
 ## Sem nenhum "diferente" vivo por perto, quanto tempo até o próximo ser
 ## forçado: na cidade, e levando o Jonny (mais curto).
-const SECA_MAX := 24.0
+## (2026-12-06: a seca da cidade é sorteada nesta faixa a cada vez — era 24 s
+## fixos; com o Jonny continua curta.)
+const SECA_FAIXA := Vector2(38.0, 75.0)
 const SECA_MAX_MISSAO := 11.0
 const PERTO_DA_SECA := 35.0
 var _seca := 0.0
+var _seca_limite := -1.0
 
 func _pelo_raio() -> void:
 	for tipo in _tipos:
@@ -367,7 +387,9 @@ func _passo_da_seca(ppos: Vector3, passo: float) -> void:
 			_seca = 0.0
 			return
 	_seca += passo
-	if _seca < (SECA_MAX_MISSAO if _missao else SECA_MAX):
+	if _seca_limite < 0.0:
+		_seca_limite = _rng.randf_range(SECA_FAIXA.x, SECA_FAIXA.y) * _ritmo
+	if _seca < (SECA_MAX_MISSAO if _missao else _seca_limite):
 		return
 	var melhor: Dictionary = {}
 	for tipo in _tipos:
@@ -379,6 +401,7 @@ func _passo_da_seca(ppos: Vector3, passo: float) -> void:
 	if not melhor.is_empty():
 		melhor["cooldown"] = 0.0
 		_seca = 0.0
+		_seca_limite = -1.0
 
 
 ## Um ponto de rua na frente de pra onde ele anda (ou de pra onde a camera
@@ -519,8 +542,8 @@ func _registra_tipo(nome: String, cena: PackedScene, caminho_padrao: String,
 		"cena": pack,
 		"nome": nome,
 		"max_ativos": max_ativos,
-		"min_intervalo": min_intervalo / FREQUENCIA,
-		"max_intervalo": max_intervalo / FREQUENCIA,
+		"min_intervalo": min_intervalo / FREQUENCIA * _ritmo,
+		"max_intervalo": max_intervalo / FREQUENCIA * _ritmo,
 		"aproximacao": aproximacao,
 		"cooldown": initial_delay,
 	})
@@ -664,6 +687,10 @@ func _limpa_e_recolhe(ppos: Vector3, cam: Camera3D) -> void:
 				and not GlobalEvents.agarrao_rodando:
 			if debug_log:
 				print("EnemySpawner: lekroso ficou pra tras (", int(d), " m), some.")
+			# o proximo espera um respiro sorteado em vez de nascer na hora
+			for t in _tipos:
+				if t["nome"] == "lekroso":
+					t["cooldown"] = maxf(float(t["cooldown"]), _rng.randf_range(LEK_AUSENCIA.x, LEK_AUSENCIA.y) * _ritmo)
 			_libera(raiz, corpo)
 			_spawned.remove_at(i)
 			continue
@@ -786,12 +813,12 @@ func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 			# matou um: o proximo espera um respiro (uma vez por morte)
 			if not reg.get("morte_vista", false):
 				reg["morte_vista"] = true
-				tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(LEK_RESPIRO.x, LEK_RESPIRO.y))
+				tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(LEK_RESPIRO.x, LEK_RESPIRO.y) * _ritmo)
 			continue
 		vivos += 1
 		if ppos.distance_to(corpo.global_position) <= LEK_PERTO:
 			perto += 1
-	tipo["segundo"] = float(tipo.get("segundo", _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y))) - passo
+	tipo["segundo"] = float(tipo.get("segundo", _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y) * _ritmo)) - passo
 	var quer := LEK_MINIMO
 	# do Capitulo 2 em diante o segundo lekroso da' lugar aos outros tipos
 	if perto >= LEK_MINIMO and float(tipo["segundo"]) <= 0.0 and _capitulo < Eventos.CAPITULO_2:
@@ -799,7 +826,7 @@ func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 	if perto >= quer or vivos >= LEK_TETO or float(tipo["cooldown"]) > 0.0:
 		return false
 	if quer > LEK_MINIMO:
-		tipo["segundo"] = _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y)
+		tipo["segundo"] = _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y) * _ritmo
 	var pos := _ponto_do_lekroso(ppos, cam)
 	if pos == NO_SPOT:
 		tipo["cooldown"] = 0.5
