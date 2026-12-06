@@ -95,6 +95,7 @@ func _recomecar() -> void:
 	if not is_instance_valid(leo) or leo.dead or _jogador == null:
 		return
 	_lutando = true
+	_ligar_esquema_do_cap5(true)
 	_prazo_surgir = 12.0
 	SaveManager.reviver_na_luta = CENA_DA_LUTA
 	if ResourceLoader.exists(MUSICA):
@@ -108,6 +109,7 @@ func _recomecar() -> void:
 const CENA_DA_LUTA := "res://scenes/stages/battlefield/battlefield_2.tscn"
 
 func _exit_tree() -> void:
+	GlobalEvents.luta_no_esquema_do_cap5 = false
 	if SaveManager.reviver_na_luta == CENA_DA_LUTA and not _morreu_o_maycow():
 		SaveManager.reviver_na_luta = ""
 
@@ -167,6 +169,7 @@ func _cutscene() -> void:
 	if not is_instance_valid(leo) or leo.dead:
 		return
 	_lutando = true
+	_ligar_esquema_do_cap5(true)
 	_prazo_surgir = 12.0
 	SaveManager.reviver_na_luta = CENA_DA_LUTA
 	if ResourceLoader.exists(MUSICA):
@@ -265,6 +268,21 @@ func _corpo_do_inimigo(no: Node) -> Node:
 
 # ================================================================ a munição
 
+## Como no Capítulo 5 (2026-12-05): sem estamina, cada inimigo deixa bala,
+## sangue ou magia, e os iron rusks contam na hora.
+const DropsDoParasita := preload("res://scripts/stages/inferno/drops_do_parasita.gd")
+
+func _ligar_esquema_do_cap5(sim: bool) -> void:
+	GlobalEvents.luta_no_esquema_do_cap5 = sim
+	var drops := arena.get_node_or_null("drops_do_parasita") if is_instance_valid(arena) else null
+	if sim and drops == null and is_instance_valid(arena):
+		drops = DropsDoParasita.new()
+		drops.name = "drops_do_parasita"
+		arena.add_child(drops)
+	elif not sim and drops != null:
+		drops.queue_free()
+
+
 func _municao(delta: float) -> void:
 	_prazo_municao -= delta
 	if _prazo_municao > 0.0:
@@ -324,6 +342,7 @@ func _ao_morrer_leo() -> void:
 		return
 	_acabou = true
 	_lutando = false
+	_ligar_esquema_do_cap5(false)
 	SaveManager.reviver_na_luta = ""
 	GlobalUtils.parar_musica(3.0)
 	for c in _comuns:

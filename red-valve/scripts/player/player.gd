@@ -172,7 +172,13 @@ func _stamina_infinita() -> bool:
 	# Capítulo 5: estamina infinita o capítulo inteiro (pedido de 2026-12-04;
 	# só o despertar fraco na igreja, acima, segura)
 	return infinite_stamina_test or _stamina_infinita_na_sessao or not _em_combate or carregando_jonny \
-		or SaveManager.realidade_normal() or Eventos.capitulo_atual() == Eventos.CAPITULO_5
+		or SaveManager.realidade_normal() or _sem_estamina()
+
+
+## Capítulo 5 e a luta do Leo (no esquema do Cap. 5): a estamina não conta e
+## a barra nem aparece (2026-12-05).
+func _sem_estamina() -> bool:
+	return Eventos.capitulo_atual() == Eventos.CAPITULO_5 or GlobalEvents.luta_no_esquema_do_cap5
 
 
 ## Comeco do Capitulo 5: o Maycow acordou queimado no pentagrama da igreja e,
@@ -272,8 +278,8 @@ var is_exhausted: bool = false
 @export var cut_cogblade_rot_y: float = 0.0
 @export var cut_cogblade_rot_z: float = 45.0
 ## Dano em área no final (um pouco menor que o do Slain, que causa 30).
-@export var cut_damage: int = 18
-@export var cut_damage_radius: float = 15.0
+@export var cut_damage: int = 110
+@export var cut_damage_radius: float = 28.0
 ## Quanto do acúmulo da cogblade sobra depois de usar o Cut (não zera).
 @export var cut_leftover_power: float = 25.0
 ## Quantos inimigos sangram a cada passada da lâmina (menor = mais leve).
@@ -301,7 +307,7 @@ var is_exhausted: bool = false
 ## Distância do X de fogo até a câmera enquanto ele se forma.
 @export var fire_x_distance: float = 4.5
 ## Raio do incêndio na arena.
-@export var fire_radius: float = 18.0
+@export var fire_radius: float = 26.0
 ## Quantas manchas de fogo formam o incêndio (menor = mais leve).
 @export var fire_patches: int = 24
 ## Quanto tempo o fogo queima, em segundos de jogo.
@@ -315,9 +321,9 @@ var is_exhausted: bool = false
 ## Volta para 1.0 assim que o player recupera o controle.
 @export var fire_slowmo_speed_scale: float = 4.0
 ## Dano no instante em que o fogo pega no inimigo.
-@export var fire_impact_damage: int = 20
+@export var fire_impact_damage: int = 70
 ## Dano por tique de queimadura, e quantos tiques cada inimigo leva.
-@export var fire_burn_damage: int = 5
+@export var fire_burn_damage: int = 12
 @export var fire_burn_ticks: int = 4
 
 # --- QUICK TIME EVENT DOS PODERES DA COGBLADE ---
@@ -416,8 +422,8 @@ var is_playing_return_effect: bool = false
 var heartbeat_tween: Tween
 
 @export_group("Damage Feedback")
-@export var damage_camera_shake_duration: float = 0.20
-@export var damage_camera_shake_strength: float = 0.25
+@export var damage_camera_shake_duration: float = 0.16
+@export var damage_camera_shake_strength: float = 0.14
 # ---------------------------
 
 const SPEED = 5.0
@@ -482,7 +488,7 @@ var speed_multiplier: float = 1.0
 var _slow_timer: float = 0.0
 
 #CHANGE LATER - DYNAMICLY
-@export var damage_crescent_cogblade:int = 5
+@export var damage_crescent_cogblade:int = 35
 @export var damage_pistol:int = 10 #3 
 ## Dano de UM chumbo da caçadeira. O tiro solta `PELOTAS_SHOTGUN` deles de uma
 ## vez (ver player_combat), então colado no inimigo o estrago é a soma e de
@@ -1155,6 +1161,74 @@ func apagar_lanterna_agora() -> void:
 		return
 	lanterna_ligada = false
 	lanterna.visible = false
+
+
+## OS PODERES DA COGBLADE BATEM FORTE (2026-12-05: "tira pouquíssimo sangue,
+## e o raio tem de ser maior dependendo do poder"). Base nova: arremesso 35 por
+## passada, Slain 140 num raio de 22 m, Cut 110 em todos À FRENTE (cone de 150°)
+## até 28 m, Fire Cross 70 + 12 por queimadura num raio de 26 m (os do Slain e
+## o cone moram no `player_ultimate.gd`).
+## E o nível de cada poder (`habilidades.gd`) multiplica o dano e encurta os
+## tempos do golpe (`aplicar_rapidez_do_poder`).
+const Habilidades := preload("res://scripts/systems/habilidades.gd")
+const _TEMPOS_DO_PODER := {
+	"cut": ["cut_camera_settle_time", "cut_blade_hold_time", "cut_slash_first_duration",
+		"cut_slash_last_duration"],
+	"slain": ["slain_qte_fall_time"],
+	"fire_cross": ["fire_jump_time", "fire_slash_duration", "fire_x_hold_time", "fire_x_fall_time",
+		"fire_watch_time", "fire_return_time", "fire_spread_time"],
+}
+var _tempos_base := {}
+
+func aplicar_rapidez_do_poder(poder: String) -> void:
+	var r := Habilidades.rapidez_poder(poder)
+	for prop in _TEMPOS_DO_PODER.get(poder, []):
+		if not _tempos_base.has(prop):
+			_tempos_base[prop] = float(get(prop))
+		set(prop, float(_tempos_base[prop]) * r)
+
+
+## O DASH DE IMPACTO (2026-12-05, a última habilidade física): com ele
+## liberado, apertar o dash e MANTER segurado solta, logo depois do dash comum,
+## uma investida mais rápida que gasta magia e arremessa longe quem encostar
+## (`player_dash.atropelar`). Na primeira briga depois de liberar, o tutorial
+## (`tutorial_dash_impacto.gd`).
+const DASH_IMPACTO_SEGURAR := 0.32
+const DASH_IMPACTO_VELOCIDADE := 1.6
+var dash_de_impacto_ativo := false
+var _dash_segurado := 0.0
+var _dash_impacto_disparado := false
+
+func _vigiar_dash_segurado(delta: float) -> void:
+	if not Habilidades.dash_de_impacto() or are_cutscene_inputs_blocked():
+		_dash_segurado = 0.0
+		return
+	_tutorial_do_dash_de_impacto()
+	if not Input.is_action_pressed("ui_dash"):
+		_dash_segurado = 0.0
+		_dash_impacto_disparado = false
+		return
+	_dash_segurado += delta
+	if _dash_impacto_disparado or _dash_segurado < DASH_IMPACTO_SEGURAR:
+		return
+	_dash_impacto_disparado = true
+	if SaveManager.current_mp < Habilidades.MAGIA_DASH_IMPACTO:
+		GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_DASH_IMPACTO_SEM_MAGIA"))
+		return
+	SaveManager.current_mp -= Habilidades.MAGIA_DASH_IMPACTO
+	var comp = get_node_or_null("PlayerDash")
+	if comp and comp.has_method("dash_de_impacto"):
+		comp.dash_de_impacto()
+
+
+const TUTORIAL_DASH_IMPACTO := "tutorial_dash_impacto"
+
+func _tutorial_do_dash_de_impacto() -> void:
+	if not _em_combate or SaveManager.tutorial_visto(TUTORIAL_DASH_IMPACTO) \
+			or GlobalEvents.in_cutscene or get_tree().paused:
+		return
+	SaveManager.marcar_tutorial(TUTORIAL_DASH_IMPACTO)
+	get_tree().root.add_child(load("res://scripts/ui/tutorial_dash_impacto.gd").new())
 
 
 ## A CÁPSULA ESTICADA (2026-12-05: "fiquei agarrado numa parede invisível"
@@ -1921,7 +1995,9 @@ func _physics_process(delta: float) -> void:
 	var stamina_active = not GlobalEvents.is_maycow_normal or can_run_normal
 	# Os dois Maycows seguem a mesma regra: longe de inimigo a estamina é
 	# infinita e a barra some (ver `_stamina_infinita` e o apagar abaixo).
-	var show_stamina_bar = stamina_active
+	var show_stamina_bar = stamina_active and not _sem_estamina()
+	if _sem_estamina():
+		current_stamina = max_stamina
 	
 	var camera_atual_check = get_viewport().get_camera_3d()
 	var current_camera_rot_x = camera_atual_check.rotation.x if camera_atual_check else 0.0
@@ -2207,14 +2283,21 @@ func _physics_process(delta: float) -> void:
 			_run_toggle_active = true
 		
 		# No seu item 7 do _physics_process:
+		_vigiar_dash_segurado(delta)
 		if is_dashing:
 			# MOVIMENTO DE DASH
-			velocity.x = dash_direction.x * DASH_SPEED
-			velocity.z = dash_direction.z * DASH_SPEED
+			var vel_dash := DASH_SPEED * (DASH_IMPACTO_VELOCIDADE if dash_de_impacto_ativo else 1.0)
+			velocity.x = dash_direction.x * vel_dash
+			velocity.z = dash_direction.z * vel_dash
+			if dash_de_impacto_ativo:
+				var comp_dash = get_node_or_null("PlayerDash")
+				if comp_dash and comp_dash.has_method("atropelar"):
+					comp_dash.atropelar()
 			
 			dash_timer -= delta
 			if dash_timer <= 0:
 				is_dashing = false
+				dash_de_impacto_ativo = false
 		else:
 			# MOVIMENTO NORMAL (WALK/RUN)
 			var velocidade_atual = WALK_SPEED
@@ -2226,6 +2309,8 @@ func _physics_process(delta: float) -> void:
 			elif _run_toggle_active and (current_stamina > 0 or _stamina_infinita()) and not is_exhausted:
 				velocidade_atual = RUN_SPEED * (2.0 if _corrida_dobrada_na_sessao else 1.0)
 				correndo_agora = true
+			# o atributo físico de VELOCIDADE (só o parasita; `habilidades.gd`)
+			velocidade_atual *= Habilidades.velocidade()
 			
 			# Mais lento ao andar para trás
 			if input_dir.y > 0.1:
@@ -3183,9 +3268,10 @@ func cogblade_melee_slash() -> bool:
 		return false
 	return false
 
-func _apply_aoe_damage_slowly(pos: Vector3, damage: int = 30, radius: float = 15.0):
+func _apply_aoe_damage_slowly(pos: Vector3, damage: int = 30, radius: float = 15.0,
+		frente: Vector3 = Vector3.ZERO, cone_graus: float = 360.0):
 	var comp = get_node_or_null("PlayerUltimate")
-	if comp: comp._apply_aoe_damage_slowly(pos, damage, radius)
+	if comp: comp._apply_aoe_damage_slowly(pos, damage, radius, frente, cone_graus)
 
 func _spawn_explosion_vfx(pos: Vector3):
 	var comp = get_node_or_null("PlayerUltimate")

@@ -129,7 +129,14 @@ static func pontos_vivos(arvore: SceneTree, caminho: String) -> Array:
 ## que a interrogação da lanterna desaparece no instante em que ela é pega. A
 ## pergunta é ao inventário, e não a uma flag à parte: um save antigo que já
 ## tenha a lanterna também chega aqui com o mapa limpo.
+##
+## `oculto_com_pickup` (lista de ids de pickup) some quando QUALQUER um deles
+## já foi pego — a "?" da galeria da igreja, que marca três itens juntos
+## (2026-12-05: "após pegar o item no segundo andar, retire a interrogação").
 static func ponto_visivel(p: Dictionary) -> bool:
+	for id in p.get("oculto_com_pickup", []):
+		if SaveManager.pickup_ja_pego(String(id)):
+			return false
 	var item := String(p.get("oculto_com_item", ""))
 	if item.is_empty():
 		return true

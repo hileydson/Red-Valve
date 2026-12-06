@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-var tabs = ["MENU_TAB_INVENTORY", "MENU_TAB_MAP", "MENU_TAB_FILES", "MENU_TAB_POWERS"]
+var tabs = ["MENU_TAB_INVENTORY", "MENU_TAB_MAP", "MENU_TAB_FILES", "MENU_TAB_POWERS", "MENU_TAB_SKILLS"]
 var current_tab = 0
 var current_slot = 0 # 0 a 15 (grid 4x4)
 var grid_cols = 4
@@ -73,6 +73,11 @@ var arquivos_painel: ArquivosPainel
 const TAB_PODERES := 3
 const PoderesPainel := preload("res://scripts/ui/poderes_painel.gd")
 var poderes_painel: Control
+
+# Aba HABILIDADES (índice 4, 2026-12-05): os upgrades com iron rusks.
+const TAB_HABILIDADES := 4
+const HabilidadesPainel := preload("res://scripts/ui/habilidades_painel.gd")
+var habilidades_painel: Control
 
 ## A aba em que o menu abre, escolhida por quem o cria antes do add_child
 ## (-1: a última em que o jogador estava).
@@ -297,6 +302,15 @@ func _ready() -> void:
 	poderes_painel.visible = false
 	add_child(poderes_painel)
 
+	habilidades_painel = HabilidadesPainel.new()
+	habilidades_painel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	habilidades_painel.offset_left = 150
+	habilidades_painel.offset_top = 170
+	habilidades_painel.offset_right = -150
+	habilidades_painel.offset_bottom = -70
+	habilidades_painel.visible = false
+	add_child(habilidades_painel)
+
 	_create_action_menu()
 	_create_atalho_menu()
 	update_ui()
@@ -307,7 +321,8 @@ func _ready() -> void:
 ## esquerda, a grade da direita e os quadradinhos pipocam em sequência. Um
 ## quadro de espera: antes dele os containers ainda não mediram nada.
 func _animar_abertura() -> void:
-	for c in [carousel_container, _left_vbox, grid_container, mapa_painel, arquivos_painel, poderes_painel, barra_magia]:
+	for c in [carousel_container, _left_vbox, grid_container, mapa_painel, arquivos_painel, poderes_painel,
+			habilidades_painel, barra_magia]:
 		if c is CanvasItem:
 			(c as CanvasItem).modulate.a = 0.0
 	await get_tree().process_frame
@@ -315,7 +330,7 @@ func _animar_abertura() -> void:
 		return
 	var blocos: Array = [carousel_container, _left_vbox, grid_container]
 	var de: Array = [Vector2(0, -30), Vector2(-50, 0), Vector2(50, 0)]
-	for extra in [mapa_painel, arquivos_painel, poderes_painel, barra_magia]:
+	for extra in [mapa_painel, arquivos_painel, poderes_painel, habilidades_painel, barra_magia]:
 		if extra != null:
 			blocos.append(extra)
 			de.append(Vector2(0, 24))
@@ -497,6 +512,16 @@ func update_ui() -> void:
 				MenuAnima.entrar(self, null, [poderes_painel], [Vector2(0, 24)])
 		else:
 			poderes_painel.desativar()
+
+	if habilidades_painel:
+		var nas_habilidades: bool = current_tab == TAB_HABILIDADES
+		habilidades_painel.visible = nas_habilidades
+		if nas_habilidades:
+			habilidades_painel.ativar()
+			if aba_mudou:
+				MenuAnima.entrar(self, null, [habilidades_painel], [Vector2(0, 24)])
+		else:
+			habilidades_painel.desativar()
 		
 	if action_menu_open:
 		_render_action_menu()

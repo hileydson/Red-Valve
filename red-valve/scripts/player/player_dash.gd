@@ -1,5 +1,7 @@
 extends Node
 
+const Habilidades := preload("res://scripts/systems/habilidades.gd")
+
 var player: CharacterBody3D
 
 func _ready() -> void:
@@ -72,7 +74,8 @@ func dash() -> void:
 			tween_blur.tween_property(camera, "fov", base_fov, player.DASH_DURATION * 0.7).set_delay(player.DASH_DURATION * 0.3).set_trans(Tween.TRANS_SINE)
 		
 	player.is_dashing = true
-	player.dash_timer = player.DASH_DURATION
+	# o alcance do dash é atributo físico (`habilidades.gd`)
+	player.dash_timer = player.DASH_DURATION * Habilidades.alcance_dash()
 	player.dash_cooldown_timer = player.DASH_COOLDOWN
 
 	if player.modelo_visual:
@@ -92,3 +95,94 @@ func dash() -> void:
 
 	GlobalUtils.vibrate_controller(Input, 0.5, 0.2, 0.1)
 	GlobalUtils.ativar_camera_lenta_com_fim(0.2, 1.0, false)
+
+
+# ==============================================================================
+# O DASH DE IMPACTO (2026-12-05): a investida que arremessa quem encostar.
+# ==============================================================================
+const IMPACTO_DANO := 45
+const IMPACTO_RAIO := 2.2
+const IMPACTO_ARREMESSO := 9.0
+const SOM_IMPACTO := "res://assets/sounds/common/explosao.mp3"
+const SOM_ARRANQUE := "res://assets/sounds/player/dash_effect.mp3"
+var _atropelados: Array = []
+
+func dash_de_impacto() -> void:
+	_atropelados.clear()
+	dash()
+	player.dash_de_impacto_ativo = true
+	player.dash_timer = player.DASH_DURATION * Habilidades.alcance_dash() * 1.5
+	_som(SOM_ARRANQUE, 2.0, 0.6)
+	GlobalUtils.shake_camera(0.25, 0.2)
+	GlobalUtils.vibrate_controller(Input, 0.9, 0.6, 0.3)
+	_onda(player.global_position + Vector3.UP * 0.2, Color(0.7, 0.35, 1.0), 1.4)
+
+
+## Chamado a cada quadro do dash de impacto (`player._physics_process`).
+func atropelar() -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not (e is CharacterBody3D) or _atropelados.has(e) or not is_instance_valid(e):
+			continue
+		if e.get("dead") == true or not e.has_method("take_damage"):
+			continue
+		var rel: Vector3 = (e as Node3D).global_position - player.global_position
+		if Vector2(rel.x, rel.z).length() > IMPACTO_RAIO or absf(rel.y) > 2.5:
+			continue
+		_atropelados.append(e)
+		e.take_damage(IMPACTO_DANO)
+		_som(SOM_IMPACTO, -2.0, 1.3)
+		GlobalUtils.shake_camera(0.3, 0.3)
+		GlobalUtils.vibrate_controller(Input, 1.0, 1.0, 0.25)
+		_onda((e as Node3D).global_position + Vector3.UP * 0.8, Color(1.0, 0.55, 0.9), 2.2)
+		if not is_instance_valid(e) or e.get("dead") == true:
+			continue
+		var fora := Vector3(rel.x, 0.0, rel.z)
+		fora = fora.normalized() if fora.length() > 0.05 else player.dash_direction
+		var destino: Vector3 = (e as Node3D).global_position + fora * IMPACTO_ARREMESSO
+		# não atravessa parede: o voo para antes do que tiver no caminho
+		var q := PhysicsRayQueryParameters3D.create((e as Node3D).global_position + Vector3.UP,
+			destino + Vector3.UP, 2)
+		var bate := player.get_world_3d().direct_space_state.intersect_ray(q)
+		if bate:
+			destino = (bate["position"] as Vector3) - fora * 0.8 - Vector3.UP
+		var voo := create_tween()
+		voo.tween_property(e, "global_position", destino, 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
+
+func _som(caminho: String, volume: float, tom: float) -> void:
+	if not ResourceLoader.exists(caminho):
+		return
+	var a := AudioStreamPlayer.new()
+	a.stream = load(caminho)
+	a.volume_db = volume
+	a.pitch_scale = tom
+	player.add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
+
+
+## Um anel de choque que abre e some.
+func _onda(onde: Vector3, cor: Color, raio: float) -> void:
+	var cena := get_tree().current_scene
+	if cena == null:
+		return
+	var anel := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.85
+	tor.outer_radius = 1.0
+	anel.mesh = tor
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = cor
+	anel.material_override = mat
+	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cena.add_child(anel)
+	anel.global_position = onde
+	anel.scale = Vector3.ONE * 0.3
+	var t := anel.create_tween().set_parallel(true)
+	t.tween_property(anel, "scale", Vector3(raio, 0.4, raio), 0.4).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	t.tween_property(mat, "albedo_color:a", 0.0, 0.45)
+	t.chain().tween_callback(anel.queue_free)
+

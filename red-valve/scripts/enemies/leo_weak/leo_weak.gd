@@ -70,8 +70,9 @@ const COM_RAIZ := ["morrer"]
 const TIROS_PARA_MORRER := 60
 ## O Leo estava difícil demais (2026-12-04): todo golpe dele tira esta fração
 ## do que tirava, e cada ataque demora mais pra voltar.
-const DANO_MULT := 0.4
-const RECARGA_MULT := 1.7
+## (2026-12-05: "frenético demais" de novo — era 0,4 e 1,7.)
+const DANO_MULT := 0.28
+const RECARGA_MULT := 2.4
 const FASE_2 := 0.66
 const FASE_3 := 0.33
 ## Em chamas depois da labareda (s), mais um tanto por fase.
@@ -470,7 +471,7 @@ func _cerebro() -> void:
 	while _vivo():
 		# (2026-12-04: "muito difícil, atacando o tempo todo") ondas curtas e
 		# respiro longo: o golpe vem de vez em quando
-		var golpes := _rng.randi_range(1, 2) + (1 if fase >= 3 else 0) + (1 if _em_chamas() else 0)
+		var golpes := _rng.randi_range(1, 2) + (1 if fase >= 3 and _rng.randf() < 0.5 else 0)
 		while golpes > 0 and _vivo():
 			if await _pausa_obrigatoria():
 				continue
@@ -488,9 +489,9 @@ func _cerebro() -> void:
 			if _vivo():
 				await _rodear(_rng.randf_range(0.25, 0.6) / _ritmo())
 		if _vivo() and not await _pausa_obrigatoria():
-			var resp: float = [0.0, 10.0, 8.5, 7.0][fase] * _rng.randf_range(0.85, 1.2)
+			var resp: float = [0.0, 13.0, 11.5, 10.0][fase] * _rng.randf_range(0.85, 1.2)
 			if _em_chamas():
-				resp *= 0.5
+				resp *= 0.75
 			await _respirar(resp)
 
 

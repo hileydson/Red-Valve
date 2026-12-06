@@ -83,4 +83,16 @@ func _o_que_ele_precisa() -> Array:
 	if arma != "" and (falta_bala or randf() < CHANCE_SOBRANDO):
 		var m2: Array = MUNICAO_DA_ARMA[arma]
 		return [String(m2[1]), int(m2[2])]
-	return []
+	# (2026-12-05: "todo inimigo deve dropar balas ou sangue ou magia") nada
+	# faltando, cai mesmo assim: magia se ela está baixa, senão a bala de
+	# qualquer arma que ele tem, ou uma seringa
+	if SaveManager.current_mp < SaveManager.max_mp * 0.5 and randf() < 0.6:
+		return ["seringa_magia", 1]
+	var opcoes: Array = []
+	for a in MUNICAO_DA_ARMA:
+		if SaveManager.tem_item(String(a)):
+			var m3: Array = MUNICAO_DA_ARMA[a]
+			opcoes.append([String(m3[1]), int(m3[2])])
+	opcoes.append(["seringa", 1])
+	opcoes.append(["seringa_magia", 1])
+	return opcoes.pick_random()

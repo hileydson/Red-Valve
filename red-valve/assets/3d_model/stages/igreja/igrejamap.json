@@ -68,7 +68,12 @@
    "tipo": "interrogacao",
    "x": 10.89,
    "z": 5.75,
-   "andar": "MAP_FLOOR_GALLERY"
+   "andar": "MAP_FLOOR_GALLERY",
+   "oculto_com_pickup": [
+    "igreja_seringa_galeria",
+    "igreja_shotgun_galeria",
+    "igreja_shotgun_municao_galeria"
+   ]
   }
  ]
 }

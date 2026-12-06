@@ -134,6 +134,8 @@ var eventos_concluidos: Array = []
 ## "fire_cross"). O jogo comeca SEM nenhum; quem libera e' o `Eventos`
 ## (`liberar_poder`), a aura do amuleto no inferno 4 libera o primeiro.
 var poderes_cogblade: Array = []
+## Os upgrades comprados com iron rusks (`habilidades.gd`): id -> nível.
+var habilidades: Dictionary = {}
 var iron_rusks_pending: int = 0 # Ganho na luta atual, ainda não somado visualmente no HUD
 var iron_rusks_display: int = 0 # Valor mostrado no canto da tela, só sobe com a animação de tally
 
@@ -740,6 +742,7 @@ func save_game(scene_path: String = ""):
 		"jonny_deixado_em": jonny_deixado_em,
 		"eventos_concluidos": eventos_concluidos,
 		"poderes_cogblade": poderes_cogblade,
+		"habilidades": habilidades,
 		"config": config
 	}
 	
@@ -816,6 +819,7 @@ func load_game(slot_id: int = -1) -> bool:
 				eventos_concluidos = data.get("eventos_concluidos", [])
 				atualizar_amuleto()
 				poderes_cogblade = data.get("poderes_cogblade", [])
+				habilidades = data.get("habilidades", {})
 				# As mascaras vivas sao do save ANTERIOR: sem isto, a escola
 				# descoberta no slot 1 apareceria descoberta no slot 2.
 				MapaNevoa.esquecer_tudo()
@@ -922,6 +926,7 @@ func load_slot_data_only(slot_id: int = 1) -> bool:
 	eventos_concluidos = data.get("eventos_concluidos", [])
 	atualizar_amuleto()
 	poderes_cogblade = data.get("poderes_cogblade", [])
+	habilidades = data.get("habilidades", {})
 	print("Game data loaded into memory from slot ", slot_id, " (no scene change)")
 	return true
 
@@ -977,6 +982,7 @@ func reset_progress() -> void:
 	eventos_concluidos = []
 	atualizar_amuleto()
 	poderes_cogblade = []
+	habilidades = {}
 	MapaNevoa.esquecer_tudo()
 
 

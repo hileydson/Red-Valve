@@ -23,7 +23,33 @@ func _ready() -> void:
 	if _rig != null:
 		_rig.cogblade_evento.connect(_evento_animacao)
 
+## A AURA DO NÍVEL (2026-12-05): a cada upgrade da cogblade (`habilidades.gd`)
+## a lâmina veste uma aura de outra cor — o nível se vê de longe.
+const Habilidades := preload("res://scripts/systems/habilidades.gd")
+const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
+var _aura: Node3D = null
+var _aura_nivel := -1
+
+func _atualizar_aura() -> void:
+	var nivel := Habilidades.nivel("cogblade")
+	if nivel == _aura_nivel and (nivel < 2 or is_instance_valid(_aura)):
+		return
+	if not is_instance_valid(_rig) or not _rig.has_method("arma_node"):
+		return
+	var lamina: Node3D = _rig.call("arma_node", "cogblade")
+	if lamina == null:
+		return
+	_aura_nivel = nivel
+	if is_instance_valid(_aura):
+		_aura.queue_free()
+	_aura = null
+	if nivel >= 2:
+		var cor := Habilidades.cor_da_cogblade()
+		_aura = AuraDoAmuleto.vestir(lamina, false, true, cor, cor.lerp(Color.WHITE, 0.45))
+
+
 func _process(delta: float) -> void:
+	_atualizar_aura()
 	var equipada := SaveManager.cogblade_como_arma() and not GlobalEvents.is_maycow_normal
 	if equipada != _ativo:
 		_ativo = equipada
@@ -89,7 +115,9 @@ func executar_ataque() -> bool:
 	if not player._stamina_infinita() and (player.is_exhausted or player.current_stamina < player.cogblade_attack_stamina):
 		return false
 	var idx := _escolher_ataque()
-	if not _rig.animar_cogblade("ataque_%d" % (idx + 1), 0.06, maxf(player.cogblade_attack_duration, 0.1)):
+	# o nível da cogblade encurta o golpe
+	if not _rig.animar_cogblade("ataque_%d" % (idx + 1), 0.06,
+			maxf(player.cogblade_attack_duration * Habilidades.rapidez_cogblade(), 0.1)):
 		return false
 	_penultimo_ataque = _ultimo_ataque
 	_ultimo_ataque = idx
@@ -121,7 +149,7 @@ func _evento_animacao(evento: String) -> void:
 		"fim":
 			_atacando = false
 			player.cogblade_melee_active = false
-			_ready_ms = Time.get_ticks_msec() + player.cogblade_attack_cooldown_ms
+			_ready_ms = Time.get_ticks_msec() + int(player.cogblade_attack_cooldown_ms * Habilidades.rapidez_cogblade())
 
 func _aplicar_dano() -> void:
 	if not is_instance_valid(player):
@@ -151,7 +179,7 @@ func _aplicar_dano() -> void:
 		# quem quiser saber que foi a COGBLADE (o Grizzolito revida depois de
 		# 3-4 dela) olha esta marca durante o take_damage
 		inimigo.set_meta("golpe_cogblade", true)
-		inimigo.take_damage(player.cogblade_attack_damage)
+		inimigo.take_damage(int(round(player.cogblade_attack_damage * Habilidades.dano_cogblade())))
 		if is_instance_valid(inimigo):
 			inimigo.remove_meta("golpe_cogblade")
 		acertou = true

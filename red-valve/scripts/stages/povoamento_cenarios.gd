@@ -223,6 +223,7 @@ static func povoar(cena: Node3D) -> void:
 	var tudo := _do_cenario(cena.scene_file_path)
 	if not tudo[0].is_empty():
 		Municao.espalhar(cena, tudo[0], false, true)
+	_fartura_do_capitulo_5(cena)
 	if not tudo[1].is_empty():
 		LekrososPostos.espalhar(cena, tudo[1])
 	var usados := {}
@@ -231,6 +232,53 @@ static func povoar(cena: Node3D) -> void:
 		_por_inimigo(cena, String(par[0]), String(par[1]))
 	if Eventos.capitulo_atual() == Eventos.CAPITULO_5 and not tudo[2].is_empty():
 		_encher_do_capitulo_5(cena, usados)
+
+
+## A FARTURA DO CAPÍTULO 5 (2026-12-05: "espalhe bem mais itens nos infernos 1
+## e 2, muitas balas mesmo, de todas as armas que o player tiver"): dois itens
+## em volta de CADA marcador de inimigo, girando entre a munição de toda arma
+## que ele tem, com seringa de sangue e de magia no meio. Ids fixos por
+## marcador: pegou, não volta.
+const CENAS_DA_FARTURA := {
+	"res://scenes/stages/inferno/inferno.tscn": "cap5_inf1",
+	"res://scenes/stages/inferno_2/inferno_2.tscn": "cap5_inf2",
+}
+const MUNICAO_DE_CADA_ARMA := [
+	["pistol", "municao", 5], ["shotgun", "shotgun_municao", 2],
+	["mk3", "mk3_municao", 18], ["granola", "foguete", 1],
+]
+
+static func _fartura_do_capitulo_5(cena: Node3D) -> void:
+	if Eventos.capitulo_atual() != Eventos.CAPITULO_5 or not CENAS_DA_FARTURA.has(cena.scene_file_path):
+		return
+	var raiz := cena.get_node_or_null("enemies")
+	if raiz == null:
+		return
+	var tipos: Array = []
+	for m in MUNICAO_DE_CADA_ARMA:
+		if SaveManager.tem_item(String(m[0])):
+			tipos.append([String(m[1]), int(m[2])])
+	if tipos.is_empty():
+		tipos.append(["municao", 5])
+	var prefixo := String(CENAS_DA_FARTURA[cena.scene_file_path])
+	var itens: Array = []
+	var k := 0
+	for marca in raiz.get_children():
+		if not (marca is Marker3D):
+			continue
+		var p := (marca as Marker3D).global_position
+		for lado: float in [-1.0, 1.0]:
+			var tipo: Array
+			if k % 7 == 3:
+				tipo = ["seringa", 1]
+			elif k % 7 == 6:
+				tipo = ["seringa_magia", 1]
+			else:
+				tipo = tipos[k % tipos.size()]
+			var id := "%s_%s_%d" % [prefixo, String(marca.name), int(lado > 0.0)]
+			itens.append([id, p + Vector3(1.6 * lado, 2.0, 0.9 * lado), int(tipo[1]), String(tipo[0])])
+			k += 1
+	Municao.espalhar(cena, itens, false, true)
 
 
 ## Os marcadores que sobraram, um a cada `CAP5_A_CADA`, com os tipos girando.

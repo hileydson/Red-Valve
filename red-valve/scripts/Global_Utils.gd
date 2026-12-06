@@ -672,9 +672,17 @@ var base_h_offset: float = 0.0
 var base_v_offset: float = 0.0
 
 # No script da sua Camera3D
+## (2026-12-05: "a tela precisa tremer menos em geral") toda tremida sai com
+## metade da força pedida e nunca passa de TREMOR_MAX — vale pros golpes que
+## acertam o Maycow (normal e parasita), que tremiam na medida do dano.
+const TREMOR_FATOR := 0.5
+const TREMOR_MAX := 0.16
+
 func shake_camera(duracao: float, forca: float):
 	var camera = get_viewport().get_camera_3d()
 	if not is_instance_valid(camera): return
+	forca = minf(forca * TREMOR_FATOR, TREMOR_MAX)
+	duracao = minf(duracao, 0.45)
 	
 	if current_shake_tween and current_shake_tween.is_valid():
 		# Se já está tremendo, nós matamos o tween antigo para prolongar com o novo,

@@ -12,6 +12,10 @@ var in_cutscene:bool = false:
 			GlobalUtils.clear_all_messages()
 
 var telefone_cutscene_active: bool = false
+## A luta no esquema do Capítulo 5 (2026-12-05, a do Leo Weaky na arena 2):
+## sem estamina (nem a barra), inimigo deixa item ao morrer e os iron rusks
+## contam na hora. Quem liga e desliga é a luta (`batalha_do_leo.gd`).
+var luta_no_esquema_do_cap5: bool = false
 var save_array = {}
 var default_language:String = language_pt_br
 

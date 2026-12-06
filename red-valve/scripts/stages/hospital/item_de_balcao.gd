@@ -388,10 +388,23 @@ static func passar_por_cima() -> bool:
 	return not GlobalEvents.is_maycow_normal and Eventos.capitulo_atual() == Eventos.CAPITULO_5
 
 
+## (2026-12-05) passando por cima não tem a marca na tela (a bolinha com a
+## seta): o item grande girando já se anuncia. E o som é o do próprio item.
+const SOM_DO_ITEM := {
+	"pistol_ammo": ["res://assets/sounds/player/load_gun.mp3", -2.0, 1.1],
+	"shotgun_ammo": ["res://assets/sounds/player/guns/shotgun/shotgun_load_bullet.mp3", -2.0, 1.0],
+	"mk3_ammo": ["res://assets/sounds/player/guns/mk3/mk3_pente_entra.ogg", 0.0, 1.0],
+	"granola_ammo": ["res://assets/sounds/player/guns/granola/granola_foguete_entra.ogg", 0.0, 1.0],
+	"seringa_adrenalina": ["res://assets/sounds/igreja/gota_sangue.ogg", 2.0, 0.8],
+	"seringa_magia": ["res://assets/sounds/player/blade_in.mp3", -2.0, 1.5],
+}
+
 func _preparar_passar_por_cima() -> void:
 	if not passar_por_cima():
 		return
 	_por_cima = true
+	if is_instance_valid(_marca):
+		_marca.set("ativa", false)
 	var modelo := get_node_or_null("modelo") as Node3D
 	if modelo:
 		modelo.scale *= ESCALA_POR_CIMA
@@ -409,7 +422,7 @@ func _flutuar(delta: float) -> void:
 	var modelo := get_node_or_null("modelo") as Node3D
 	if modelo == null:
 		return
-	_giro += delta * 1.8
+	_giro += delta * 0.9  # devagar (2026-12-05)
 	modelo.position = _modelo_base + Vector3.UP * (ALTURA_POR_CIMA + sin(_giro * 1.3) * 0.08)
 	modelo.rotation.y = _giro
 
@@ -448,7 +461,10 @@ func _pegar() -> void:
 		_selecionado = null
 	_pintar(null)
 	_mostrar_prompt(false)
-	tocar_som(get_tree(), SOM_PEGAR, VOLUME_PEGAR)
+	var proprio: Array = SOM_DO_ITEM.get(_id_do_item(), []) if _por_cima else []
+	if not proprio.is_empty():
+		_som_do_item(String(proprio[0]), float(proprio[1]), float(proprio[2]))
+	tocar_som(get_tree(), SOM_PEGAR, VOLUME_PEGAR - (6.0 if not proprio.is_empty() else 0.0))
 
 	var id := _id_do_item()
 	var quantidade := int(get_meta("quantidade", 1))
@@ -495,6 +511,18 @@ func _pegar() -> void:
 	await tela.fechado
 
 	queue_free()
+
+
+func _som_do_item(caminho: String, volume: float, tom: float) -> void:
+	if not ResourceLoader.exists(caminho):
+		return
+	var a := AudioStreamPlayer.new()
+	a.stream = load(caminho)
+	a.volume_db = volume
+	a.pitch_scale = tom
+	get_tree().root.add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
 
 
 ## Da' segunda vez em diante: so' um aviso curto, sem parar o jogo.

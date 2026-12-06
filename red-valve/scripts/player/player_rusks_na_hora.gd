@@ -21,14 +21,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _contando or Eventos.capitulo_atual() != Eventos.CAPITULO_5:
+	var leo := GlobalEvents.luta_no_esquema_do_cap5
+	if _contando or (Eventos.capitulo_atual() != Eventos.CAPITULO_5 and not leo):
 		return
 	var pendente := SaveManager.iron_rusks_pending
 	if pendente <= 0:
 		_pendente_antes = 0
 		return
 	var cena := get_tree().current_scene
-	if cena == null or cena.scene_file_path.contains("battlefield") or not player.is_inside_tree() \
+	if cena == null or (cena.scene_file_path.contains("battlefield") and not leo) or not player.is_inside_tree() \
 			or not player.can_process() or player.get("is_playing_return_effect") == true:
 		return
 	if pendente != _pendente_antes:

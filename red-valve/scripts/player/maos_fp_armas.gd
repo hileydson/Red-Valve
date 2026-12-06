@@ -448,6 +448,11 @@ func evento_golpe_cogblade(evento: String) -> void:
 	if not Engine.is_editor_hint() and not _modo_previa and _na_mao == "cogblade":
 		cogblade_evento.emit(evento)
 
+## O nó de uma arma da mão (a cogblade leva a aura do nível nela).
+func arma_node(item: String) -> Node3D:
+	return _armas.get(item, null) as Node3D
+
+
 func animar_cogblade(acao: String, transicao := 0.06, duracao := 0.0) -> bool:
 	if _na_mao != "cogblade" or _trocando or _finalizando:
 		return false

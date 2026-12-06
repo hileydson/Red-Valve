@@ -421,7 +421,10 @@ def _pontos(p):
     return [
         {"id": "item_secreto", "chave": "", "tipo": "interrogacao",
          "x": round(ITEM_SECRETO_POS[0], 2), "z": round(ITEM_SECRETO_POS[2], 2),
-         "andar": "MAP_FLOOR_GALLERY"},
+         "andar": "MAP_FLOOR_GALLERY",
+         # pegou um dos itens da galeria, a "?" sai (ver mapa_dados.gd)
+         "oculto_com_pickup": ["igreja_seringa_galeria", "igreja_shotgun_galeria",
+                               "igreja_shotgun_municao_galeria"]},
     ]
 
 

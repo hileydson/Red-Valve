@@ -1,5 +1,11 @@
 extends Node
 
+const Habilidades := preload("res://scripts/systems/habilidades.gd")
+## (ver player.gd: os poderes batem forte, 2026-12-05)
+const SLAIN_DANO := 140
+const SLAIN_RAIO := 22.0
+const CUT_CONE_GRAUS := 150.0
+
 # Poderes da Cogblade:
 #   - Cogblade Slain: mergulho do céu com impacto em área (zera o acúmulo).
 #   - Cogblade Cut:   rasga o meio da tela em várias direções (deixa 25% do acúmulo).
@@ -73,6 +79,7 @@ func _activate_cogblade_slain() -> void:
 		GlobalUtils.current_time_tween.kill()
 
 	player.is_using_ultimate = true
+	player.aplicar_rapidez_do_poder("slain")
 	_reset_cogblade_gauge(0.0) # O Slain zera o medidor
 	
 	# Cancela a lâmina se estiver no ar/retornando (evita glitch de velocidade)
@@ -341,7 +348,8 @@ func _slain_impacto(impact_pos: Vector3, start_pos: Vector3, cine_cam: Camera3D,
 		_spawn_explosion_vfx(impact_pos)
 		
 		# Aplica dano AoE LENTAMENTE (um por um com pequeno atraso)
-		_apply_aoe_damage_slowly(impact_pos)
+		_apply_aoe_damage_slowly(impact_pos, int(round(SLAIN_DANO * Habilidades.dano_poder("slain"))),
+			SLAIN_RAIO)
 	else:
 		# Sem os botões a lâmina desce sem força nenhuma: um tranco seco no
 		# chão, sem explosão e sem dano em inimigo nenhum.
@@ -473,6 +481,7 @@ func _activate_cogblade_cut() -> void:
 		GlobalUtils.current_time_tween.kill()
 
 	player.is_using_ultimate = true
+	player.aplicar_rapidez_do_poder("cut")
 	# Diferente do Slain, o Cut deixa parte do acúmulo (25% por padrão)
 	_reset_cogblade_gauge(clampf(player.cut_leftover_power, 0.0, 100.0))
 	
@@ -595,7 +604,7 @@ func _activate_cogblade_cut() -> void:
 	# Passo 5: golpe final, dano em área e devolução do controle.
 	# Menos botões acertados = menos cortes no inimigo = menos dano no final.
 	var proporcao: float = 1.0 if qte_total <= 0 else float(acertos) / float(qte_total)
-	var dano: int = maxi(1, int(round(float(player.cut_damage) \
+	var dano: int = maxi(1, int(round(float(player.cut_damage) * Habilidades.dano_poder("cut") \
 		* lerpf(clampf(player.cut_qte_min_damage_ratio, 0.0, 1.0), 1.0, proporcao))))
 	var impact_pos: Vector3 = start_pos + Vector3(0, 0.5, 0)
 	
@@ -607,7 +616,9 @@ func _activate_cogblade_cut() -> void:
 	_cut_spawn_flash(fx_layer)
 	
 	# Dano em área igual ao do Slain, porém um pouco menor
-	_apply_aoe_damage_slowly(impact_pos, dano, player.cut_damage_radius)
+	# todos À FRENTE, num cone largo e longe (2026-12-05)
+	var frente_do_cut: Vector3 = -player.camera.global_basis.z if is_instance_valid(player.camera) else -player.global_basis.z
+	_apply_aoe_damage_slowly(impact_pos, dano, player.cut_damage_radius, frente_do_cut, CUT_CONE_GRAUS)
 	
 	_reset_blade_to_hand()
 	
@@ -957,7 +968,7 @@ func _melee_apply_damage() -> void:
 		var flat := Vector3(to.x, 0.0, to.z)
 		# Só acerta quem está na frente do player
 		if flat.length() > 0.01 and flat.normalized().dot(forward) < 0.15: continue
-		inimigo.take_damage(player.melee_damage)
+		inimigo.take_damage(int(round(player.melee_damage * Habilidades.dano_cogblade())))
 		acertou = true
 		if player.has_method("spawn_blood_effect"):
 			player.spawn_blood_effect(inimigo)
@@ -1023,6 +1034,7 @@ func _activate_cogblade_fire_cross() -> void:
 		GlobalUtils.current_time_tween.kill()
 
 	player.is_using_ultimate = true
+	player.aplicar_rapidez_do_poder("fire_cross")
 	_reset_cogblade_gauge(0.0) # gasta o medidor inteiro
 
 	player.is_blade_returning = false
@@ -1783,7 +1795,7 @@ func _fire_ignite_enemy(inimigo: Node3D, atraso: float, dur: float) -> void:
 		chamas.position = Vector3(0, 0.9, 0)
 
 		if inimigo.has_method("take_damage"):
-			inimigo.take_damage(player.fire_impact_damage)
+			inimigo.take_damage(int(round(player.fire_impact_damage * Habilidades.dano_poder("fire_cross"))))
 
 		# Queimadura: alguns tiques de dano espalhados pela duração do fogo
 		var tiques: int = maxi(0, player.fire_burn_ticks)
@@ -1794,7 +1806,7 @@ func _fire_ignite_enemy(inimigo: Node3D, atraso: float, dur: float) -> void:
 				bt.tween_interval(passo)
 				bt.tween_callback(func():
 					if is_instance_valid(inimigo) and inimigo.has_method("take_damage"):
-						inimigo.take_damage(player.fire_burn_damage)
+						inimigo.take_damage(int(round(player.fire_burn_damage * Habilidades.dano_poder("fire_cross"))))
 				)
 
 		var limpar := create_tween()
@@ -1809,12 +1821,21 @@ func _fire_ignite_enemy(inimigo: Node3D, atraso: float, dur: float) -> void:
 		)
 	)
 
-func _apply_aoe_damage_slowly(pos: Vector3, damage: int = 30, radius: float = 15.0):
+## `frente` + `cone_graus` (< 360): só quem está à frente, dentro do cone (o
+## Cut). Uma vez por CORPO: membros e caixas de acerto também moram no grupo.
+func _apply_aoe_damage_slowly(pos: Vector3, damage: int = 30, radius: float = 15.0,
+		frente: Vector3 = Vector3.ZERO, cone_graus: float = 360.0):
 	var inimigos = get_tree().get_nodes_in_group("enemies")
 	var afetados = []
+	var plano := Vector3(frente.x, 0.0, frente.z).normalized()
 	for inimigo in inimigos:
-		if is_instance_valid(inimigo) and inimigo.has_method("take_damage"):
+		if is_instance_valid(inimigo) and inimigo.has_method("take_damage") and inimigo is CharacterBody3D:
 			if inimigo.global_position.distance_to(pos) <= radius:
+				if cone_graus < 360.0 and plano.length() > 0.1:
+					var rel: Vector3 = inimigo.global_position - pos
+					rel.y = 0.0
+					if rel.length() > 1.5 and rad_to_deg(plano.angle_to(rel.normalized())) > cone_graus * 0.5:
+						continue
 				afetados.append(inimigo)
 				
 	# Aplica o dano em sequência para dar peso

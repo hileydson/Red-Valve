@@ -1,6 +1,7 @@
 extends Node
 
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
+const Habilidades := preload("res://scripts/systems/habilidades.gd")
 
 var player: CharacterBody3D
 
@@ -92,7 +93,7 @@ func _iniciar_recarga_fp(item: String) -> void:
 		maos_fp.recarga_evento.connect(_evento_recarga_fp)
 	player.is_reloading = true
 	_recarregando_shotgun = item == "shotgun"
-	if not maos_fp.recarregar(maos_fp.duracao_recarga(), mini(2, SaveManager.get_item_amount("shotgun_ammo")) if item == "shotgun" else 2):
+	if not maos_fp.recarregar(maos_fp.duracao_recarga() * Habilidades.recarga_arma(item), mini(2, SaveManager.get_item_amount("shotgun_ammo")) if item == "shotgun" else 2):
 		_evento_recarga_fp("cancelada")
 
 
@@ -254,7 +255,7 @@ func magic_hand_attack() -> void:
 	var yaw_deg: float = rad_to_deg(atan2(-dir.x, -dir.z)) if (absf(dir.x) > 0.001 or absf(dir.z) > 0.001) else player.camera.global_rotation_degrees.y
 	player.crescent_cogblade.global_rotation_degrees = Vector3(player.cogblade_tilt_x, yaw_deg + player.cogblade_tilt_y, player.cogblade_tilt_z)
 	
-	var travel_time: float = clampf((travel_dist / 11.0) * 1.2, 0.5, 2.0)
+	var travel_time: float = clampf((travel_dist / 11.0) * 1.2, 0.5, 2.0) * Habilidades.rapidez_poder("thrown")
 	tween_magic.tween_property(player.crescent_cogblade, "global_transform:origin", pos_final_global, travel_time)\
 		.set_trans(Tween.TRANS_QUAD)\
 		.set_ease(Tween.EASE_OUT)
@@ -430,22 +431,24 @@ func recarregar_terceira_pessoa() -> void:
 		return
 
 	_recarregando_3p = true
+	# o nível da arma encurta a recarga (`habilidades.gd`)
+	var t_rec: float = TEMPO_RECARGA_3P * Habilidades.recarga_arma("pistol")
 	player.is_reloading = true
 
 	# O gesto. Roda mesmo sem estar mirando: quem recarrega levanta a arma pra
 	# fazer isso, de mira aberta ou não.
 	var gun_hold = player._gun_hold()
 	if gun_hold:
-		gun_hold.recarregar(TEMPO_RECARGA_3P)
+		gun_hold.recarregar(t_rec)
 
 	var decorrido := 0.0
-	decorrido = await _esperar_fracao(PISTOLA_MOMENTO_SAI, decorrido, TEMPO_RECARGA_3P)
+	decorrido = await _esperar_fracao(PISTOLA_MOMENTO_SAI, decorrido, t_rec)
 	player.load_gun.play()   # o pente saindo
-	decorrido = await _esperar_fracao(RECARGA_MOMENTO_ENCAIXE, decorrido, TEMPO_RECARGA_3P)
+	decorrido = await _esperar_fracao(RECARGA_MOMENTO_ENCAIXE, decorrido, t_rec)
 	player.gun_load.play()   # o pente entrando, no quadro em que a mão encaixa
-	decorrido = await _esperar_fracao(PISTOLA_MOMENTO_FERROLHO, decorrido, TEMPO_RECARGA_3P)
+	decorrido = await _esperar_fracao(PISTOLA_MOMENTO_FERROLHO, decorrido, t_rec)
 	_tocar_solto(SOM_FERROLHO_PISTOLA, -3.0, 1.2)
-	await _esperar_fracao(1.0, decorrido, TEMPO_RECARGA_3P)
+	await _esperar_fracao(1.0, decorrido, t_rec)
 
 	# O pente só enche no FIM: interromper a cena no meio (morte, cutscene) não
 	# pode devolver balas que a animação ainda não tinha terminado de pôr.
@@ -568,10 +571,11 @@ func recarregar_shotgun() -> void:
 
 	_recarregando_shotgun = true
 	player.is_reloading = true
+	_t_rec_shotgun = TEMPO_RECARGA_SHOTGUN * Habilidades.recarga_arma("shotgun")
 
 	var gun_hold = player._shotgun_hold()
 	if gun_hold:
-		gun_hold.recarregar(TEMPO_RECARGA_SHOTGUN)
+		gun_hold.recarregar(_t_rec_shotgun)
 
 	# O gesto é contado do começo, e não somando esperas: assim atrasar um
 	# momento não empurra todos os seguintes junto.
@@ -614,8 +618,10 @@ func recarregar_shotgun() -> void:
 
 ## Espera até o instante `fracao` do gesto, sabendo que já se passou
 ## `decorrido`. Devolve o novo `decorrido` para a próxima chamada.
+var _t_rec_shotgun: float = TEMPO_RECARGA_SHOTGUN
+
 func _esperar_ate(fracao: float, decorrido: float) -> float:
-	var falta := (fracao - decorrido) * TEMPO_RECARGA_SHOTGUN
+	var falta := (fracao - decorrido) * _t_rec_shotgun
 	if falta > 0.0:
 		await get_tree().create_timer(falta).timeout
 	return fracao
@@ -690,7 +696,7 @@ func _raio_do_tiro_shotgun() -> void:
 		var alvo = toque.get("collider")
 		if alvo == null or not alvo.has_method("take_damage"): continue
 
-		alvo.take_damage(player.damage_shotgun_pelota)
+		alvo.take_damage(int(round(player.damage_shotgun_pelota * Habilidades.dano_arma("shotgun"))))
 		if alvo.is_in_group("enemies") and not alvo in ja_sangrou:
 			ja_sangrou.append(alvo)
 			spawn_blood_raycast(toque["position"], toque["normal"])
@@ -700,7 +706,7 @@ func _raio_do_tiro_shotgun() -> void:
 ## mirar. O cano aponta para o mesmo ponto (o braço inteiro aponta para ele), só
 ## que de um palmo ao lado — usar o cano como origem faria o tiro passar raspando
 ## em quinas que na tela estavam livres.
-func _raio_do_tiro_3p(dano: int = -1, desvio_graus: float = 0.0) -> Dictionary:
+func _raio_do_tiro_3p(dano: int = -1, desvio_graus: float = 0.0, arma: String = "pistol") -> Dictionary:
 	var cam = player.get_viewport().get_camera_3d()
 	if cam == null: return {}
 
@@ -724,7 +730,7 @@ func _raio_do_tiro_3p(dano: int = -1, desvio_graus: float = 0.0) -> Dictionary:
 	var alvo = toque.get("collider")
 	if alvo == null or not alvo.has_method("take_damage"): return {}
 
-	alvo.take_damage(player.damage_pistol if dano < 0 else dano)
+	alvo.take_damage(int(round(float(player.damage_pistol if dano < 0 else dano) * Habilidades.dano_arma(arma))))
 	if alvo.is_in_group("enemies"):
 		spawn_blood_raycast(toque["position"], toque["normal"])
 	return toque
@@ -809,7 +815,7 @@ func raycast_process_shoot() -> void:
 			return
 		
 		if target and target.has_method("take_damage"):
-			target.take_damage(player.damage_pistol)
+			target.take_damage(int(round(player.damage_pistol * Habilidades.dano_arma("pistol"))))
 			
 			if target.is_in_group("enemies"):
 				spawn_blood_raycast(player.ray_cast_3d.get_collision_point(), player.ray_cast_3d.get_collision_normal())
@@ -1317,14 +1323,16 @@ func _on_area_3d_body_entered(body: Node3D) -> void:
 		player.blade_in.play()
 		spawn_blood_effect(body)
 		GlobalUtils.ativar_camera_lenta(0.2, 0.5, true)
-		if body.has_method("take_damage"): body.take_damage(player.damage_crescent_cogblade)
+		if body.has_method("take_damage"):
+			body.take_damage(int(round(player.damage_crescent_cogblade * Habilidades.dano_poder("thrown"))))
 	
 func _on_area_3d_body_exited(body: Node3D) -> void:
 	if player.is_magic_attacking:
 		player.blade_back.play()
 		spawn_blood_effect(body)
 		GlobalUtils.ativar_camera_lenta(0.2, 0.5, true)
-		if body.has_method("take_damage"): body.take_damage(player.damage_crescent_cogblade)
+		if body.has_method("take_damage"):
+			body.take_damage(int(round(player.damage_crescent_cogblade * Habilidades.dano_poder("thrown"))))
 
 func _on_bullet_touch_body_entered(body: Node3D) -> void:
 	# A area vive presa na camera o tempo todo: so' vale com a bala do bullet
@@ -1397,7 +1405,7 @@ func _tiro_da_rajada(hold, i: int) -> void:
 		# o coice da MAO so' existe em primeira pessoa (o clipe `mk3_tiro`)
 		if hold.has_method("atirar"):
 			hold.atirar()
-	var toque := _raio_do_tiro_3p(player.damage_mk3, MK3_DESVIO[mini(i, MK3_DESVIO.size() - 1)])
+	var toque := _raio_do_tiro_3p(player.damage_mk3, MK3_DESVIO[mini(i, MK3_DESVIO.size() - 1)], "mk3")
 	if player.is_first_person and not toque.is_empty():
 		var alvo = toque.get("collider")
 		if alvo != null and alvo.is_in_group("enemies"):
@@ -1414,20 +1422,21 @@ func recarregar_mk3() -> void:
 	if SaveManager.get_item_amount("mk3_ammo") <= 0: return
 
 	_recarregando_mk3 = true
+	var t_rec: float = MK3_TEMPO_RECARGA * Habilidades.recarga_arma("mk3")
 	player.is_reloading = true
 	var hold = player._mk3_hold()
 	if hold:
-		hold.recarregar(MK3_TEMPO_RECARGA)
+		hold.recarregar(t_rec)
 	var decorrido := 0.0
-	decorrido = await _esperar_fracao(MK3_MOMENTO_PEGA, decorrido, MK3_TEMPO_RECARGA)
+	decorrido = await _esperar_fracao(MK3_MOMENTO_PEGA, decorrido, t_rec)
 	player.mk3_mag_out.play()
 	# o pente que cai tem som proprio, no chao (ver `player_mk3_hold.gd`)
-	decorrido = await _esperar_fracao(MK3_MOMENTO_ENCAIXA, decorrido, MK3_TEMPO_RECARGA)
+	decorrido = await _esperar_fracao(MK3_MOMENTO_ENCAIXA, decorrido, t_rec)
 	_encher_pente_mk3()
 	player.mk3_mag_in.play()
-	decorrido = await _esperar_fracao(MK3_MOMENTO_FERROLHO, decorrido, MK3_TEMPO_RECARGA)
+	decorrido = await _esperar_fracao(MK3_MOMENTO_FERROLHO, decorrido, t_rec)
 	player.mk3_bolt.play()
-	await _esperar_fracao(1.0, decorrido, MK3_TEMPO_RECARGA)
+	await _esperar_fracao(1.0, decorrido, t_rec)
 	player.is_reloading = false
 	_recarregando_mk3 = false
 
@@ -1502,8 +1511,8 @@ func atirar_granola() -> void:
 		direcao = -cam.global_transform.basis.z
 	var foguete = FOGUETE_GRANOLA.new()
 	foguete.dono = player
-	foguete.dano_direto = player.damage_granola_direto
-	foguete.dano_area = player.damage_granola_area
+	foguete.dano_direto = int(round(player.damage_granola_direto * Habilidades.dano_arma("granola")))
+	foguete.dano_area = int(round(player.damage_granola_area * Habilidades.dano_arma("granola")))
 	if travado:
 		foguete.alvo = travado
 		foguete.altura_no_alvo = alvo.y - travado.global_position.y
@@ -1546,17 +1555,18 @@ func recarregar_granola() -> void:
 	if SaveManager.get_item_amount("granola_ammo") <= 0: return
 
 	_recarregando_granola = true
+	var t_rec: float = GRANOLA_TEMPO_RECARGA * Habilidades.recarga_arma("granola")
 	player.is_reloading = true
 	var hold = player._granola_hold()
 	if hold:
-		hold.recarregar(GRANOLA_TEMPO_RECARGA)
+		hold.recarregar(t_rec)
 	var decorrido := 0.0
-	decorrido = await _esperar_fracao(GRANOLA_MOMENTO_ENTRA, decorrido, GRANOLA_TEMPO_RECARGA)
+	decorrido = await _esperar_fracao(GRANOLA_MOMENTO_ENTRA, decorrido, t_rec)
 	_carregar_foguete()
 	player.granola_load.play()
-	decorrido = await _esperar_fracao(GRANOLA_MOMENTO_TRAVA, decorrido, GRANOLA_TEMPO_RECARGA)
+	decorrido = await _esperar_fracao(GRANOLA_MOMENTO_TRAVA, decorrido, t_rec)
 	player.granola_lock.play()
-	await _esperar_fracao(1.0, decorrido, GRANOLA_TEMPO_RECARGA)
+	await _esperar_fracao(1.0, decorrido, t_rec)
 	player.is_reloading = false
 	_recarregando_granola = false
 
