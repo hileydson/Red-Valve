@@ -37,7 +37,6 @@ var _ativo := false
 ## abre tudo; trocar de poder faz o amuleto rodopiar, um anel de choque da cor
 ## nova abre e o texto desliza do lado de onde se veio.
 const SOM_TROCA := "res://assets/sounds/menu_itens/mudar_selecao.mp3"
-const SOM_ENTRA := "res://assets/sounds/menu_itens/entrar_super.mp3"
 var _fundo: Control
 var _texto: VBoxContainer
 var _cor := Color(0.62, 0.28, 1.0)
@@ -157,9 +156,8 @@ func ativar() -> void:
 	if is_instance_valid(_pivo):
 		var base := _pivo.scale
 		t.tween_property(_pivo, "scale", base, 0.6).from(base * 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# (sem som próprio: fica só o da troca de aba do menu, como nas outras)
 	_entrar_texto(1)
-	if not _ids.is_empty():
-		GlobalUtils.play_ui_sound(SOM_ENTRA)
 
 
 func desativar() -> void:

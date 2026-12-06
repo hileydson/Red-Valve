@@ -9,9 +9,12 @@ extends Control
 ##             nível na lâmina);
 ##   FÍSICO    velocidade (só o parasita), alcance do dash e o dash de impacto.
 ##
-## Esquerda/direita trocam de sub-aba, cima/baixo escolhem o cartão e o botão
-## de confirmar compra o próximo nível. Mesmo acordo das outras abas:
-## `ativar()`/`desativar()` do `in_game_menu.gd`.
+## Esquerda/direita trocam de sub-aba, cima/baixo escolhem o cartão, e para
+## comprar o próximo nível SEGURA o confirmar em cima dele: um anel enche no
+## cartão (com o controle tremendo cada vez mais), e ao fechar o cartão estoura
+## na cor, o controle dá um tranco e o menu espera um instante (`ESPERA`) antes
+## de aceitar o próximo comando. Soltar antes esvazia o anel sem comprar.
+## Mesmo acordo das outras abas: `ativar()`/`desativar()` do `in_game_menu.gd`.
 
 const Habilidades := preload("res://scripts/systems/habilidades.gd")
 const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
@@ -19,6 +22,12 @@ const SOM_MUDAR := "res://assets/sounds/menu_itens/mudar_selecao.mp3"
 const SOM_ABA := "res://assets/sounds/menu_itens/sair_menu.mp3"
 const SOM_COMPROU := "res://assets/sounds/menu_itens/entrar_super.mp3"
 const SOM_NAO := "res://assets/sounds/menu_itens/negacao.mp3"
+const SOM_CARGA := "res://assets/sounds/menu_itens/mudar_selecao.mp3"
+## Quanto tempo segurando pra comprar, e a espera depois da compra.
+const SEGURAR := 0.75
+const ESPERA := 0.45
+## O tamanho do cartão (menor que a coluna: o "respirar" do escolhido não corta).
+const CARTAO := Vector2(520, 80)
 
 const SUB_ABAS := ["armas", "poderes", "cogblade", "fisico"]
 const ROTULO_SUB := {"armas": "SKILL_SUB_ARMAS", "poderes": "SKILL_SUB_PODERES",
@@ -53,6 +62,15 @@ var _vazio: Label
 var _detalhe: PanelContainer
 ## O "melhorou!" que ainda está subindo (some na troca de sub-aba).
 var _aviso: Label
+## A compra segurada: carga 0..1 do anel, se está segurando, e a espera.
+var _carga := 0.0
+var _segurando := false
+var _espera := 0.0
+var _proximo_tique := 0.25
+## O anel de carga e o estouro (desenhados por cima do cartão escolhido).
+var _anel: Control
+var _estouro := 1.0
+var _estouro_cor := Color.WHITE
 
 
 func _ready() -> void:
@@ -91,10 +109,16 @@ func _montar() -> void:
 	rolagem.custom_minimum_size = Vector2(560, 0)
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	meio.add_child(rolagem)
+	# folga em volta dos cartões: o escolhido cresce um pouco e não pode cortar
+	var folga := MarginContainer.new()
+	folga.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for lado in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		folga.add_theme_constant_override(lado, 10)
+	rolagem.add_child(folga)
 	_lista = VBoxContainer.new()
 	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lista.add_theme_constant_override("separation", 12)
-	rolagem.add_child(_lista)
+	folga.add_child(_lista)
 
 	_detalhe = PanelContainer.new()
 	_detalhe.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -139,6 +163,12 @@ func _montar() -> void:
 	_vazio.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_vazio)
 
+	_anel = Control.new()
+	_anel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_anel.draw.connect(_desenhar_anel)
+	add_child(_anel)
+
 
 func _rotulo(pai: Control, tamanho: int, cor: Color) -> Label:
 	var l := Label.new()
@@ -150,14 +180,16 @@ func _rotulo(pai: Control, tamanho: int, cor: Color) -> Label:
 	return l
 
 
+## A borda na cor da sub-aba é discreta (2026-12-05: estava forte demais):
+## meio apagada, fina, e só um fio de brilho em volta do escolhido.
 func _estilo(cor: Color, fundo: Color, borda: int) -> StyleBoxFlat:
 	var e := StyleBoxFlat.new()
 	e.bg_color = fundo
-	e.border_color = cor
-	e.set_border_width_all(borda)
+	e.border_color = Color(cor.r, cor.g, cor.b, 0.55 if borda > 1 else cor.a)
+	e.set_border_width_all(mini(borda, 2))
 	e.set_corner_radius_all(6)
-	e.shadow_color = Color(cor.r, cor.g, cor.b, 0.35 if borda > 2 else 0.0)
-	e.shadow_size = 14 if borda > 2 else 0
+	e.shadow_color = Color(cor.r, cor.g, cor.b, 0.12 if borda > 1 else 0.0)
+	e.shadow_size = 5 if borda > 1 else 0
 	e.content_margin_left = 22
 	e.content_margin_right = 22
 	e.content_margin_top = 14
@@ -176,6 +208,8 @@ func ativar() -> void:
 
 func desativar() -> void:
 	_ativo = false
+	_segurando = false
+	_carga = 0.0
 	set_process_input(false)
 	set_process(false)
 
@@ -219,7 +253,7 @@ func _montar_sub(animar: bool) -> void:
 	_vazio.visible = _itens.is_empty()
 	_vazio.text = tr("SKILL_VAZIO")
 	_detalhe.visible = not _itens.is_empty()
-	_detalhe.add_theme_stylebox_override("panel", _estilo(cor, Color(0.04, 0.035, 0.06, 0.92), 3))
+	_detalhe.add_theme_stylebox_override("panel", _estilo(Color(cor.r, cor.g, cor.b, 0.6), Color(0.04, 0.035, 0.06, 0.92), 1))
 	for i in _itens.size():
 		var cartao := _cartao(String(_itens[i]), cor)
 		_lista.add_child(cartao)
@@ -235,12 +269,13 @@ func _montar_sub(animar: bool) -> void:
 
 func _cartao(id: String, cor: Color) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(540, 86)
+	p.custom_minimum_size = CARTAO
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 18)
 	p.add_child(h)
 	var icone := TextureRect.new()
-	icone.custom_minimum_size = Vector2(64, 64)
+	icone.custom_minimum_size = Vector2(58, 58)
 	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var tex := _icone(id)
@@ -377,9 +412,9 @@ func _atualizar() -> void:
 		var sel := i == _sel
 		var id := String(_cartoes[i].get_meta("id"))
 		var barato := Habilidades.pode_comprar(id)
-		var borda := cor if sel else Color(0.3, 0.3, 0.35)
+		var borda := cor if sel else Color(0.3, 0.3, 0.35, 0.7)
 		_cartoes[i].add_theme_stylebox_override("panel",
-			_estilo(borda, Color(0.07, 0.06, 0.09, 0.95) if sel else Color(0.04, 0.04, 0.05, 0.85), 3 if sel else 1))
+			_estilo(borda, Color(0.07, 0.06, 0.09, 0.95) if sel else Color(0.04, 0.04, 0.05, 0.85), 2 if sel else 1))
 		var preco := _cartoes[i].find_child("preco", true, false) as Label
 		if preco:
 			preco.text = _texto_custo(id, true)
@@ -419,11 +454,14 @@ func _atualizar() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	# o cartão escolhido respira na cor da sub-aba
+	_espera = maxf(_espera - delta, 0.0)
+	_carregar(delta)
+	# o cartão escolhido respira na cor da sub-aba (e encolhe um tico segurando)
 	if _sel < _cartoes.size() and is_instance_valid(_cartoes[_sel]):
-		var k := 1.0 + 0.012 * sin(_t * 5.0)
+		var k := 1.0 + 0.012 * sin(_t * 5.0) - 0.03 * _carga
 		_cartoes[_sel].pivot_offset = _cartoes[_sel].size * 0.5
 		_cartoes[_sel].scale = Vector2.ONE * k
+	_anel.queue_redraw()
 	if is_instance_valid(_custo) and not _itens.is_empty() and Habilidades.pode_comprar(String(_itens[_sel])):
 		_custo.modulate.a = 0.7 + 0.3 * (0.5 + 0.5 * sin(_t * 6.0))
 
@@ -431,12 +469,19 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not _ativo or event is InputEventJoypadMotion:
 		return
+	# depois de uma compra o menu espera um instante; segurando, só vale soltar
+	if _espera > 0.0 or _segurando:
+		if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_left") \
+				or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up") \
+				or event.is_action_pressed("ui_accept"):
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_left"):
 		get_viewport().set_input_as_handled()
 		var passo := 1 if event.is_action_pressed("ui_right") else -1
 		_sub = (_sub + passo + SUB_ABAS.size()) % SUB_ABAS.size()
 		_sel = 0
-		_som(SOM_ABA, -4.0, 1.1)
+		_som(SOM_ABA, 0.0, 1.1)
 		_montar_sub(true)
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up"):
 		get_viewport().set_input_as_handled()
@@ -444,11 +489,51 @@ func _input(event: InputEvent) -> void:
 			return
 		var passo2 := 1 if event.is_action_pressed("ui_down") else -1
 		_sel = (_sel + passo2 + _itens.size()) % _itens.size()
-		_som(SOM_MUDAR, -4.0, 1.0)
+		_som(SOM_MUDAR, 0.0, 1.0)
 		_atualizar()
-	elif event.is_action_pressed("ui_accept"):
+	elif event.is_action_pressed("ui_accept") and not event.is_echo():
 		get_viewport().set_input_as_handled()
-		_comprar()
+		_comecar_a_segurar()
+
+
+## Apertou o confirmar: se dá pra comprar, começa a encher o anel; se não
+## (máximo ou sem rusks), nega na hora.
+func _comecar_a_segurar() -> void:
+	if _itens.is_empty():
+		return
+	var id := String(_itens[_sel])
+	if Habilidades.custo(id) < 0:
+		_som(SOM_NAO, 0.0, 1.0)
+		return
+	if not Habilidades.pode_comprar(id):
+		_som(SOM_NAO, 0.0, 1.0)
+		_tremer(_custo)
+		GlobalUtils.show_center_message("habilidade_sem_rusks", tr("SKILL_SEM_RUSKS"), 20, 1.6)
+		return
+	_segurando = true
+	_proximo_tique = 0.25
+	_som(SOM_CARGA, -6.0, 0.8)
+
+
+## O anel enche enquanto o confirmar está apertado (o controle treme cada vez
+## mais, e um tique sobe de tom a cada quarto); soltou, esvazia rápido.
+func _carregar(delta: float) -> void:
+	if _segurando:
+		if not Input.is_action_pressed("ui_accept"):
+			_segurando = false
+		else:
+			_carga = minf(_carga + delta / SEGURAR, 1.0)
+			if _carga >= _proximo_tique and _carga < 1.0:
+				_som(SOM_CARGA, -6.0, 0.8 + _proximo_tique * 0.8)
+				GlobalUtils.vibrate_controller(null, 0.1 + 0.35 * _carga, 0.0, 0.12)
+				_proximo_tique += 0.25
+			if _carga >= 1.0:
+				_segurando = false
+				_carga = 0.0
+				_comprar()
+			return
+	if _carga > 0.0:
+		_carga = maxf(_carga - delta * 4.0, 0.0)
 
 
 func _comprar() -> void:
@@ -456,14 +541,16 @@ func _comprar() -> void:
 		return
 	var id := String(_itens[_sel])
 	if Habilidades.custo(id) < 0:
-		_som(SOM_NAO, -4.0, 1.0)
+		_som(SOM_NAO, 0.0, 1.0)
 		return
 	if not Habilidades.comprar(id):
-		_som(SOM_NAO, -4.0, 1.0)
+		_som(SOM_NAO, 0.0, 1.0)
 		_tremer(_custo)
 		GlobalUtils.show_center_message("habilidade_sem_rusks", tr("SKILL_SEM_RUSKS"), 20, 1.6)
 		return
-	_som(SOM_COMPROU, -2.0, 1.0)
+	_som(SOM_COMPROU, 0.0, 1.0)
+	GlobalUtils.vibrate_controller(null, 0.6, 1.0, 0.28)
+	_espera = ESPERA
 	_estourar(id)
 	var cartao := _cartoes[_sel] if _sel < _cartoes.size() else null
 	if cartao:
@@ -487,11 +574,10 @@ func _estourar(id: String) -> void:
 		var cc := Habilidades.cor_da_cogblade()
 		if cc.a > 0.0:
 			cor = cc
-	var flash := ColorRect.new()
-	flash.color = Color(cor.r, cor.g, cor.b, 0.45)
-	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_detalhe.add_child(flash)
+	# (o clarão do cartão e do detalhe é desenhado em `_desenhar_anel`, por
+	# cima da caixa inteira — um ColorRect dentro do PanelContainer só cobria o
+	# miolo, e a borda ficava de fora)
+	_estourar_cartao(cor)
 	var aviso := Label.new()
 	aviso.text = tr("SKILL_COMPROU")
 	aviso.add_theme_font_size_override("font_size", 52)
@@ -507,16 +593,70 @@ func _estourar(id: String) -> void:
 	if is_instance_valid(_aviso):
 		_aviso.queue_free()
 	_aviso = aviso
-	var t := flash.create_tween()
-	t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	t.tween_property(flash, "color:a", 0.0, 0.5)
-	t.tween_callback(flash.queue_free)
 	# o tween é do próprio aviso: se a troca de sub-aba apagar ele antes, morre junto
 	var ta := aviso.create_tween().set_parallel(true)
 	ta.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	ta.tween_property(aviso, "position:y", aviso.position.y - 70.0, 0.9).set_trans(Tween.TRANS_CUBIC)
 	ta.tween_property(aviso, "modulate:a", 0.0, 0.9).set_delay(0.3)
 	ta.chain().tween_callback(aviso.queue_free)
+
+
+## O cartão comprado: acende na cor, dá um soco de escala e solta uma onda com
+## faíscas a partir do anel.
+func _estourar_cartao(cor: Color) -> void:
+	if _sel >= _cartoes.size() or not is_instance_valid(_cartoes[_sel]):
+		return
+	var cartao := _cartoes[_sel]
+	cartao.modulate = Color(1.6, 1.6, 1.6)
+	var tc := cartao.create_tween()
+	tc.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tc.tween_property(cartao, "modulate", Color.WHITE, 0.35)
+	_estouro_cor = cor
+	var te := create_tween()
+	te.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	te.tween_property(self, "_estouro", 1.0, 0.5).from(0.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Onde o anel fica: na ponta direita do cartão escolhido (em cima do preço).
+func _centro_do_anel() -> Vector2:
+	if _sel >= _cartoes.size() or not is_instance_valid(_cartoes[_sel]):
+		return Vector2(-1000, -1000)
+	var c := _cartoes[_sel]
+	var r := c.get_global_rect()
+	return (r.position + Vector2(r.size.x - 46.0, r.size.y * 0.5)) - get_global_rect().position
+
+
+func _desenhar_anel() -> void:
+	if _itens.is_empty():
+		return
+	var centro := _centro_do_anel()
+	var cor: Color = COR_SUB[SUB_ABAS[_sub]]
+	var raio := 27.0
+	if _carga > 0.0:
+		_anel.draw_circle(centro, raio + 4.0, Color(0.03, 0.03, 0.04, 0.92 * minf(_carga * 4.0, 1.0)))
+		_anel.draw_arc(centro, raio, 0.0, TAU, 48, Color(1, 1, 1, 0.12), 5.0, true)
+		_anel.draw_arc(centro, raio, -PI * 0.5, -PI * 0.5 + TAU * _carga, 48, cor.lerp(Color.WHITE, _carga * 0.4), 5.0, true)
+		# a ponta do arco brilha
+		var ang := -PI * 0.5 + TAU * _carga
+		_anel.draw_circle(centro + Vector2(cos(ang), sin(ang)) * raio, 4.5, Color(1, 1, 1, 0.9))
+		var fonte := get_theme_default_font()
+		_anel.draw_string(fonte, centro + Vector2(-raio, 7.0), "%d%%" % int(_carga * 100.0),
+			HORIZONTAL_ALIGNMENT_CENTER, raio * 2.0, 17, Color(1, 1, 1, 0.9))
+	if _estouro < 1.0:
+		var a := 1.0 - _estouro
+		var base := get_global_rect().position
+		if _sel < _cartoes.size() and is_instance_valid(_cartoes[_sel]):
+			var rc := _cartoes[_sel].get_global_rect()
+			_anel.draw_rect(Rect2(rc.position - base, rc.size), Color(_estouro_cor.r, _estouro_cor.g, _estouro_cor.b, 0.5 * a * a))
+		var rd := _detalhe.get_global_rect()
+		_anel.draw_rect(Rect2(rd.position - base, rd.size), Color(_estouro_cor.r, _estouro_cor.g, _estouro_cor.b, 0.22 * a * a))
+		_anel.draw_arc(centro, raio + 70.0 * _estouro, 0.0, TAU, 64,
+			Color(_estouro_cor.r, _estouro_cor.g, _estouro_cor.b, a), 4.0 * a + 1.0, true)
+		for i in 10:
+			var ang2 := TAU * i / 10.0 + 0.3
+			var dir := Vector2(cos(ang2), sin(ang2))
+			var p0 := centro + dir * (raio + 10.0 + 60.0 * _estouro)
+			_anel.draw_line(p0, p0 + dir * 14.0 * a, Color(_estouro_cor.lerp(Color.WHITE, 0.5), a), 3.0, true)
 
 
 func _tremer(c: Control) -> void:
@@ -529,4 +669,13 @@ func _tremer(c: Control) -> void:
 
 
 func _som(caminho: String, volume: float, tom: float) -> void:
-	GlobalUtils.play_ui_sound(caminho)
+	if not ResourceLoader.exists(caminho):
+		return
+	var a := AudioStreamPlayer.new()
+	a.stream = load(caminho)
+	a.volume_db = volume
+	a.pitch_scale = tom
+	a.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)

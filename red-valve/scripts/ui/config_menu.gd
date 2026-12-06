@@ -1,5 +1,18 @@
 extends CanvasLayer
 
+## O MENU DE CONFIGURAÇÕES (refeito em 2026-12-05 no padrão do pause e do
+## inventário): fundo escuro com brasa subindo, título com o filete vermelho,
+## abas no alto (LB/RB, teclas 2/1 ou clique) com um traço que desliza até a
+## aba, e cada opção numa LINHA que acende com o foco (degradê vermelho, filete
+## à esquerda, nome entrando um pouco). Os valores mudam ali mesmo, sem lista
+## suspensa: `Seletor` (◀ valor ▶, o texto desliza pro lado da troca),
+## `Interruptor` (chave que corre com uma onda) e o HSlider estilizado com o
+## valor ao lado, que pipoca a cada passo.
+##
+## Fora a cara, é o mesmo menu de antes: as mesmas opções, os mesmos efeitos no
+## `SaveManager.config`, as abas de debug, e o `back_btn`/`_on_back_pressed`
+## que o pause e o menu principal usam.
+
 ## Aba DEBUG: só pra este momento de testes do prólogo/arena — vida infinita
 ## fixa via export quebra a luta perdida obrigatória, então isto liga/desliga
 ## em tempo real por Player.set_infinite_health_debug. Remover quando os
@@ -32,26 +45,273 @@ const LINHAS_DOS_CONTROLES := [
 	["CTRL_POWERS", "CTRL_POWERS_PAD", "CTRL_POWERS_KB"],
 	["CTRL_FINISH", "CTRL_FINISH_PAD", "CTRL_FINISH_KB"],
 ]
+## Os títulos das abas, na ordem em que entram no `tab_container`.
+const CHAVES_ABAS := ["CONFIG_TAB_GAMEPLAY", "CONFIG_TAB_CONTROLS", "CONFIG_TAB_VIDEO", "CONFIG_TAB_DEBUG",
+	"CONFIG_TAB_DEBUG_ITENS", "CONFIG_TAB_DEBUG_TRAVEL"]
+
+## A cor da marca (a mesma seta/traço vermelho do pause).
+const COR := Color(0.92, 0.14, 0.1)
+const COR_TEXTO := Color(0.93, 0.91, 0.9)
+const COR_APAGADO := Color(0.56, 0.54, 0.54)
+const SOM_FOCO := "res://assets/sounds/menu_itens/mudar_selecao.mp3"
+const SOM_VALOR := "res://assets/sounds/menu_itens/mudar_selecao.mp3"
+const SOM_ABA := "res://assets/sounds/menu_itens/sair_menu.mp3"
+const SOM_CHAVE := "res://assets/sounds/menu_itens/selecionar_item.mp3"
+## A coluna do menu, centrada na tela de 1920x1080.
+const LARGURA := 1240.0
+const ALTURA := 1000.0
+const ALTURA_LINHA := 66.0
+const LARGURA_CONTROLE := 470.0
+const BRASAS := 46
+
+
+# --- as peças -------------------------------------------------------------------
+
+## Uma linha do menu: um degradê vermelho, um filete à esquerda e um traço
+## embaixo, que crescem com o `foco` (0..1).
+class Linha extends PanelContainer:
+	var foco := 0.0:
+		set(v):
+			foco = v
+			queue_redraw()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		var vazio := StyleBoxEmpty.new()
+		vazio.content_margin_left = 28
+		vazio.content_margin_right = 22
+		vazio.content_margin_top = 6
+		vazio.content_margin_bottom = 6
+		add_theme_stylebox_override("panel", vazio)
+
+	func _draw() -> void:
+		var s := size
+		draw_rect(Rect2(Vector2.ZERO, s), Color(1, 1, 1, 0.028))
+		if foco <= 0.001:
+			return
+		var c := COR
+		var meio := Vector2(s.x * 0.62, 0.0)
+		var forte := Color(c.r, c.g, c.b, 0.34 * foco)
+		var nada := Color(c.r, c.g, c.b, 0.0)
+		draw_polygon(PackedVector2Array([Vector2.ZERO, meio, Vector2(meio.x, s.y), Vector2(0, s.y)]),
+			PackedColorArray([forte, nada, nada, forte]))
+		var h := s.y * foco
+		draw_rect(Rect2(0.0, (s.y - h) * 0.5, 5.0, h), c)
+		draw_rect(Rect2(0.0, s.y - 2.0, s.x * foco, 2.0), Color(c.r, c.g, c.b, 0.6 * foco))
+
+
+## Escolha entre poucas opções, sem lista suspensa: ◀ valor ▶. Esquerda/direita
+## (ou clique numa das metades) trocam; o texto velho sai pro lado e o novo
+## entra do outro, a seta do lado pisca, e os tracinhos embaixo dizem em qual
+## das opções se está. Mesma API que o código usava do OptionButton.
+class Seletor extends Button:
+	signal item_selected(index: int)
+
+	var selected := -1
+	var _itens: Array[String] = []
+	var _antigo := ""
+	var _lado := 1
+	var _desliza := 1.0:
+		set(v):
+			_desliza = v
+			queue_redraw()
+	var _pulso_e := 0.0:
+		set(v):
+			_pulso_e = v
+			queue_redraw()
+	var _pulso_d := 0.0:
+		set(v):
+			_pulso_d = v
+			queue_redraw()
+
+	func _init() -> void:
+		focus_mode = Control.FOCUS_ALL
+		custom_minimum_size = Vector2(0, 52)
+		for estilo in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
+			add_theme_stylebox_override(estilo, StyleBoxEmpty.new())
+		pressed.connect(passo.bind(1))
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+
+	func add_item(texto: String, _id: int = -1) -> void:
+		_itens.append(texto)
+		if selected < 0:
+			selected = 0
+		queue_redraw()
+
+	func select(i: int) -> void:
+		selected = clampi(i, 0, _itens.size() - 1)
+		_antigo = ""
+		_desliza = 1.0
+
+	func set_item_text(i: int, texto: String) -> void:
+		if i >= 0 and i < _itens.size():
+			_itens[i] = texto
+			queue_redraw()
+
+	func passo(d: int) -> void:
+		if _itens.size() < 2:
+			return
+		_antigo = _itens[selected]
+		selected = posmod(selected + d, _itens.size())
+		_lado = d
+		var t := create_tween()
+		t.tween_property(self, "_desliza", 1.0, 0.24).from(0.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		var p := create_tween()
+		p.tween_property(self, "_pulso_d" if d > 0 else "_pulso_e", 0.0, 0.32).from(1.0)
+		GlobalUtils.play_ui_sound(SOM_VALOR)
+		item_selected.emit(selected)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_left", true):
+			passo(-1)
+			accept_event()
+		elif event.is_action_pressed("ui_right", true):
+			passo(1)
+			accept_event()
+		elif event is InputEventMouseButton and event.pressed \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			passo(-1 if (event as InputEventMouseButton).position.x < size.x * 0.5 else 1)
+			accept_event()
+
+	func _seta(ponta: Vector2, lado: int, cor: Color, escala: float) -> void:
+		var w := 9.0 * escala
+		var h := 11.0 * escala
+		draw_colored_polygon(PackedVector2Array([ponta, ponta + Vector2(-w * lado, -h),
+			ponta + Vector2(-w * lado, h)]), cor)
+
+	func _draw() -> void:
+		var s := size
+		var fonte := get_theme_font("font")
+		var tam := get_theme_font_size("font_size")
+		var foco := has_focus()
+		var base := Color(1, 1, 1, 0.75 if foco else 0.35)
+		_seta(Vector2(6.0, s.y * 0.45), -1, base.lerp(COR, _pulso_e), 1.0 + 0.45 * _pulso_e)
+		_seta(Vector2(s.x - 6.0, s.y * 0.45), 1, base.lerp(COR, _pulso_d), 1.0 + 0.45 * _pulso_d)
+		var largura := s.x - 60.0
+		var y := s.y * 0.45 + tam * 0.36
+		var cor_txt := COR_TEXTO if foco else COR_APAGADO.lerp(COR_TEXTO, 0.35)
+		if _antigo != "" and _desliza < 1.0:
+			draw_string(fonte, Vector2(30.0 - _lado * 70.0 * _desliza, y), _antigo,
+				HORIZONTAL_ALIGNMENT_CENTER, largura, tam, Color(cor_txt, 1.0 - _desliza))
+		if selected >= 0 and selected < _itens.size():
+			draw_string(fonte, Vector2(30.0 + _lado * 70.0 * (1.0 - _desliza), y), _itens[selected],
+				HORIZONTAL_ALIGNMENT_CENTER, largura, tam, Color(cor_txt, _desliza))
+		var n := _itens.size()
+		var passo_x := 22.0
+		var x0 := s.x * 0.5 - (n * passo_x - 8.0) * 0.5
+		for i in n:
+			var ativo := i == selected
+			draw_rect(Rect2(x0 + i * passo_x, s.y - 7.0, 14.0, 3.0),
+				COR if ativo else Color(1, 1, 1, 0.18))
+
+
+## A chave liga/desliga: o botão corre pelo trilho, o trilho fica vermelho e
+## uma onda sai do botão. Esquerda desliga, direita liga, confirmar alterna.
+class Interruptor extends Button:
+	var texto_sim := "ON"
+	var texto_nao := "OFF"
+	var _pronto := false
+	var _pos := 0.0:
+		set(v):
+			_pos = v
+			queue_redraw()
+	var _onda := 1.0:
+		set(v):
+			_onda = v
+			queue_redraw()
+
+	func _init() -> void:
+		toggle_mode = true
+		focus_mode = Control.FOCUS_ALL
+		custom_minimum_size = Vector2(0, 52)
+		for estilo in ["normal", "hover", "pressed", "focus", "hover_pressed", "disabled"]:
+			add_theme_stylebox_override(estilo, StyleBoxEmpty.new())
+		toggled.connect(_animar)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+
+	func _ready() -> void:
+		_pos = 1.0 if button_pressed else 0.0
+		_pronto = true
+
+	func _animar(ligado: bool) -> void:
+		if not _pronto:
+			_pos = 1.0 if ligado else 0.0
+			return
+		var t := create_tween().set_parallel(true)
+		t.tween_property(self, "_pos", 1.0 if ligado else 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_property(self, "_onda", 1.0, 0.45).from(0.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		GlobalUtils.play_ui_sound(SOM_CHAVE)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_left"):
+			if button_pressed:
+				button_pressed = false
+			accept_event()
+		elif event.is_action_pressed("ui_right"):
+			if not button_pressed:
+				button_pressed = true
+			accept_event()
+
+	func _draw() -> void:
+		var s := size
+		var fonte := get_theme_font("font")
+		var tam := get_theme_font_size("font_size")
+		var foco := has_focus()
+		var w := 74.0
+		var h := 32.0
+		var x := s.x - w - 4.0
+		var y := (s.y - h) * 0.5
+		var trilho := Color(0.22, 0.21, 0.22).lerp(COR, _pos)
+		if not foco:
+			trilho = trilho.darkened(0.25)
+		var r := h * 0.5
+		draw_rect(Rect2(x + r, y, w - h, h), trilho)
+		draw_circle(Vector2(x + r, y + r), r, trilho)
+		draw_circle(Vector2(x + w - r, y + r), r, trilho)
+		var cx := lerpf(x + r, x + w - r, _pos)
+		if _onda < 1.0:
+			draw_arc(Vector2(cx, y + r), r + 22.0 * _onda, 0.0, TAU, 40,
+				Color(COR.r, COR.g, COR.b, 0.7 * (1.0 - _onda)), 3.0, true)
+		draw_circle(Vector2(cx, y + r), r - 4.0, Color(1, 1, 1) if foco else Color(0.82, 0.8, 0.8))
+		var cor_txt := COR_TEXTO if foco else COR_APAGADO.lerp(COR_TEXTO, 0.35)
+		var rotulo := texto_sim if button_pressed else texto_nao
+		draw_string(fonte, Vector2(0.0, s.y * 0.5 + tam * 0.36), rotulo, HORIZONTAL_ALIGNMENT_RIGHT,
+			x - 22.0, tam, cor_txt.lerp(COR.lightened(0.35), _pos * 0.6))
+
 
 var bg: ColorRect
 var title_label: Label
 var tab_container: TabContainer
 var back_btn: Button
 
-# Fica true enquanto a lista suspensa de algum OptionButton está aberta. Sem
-# isso, o mesmo evento do controle (D-pad, LB/RB, cancelar) era processado ao
-# mesmo tempo pela lista e pelo menu por trás dela - trocava de aba ou movia o
-# foco enquanto o jogador só queria escolher uma opção.
-var _popup_open: bool = false
+## O que fica atrás de tudo: brilho vermelho e brasas subindo.
+var _fundo: Control
+var _brasas: Array[Vector4] = []   # x, y, velocidade, tamanho
+var _t := 0.0
+var _coluna: Control
+var _filete_titulo: ColorRect
+var _cabecalho: HBoxContainer
+var _botoes_abas: Array[Button] = []
+var _traco_aba: ColorRect
+var _dica_ant: Label
+var _dica_prox: Label
+var _rodape: Label
+var _quadro: Control
+var _aba_anterior := 0
+## Enquanto a entrada anima, o foco inicial não toca som.
+var _abrindo := true
+var _dica_controle := false
 
 # Gameplay Tab
 var tab_gameplay: MarginContainer
 var lang_label: Label
-var lang_option: OptionButton
+var lang_option: Seletor
 var run_label: Label
-var run_option: OptionButton
+var run_option: Seletor
 var aim_assist_label: Label
-var aim_assist_check: CheckButton
+var aim_assist_check: Interruptor
 var aim_strength_label: Label
 var aim_strength_slider: HSlider
 
@@ -64,7 +324,7 @@ var sens_look_slider: HSlider
 var sens_aim_label: Label
 var sens_aim_slider: HSlider
 var commands_label: Label
-var controls_text: RichTextLabel
+var controls_lista: VBoxContainer
 var controls_scroll: ScrollContainer
 ## Dispositivo com que a lista de comandos foi escrita.
 var _controls_text_controle := false
@@ -72,13 +332,13 @@ var _controls_text_controle := false
 # Video Tab
 var tab_video: MarginContainer
 var display_label: Label
-var display_option: OptionButton
+var display_option: Seletor
 var res_label: Label
-var resolution_option: OptionButton
+var resolution_option: Seletor
 var brightness_label: Label
 var brightness_slider: HSlider
 var cel_label: Label
-var cel_check: CheckButton
+var cel_check: Interruptor
 var cel_intensity_label: Label
 var cel_intensity_slider: HSlider
 
@@ -110,40 +370,81 @@ var _stick_val_repeat_timer: float = 0.0
 var _stick_val_last_dir: int = 0
 var _stick_sound_timer: float = 0.0
 
+## A bolinha do slider (gerada uma vez).
+var _bolinha: ImageTexture
+var _bolinha_acesa: ImageTexture
 
 
 func _ready() -> void:
 	self.layer = 130 # Fica acima de tudo
 	self.process_mode = Node.PROCESS_MODE_ALWAYS
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	
+
 	# Fundo
 	bg = ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0, 0, 0, 0.95)
+	bg.color = Color(0.015, 0.008, 0.01, 0.96)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	
-	# Container Principal Centralizado na tela toda
-	var main_vbox = VBoxContainer.new()
-	main_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	main_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	main_vbox.add_theme_constant_override("separation", 20)
-	add_child(main_vbox)
-	
-	# Título
+	_fundo = Control.new()
+	_fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fundo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fundo.draw.connect(_desenhar_fundo)
+	add_child(_fundo)
+	for i in BRASAS:
+		_brasas.append(Vector4(randf() * 1920.0, randf() * 1080.0, randf_range(14.0, 46.0), randf_range(1.5, 3.5)))
+
+	# A coluna do menu, centrada
+	_coluna = Control.new()
+	_coluna.set_anchors_preset(Control.PRESET_CENTER)
+	_coluna.size = Vector2(LARGURA, ALTURA)
+	_coluna.position = Vector2(-LARGURA * 0.5, -ALTURA * 0.5)
+	_coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_coluna)
+
+	# Título com o filete vermelho
+	_filete_titulo = ColorRect.new()
+	_filete_titulo.color = COR
+	_filete_titulo.position = Vector2(0, 22)
+	_filete_titulo.size = Vector2(7, 58)
+	_coluna.add_child(_filete_titulo)
 	title_label = Label.new()
-	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 44)
-	title_label.text = tr("MENU_CONFIG")
-	main_vbox.add_child(title_label)
-	
-	# TabContainer Central
+	title_label.add_theme_font_size_override("font_size", 56)
+	title_label.add_theme_color_override("font_color", COR_TEXTO)
+	title_label.add_theme_constant_override("outline_size", 8)
+	title_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	title_label.position = Vector2(26, 10)
+	title_label.text = tr("MENU_CONFIG").to_upper()
+	_coluna.add_child(title_label)
+
+	# Abas: [LB] Gameplay  Controles  Vídeo [RB], com o traço embaixo da atual
+	_cabecalho = HBoxContainer.new()
+	_cabecalho.position = Vector2(0, 118)
+	_cabecalho.add_theme_constant_override("separation", 34)
+	_coluna.add_child(_cabecalho)
+	_dica_ant = _tecla(_cabecalho, "LB")
+	_traco_aba = ColorRect.new()
+	_traco_aba.color = COR
+	_traco_aba.size = Vector2(0, 4)
+	_coluna.add_child(_traco_aba)
+	var regua := ColorRect.new()
+	regua.color = Color(1, 1, 1, 0.08)
+	regua.position = Vector2(0, 182)
+	regua.size = Vector2(LARGURA, 1)
+	_coluna.add_child(regua)
+
+	# O quadro das abas: um Control comum, pra a troca de aba poder deslizar
+	_quadro = Control.new()
+	_quadro.position = Vector2(0, 210)
+	_quadro.size = Vector2(LARGURA, 690)
+	_quadro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coluna.add_child(_quadro)
 	tab_container = TabContainer.new()
-	tab_container.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	tab_container.custom_minimum_size = Vector2(850, 520)
-	main_vbox.add_child(tab_container)
-	
+	tab_container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tab_container.tabs_visible = false
+	tab_container.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_quadro.add_child(tab_container)
+
 	# Ordem das Abas: Gameplay, Controles, Vídeo, e Debugs se destravados
 	_build_gameplay_tab()
 	_build_controls_tab()
@@ -154,20 +455,49 @@ func _ready() -> void:
 		_build_debug_tab()
 		_build_debug_itens_tab()
 		_build_debug_travel_tab()
-	
+
+	for i in tab_container.get_tab_count():
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.flat = true
+		b.add_theme_font_size_override("font_size", 28)
+		b.add_theme_color_override("font_color", COR_APAGADO)
+		b.add_theme_color_override("font_hover_color", COR_TEXTO)
+		b.add_theme_color_override("font_pressed_color", COR_TEXTO)
+		b.add_theme_color_override("font_focus_color", COR_APAGADO)
+		b.pressed.connect(_ir_para_aba.bind(i))
+		_cabecalho.add_child(b)
+		_botoes_abas.append(b)
+	_dica_prox = _tecla(_cabecalho, "RB")
 	_update_tab_titles()
-	
+
 	# BOTÃO VOLTAR
 	back_btn = Button.new()
-	back_btn.text = tr("BTN_BACK")
-	back_btn.add_theme_font_size_override("font_size", 28)
-	back_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	back_btn.custom_minimum_size = Vector2(250, 50)
+	back_btn.text = "◀  " + tr("BTN_BACK").to_upper()
+	back_btn.add_theme_font_size_override("font_size", 26)
+	back_btn.custom_minimum_size = Vector2(260, 56)
+	back_btn.position = Vector2(0, 924)
+	back_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_estilizar_botao(back_btn)
 	back_btn.pressed.connect(_on_back_pressed)
-	main_vbox.add_child(back_btn)
-	
-	tab_container.tab_changed.connect(func(_idx): _focus_first_item())
+	back_btn.focus_entered.connect(_som_de_foco)
+	back_btn.mouse_entered.connect(back_btn.grab_focus)
+	_coluna.add_child(back_btn)
+
+	# Rodapé: o que cada botão faz
+	_rodape = Label.new()
+	_rodape.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_rodape.add_theme_font_size_override("font_size", 20)
+	_rodape.add_theme_color_override("font_color", Color(0.62, 0.6, 0.6))
+	_rodape.position = Vector2(LARGURA - 900.0, 940)
+	_rodape.size = Vector2(900, 30)
+	_coluna.add_child(_rodape)
+	_atualizar_dicas()
+
+	tab_container.tab_changed.connect(_aba_mudou)
+	_entrar()
 	_focus_first_item()
+
 
 func _focus_first_item() -> void:
 	await get_tree().process_frame # Espera um frame para garantir que os nós estão prontos
@@ -185,51 +515,128 @@ func _focus_first_item() -> void:
 		debug_travel_first_btn.grab_focus()
 
 
+# --- animações ------------------------------------------------------------------
+
+## Abertura: o fundo escurece, o título entra da esquerda, o filete cresce, as
+## abas aparecem e as linhas da aba entram em cascata.
+func _entrar() -> void:
+	_abrindo = true
+	bg.modulate.a = 0.0
+	_fundo.modulate.a = 0.0
+	title_label.modulate.a = 0.0
+	_cabecalho.modulate.a = 0.0
+	back_btn.modulate.a = 0.0
+	_rodape.modulate.a = 0.0
+	_filete_titulo.scale = Vector2(1, 0)
+	_filete_titulo.pivot_offset = Vector2(0, 29)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(bg, "modulate:a", 1.0, 0.25)
+	t.tween_property(_fundo, "modulate:a", 1.0, 0.6)
+	t.tween_property(_filete_titulo, "scale:y", 1.0, 0.3).set_delay(0.05).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(title_label, "modulate:a", 1.0, 0.3).set_delay(0.08)
+	t.tween_property(title_label, "position:x", 26.0, 0.4).from(-30.0).set_delay(0.08) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(_cabecalho, "modulate:a", 1.0, 0.3).set_delay(0.18)
+	t.tween_property(_cabecalho, "position:y", 118.0, 0.35).from(100.0).set_delay(0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(back_btn, "modulate:a", 1.0, 0.3).set_delay(0.4)
+	t.tween_property(_rodape, "modulate:a", 1.0, 0.3).set_delay(0.45)
+	_cascata(tab_container.get_current_tab_control(), 0.22, 0)
+	_posicionar_traco(false)
+	_pintar_abas()
+	get_tree().create_timer(0.5, true, false, true).timeout.connect(func() -> void: _abrindo = false)
 
 
-func _wire_option_popup(option: OptionButton) -> void:
-	# Enquanto a lista está aberta ela é a única a receber navegação: soltamos o
-	# foco do menu de trás e devolvemos pro próprio OptionButton ao fechar.
-	var popup := option.get_popup()
-	popup.about_to_popup.connect(func():
-		_popup_open = true
-		if get_viewport(): get_viewport().gui_release_focus()
-	)
-	popup.popup_hide.connect(func():
-		_popup_open = false
-		if is_instance_valid(option): option.grab_focus()
-	)
-
-func _input(event: InputEvent) -> void:
-	var is_back = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B and event.pressed)
-	
-	if _popup_open:
-		if is_back:
-			for tab in tab_container.get_children():
-				for option in tab.find_children("*", "OptionButton", true, false):
-					if option.get_popup().visible:
-						option.get_popup().hide()
-			get_viewport().set_input_as_handled()
+## As linhas de uma aba entram uma a uma: aparecem e o nome desliza pro lugar.
+func _cascata(pagina: Control, atraso: float, lado: int) -> void:
+	if pagina == null:
 		return
+	var i := 0
+	for linha in pagina.find_children("*", "PanelContainer", true, false):
+		if not linha is Linha:
+			continue
+		var l := linha as Linha
+		var recuo := l.get_meta("recuo") as Control
+		l.modulate.a = 0.0
+		var t := l.create_tween().set_parallel(true)
+		t.tween_property(l, "modulate:a", l.get_meta("alfa", 1.0) as float, 0.25).set_delay(atraso + i * 0.045)
+		if recuo:
+			var alvo := 14.0 if l.foco > 0.5 else 0.0
+			t.tween_property(recuo, "custom_minimum_size:x", alvo, 0.35).from(60.0 if lado >= 0 else 0.0) \
+				.set_delay(atraso + i * 0.045).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		i += 1
 
-	if event is InputEventJoypadButton and event.pressed:
-		if event.button_index == JOY_BUTTON_LEFT_SHOULDER:
-			tab_container.current_tab = max(0, tab_container.current_tab - 1)
-			get_viewport().set_input_as_handled()
-		elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
-			tab_container.current_tab = min(tab_container.get_tab_count() - 1, tab_container.current_tab + 1)
-			get_viewport().set_input_as_handled()
-			
-	if is_back:
-		back_btn.pressed.emit()
-		get_viewport().set_input_as_handled()
+
+func _aba_mudou(idx: int) -> void:
+	var lado := 1 if idx > _aba_anterior else -1
+	_aba_anterior = idx
+	GlobalUtils.play_ui_sound(SOM_ABA)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(tab_container, "position:x", 0.0, 0.3).from(90.0 * lado) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(tab_container, "modulate:a", 1.0, 0.22).from(0.0)
+	_cascata(tab_container.get_current_tab_control(), 0.04, lado)
+	_posicionar_traco(true)
+	_pintar_abas()
+	_focus_first_item()
+
+
+func _ir_para_aba(i: int) -> void:
+	if i != tab_container.current_tab:
+		tab_container.current_tab = clampi(i, 0, tab_container.get_tab_count() - 1)
+
+
+## O traço vermelho corre até ficar embaixo da aba atual, da largura do nome.
+func _posicionar_traco(animar: bool) -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(_traco_aba) or _botoes_abas.is_empty():
+		return
+	var b := _botoes_abas[clampi(tab_container.current_tab, 0, _botoes_abas.size() - 1)]
+	var x := _cabecalho.position.x + b.position.x + 8.0
+	var w := b.size.x - 16.0
+	var y := 176.0
+	if not animar:
+		_traco_aba.position = Vector2(x + w * 0.5, y)
+		_traco_aba.size = Vector2(0, 4)
+		var t0 := create_tween().set_parallel(true)
+		t0.tween_property(_traco_aba, "position:x", x, 0.35).set_delay(0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		t0.tween_property(_traco_aba, "size:x", w, 0.35).set_delay(0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		return
+	var t := create_tween().set_parallel(true)
+	t.tween_property(_traco_aba, "position", Vector2(x, y), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(_traco_aba, "size:x", w, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## A aba atual em branco e um pouco maior; as outras apagadas.
+func _pintar_abas() -> void:
+	for i in _botoes_abas.size():
+		var b := _botoes_abas[i]
+		var atual := i == tab_container.current_tab
+		var cor := COR_TEXTO if atual else COR_APAGADO
+		b.add_theme_color_override("font_color", cor)
+		b.add_theme_color_override("font_focus_color", cor)
+		b.pivot_offset = b.size * 0.5
+		var t := b.create_tween()
+		t.tween_property(b, "scale", Vector2.ONE * (1.08 if atual else 1.0), 0.22) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 
 func _process(delta: float) -> void:
+	_t += delta
+	for i in _brasas.size():
+		var b := _brasas[i]
+		b.y -= b.z * delta
+		b.x += sin(_t * 0.7 + i) * 6.0 * delta
+		if b.y < -10.0:
+			b = Vector4(randf() * 1920.0, 1090.0, randf_range(14.0, 46.0), randf_range(1.5, 3.5))
+		_brasas[i] = b
+	_fundo.queue_redraw()
+	if GlobalEvents.usando_controle != _dica_controle:
+		_atualizar_dicas()
 	# trocou de dispositivo com o menu aberto: a lista de comandos acompanha
-	if is_instance_valid(controls_text) and GlobalEvents.usando_controle != _controls_text_controle:
+	if is_instance_valid(controls_lista) and GlobalEvents.usando_controle != _controls_text_controle:
 		_update_controls_text()
-	if _popup_open: return
-	
+
 	var active_target := _get_active_spin_or_slider()
 	if not active_target.is_empty():
 		_process_stick_value_change(active_target, delta)
@@ -247,6 +654,270 @@ func _process(delta: float) -> void:
 			if abs(joy_y) > 0.1:
 				debug_itens_scroll.scroll_vertical += int(joy_y * 600 * delta)
 
+
+## Um brilho vermelho em baixo à esquerda e no alto à direita, uma vinheta, e
+## as brasas subindo devagar.
+func _desenhar_fundo() -> void:
+	var tam := _fundo.size
+	var pulso := 0.85 + 0.15 * sin(_t * 0.9)
+	for k in 10:
+		var f := 1.0 - k / 10.0
+		_fundo.draw_circle(Vector2(tam.x * 0.08, tam.y * 1.02), 700.0 * f, Color(0.55, 0.04, 0.02, 0.022 * pulso))
+		_fundo.draw_circle(Vector2(tam.x * 0.96, tam.y * -0.05), 520.0 * f, Color(0.45, 0.03, 0.02, 0.018 * pulso))
+	for b in _brasas:
+		var a := clampf(b.y / tam.y, 0.0, 1.0) * 0.5
+		_fundo.draw_rect(Rect2(b.x, b.y, b.w, b.w), Color(1.0, 0.32, 0.12, a))
+
+
+func _som_de_foco() -> void:
+	if not _abrindo:
+		GlobalUtils.play_ui_sound(SOM_FOCO)
+
+
+## Uma tecla desenhada (LB, RB, 1, 2...) nas pontas das abas.
+func _tecla(pai: Control, texto: String) -> Label:
+	var l := Label.new()
+	l.text = texto
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.custom_minimum_size = Vector2(54, 34)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_theme_font_size_override("font_size", 18)
+	l.add_theme_color_override("font_color", Color(0.85, 0.83, 0.83))
+	var caixa := StyleBoxFlat.new()
+	caixa.bg_color = Color(1, 1, 1, 0.06)
+	caixa.border_color = Color(1, 1, 1, 0.3)
+	caixa.set_border_width_all(1)
+	caixa.set_corner_radius_all(6)
+	l.add_theme_stylebox_override("normal", caixa)
+	pai.add_child(l)
+	return l
+
+
+func _atualizar_dicas() -> void:
+	_dica_controle = GlobalEvents.usando_controle
+	if is_instance_valid(_dica_ant):
+		_dica_ant.text = "LB" if _dica_controle else "2"
+		_dica_prox.text = "RB" if _dica_controle else "1"
+	if is_instance_valid(_rodape):
+		var mudar := "◀ ▶" if _dica_controle else "← →"
+		var voltar := "B" if _dica_controle else "Esc"
+		var abas := "LB / RB" if _dica_controle else "2 / 1"
+		_rodape.text = "%s  %s      %s  %s      %s  %s" % [mudar, tr("CONFIG_DICA_MUDAR"), abas,
+			tr("CONFIG_DICA_ABA"), voltar, tr("BTN_BACK")]
+
+
+func _estilizar_botao(b: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(1, 1, 1, 0.04)
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = 22
+	normal.content_margin_right = 22
+	var foco := normal.duplicate() as StyleBoxFlat
+	foco.bg_color = Color(COR.r, COR.g, COR.b, 0.28)
+	foco.border_color = COR
+	foco.border_width_left = 5
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", foco)
+	b.add_theme_stylebox_override("focus", foco)
+	b.add_theme_stylebox_override("pressed", foco)
+	b.add_theme_color_override("font_color", COR_APAGADO.lerp(COR_TEXTO, 0.4))
+	b.add_theme_color_override("font_focus_color", COR_TEXTO)
+	b.add_theme_color_override("font_hover_color", COR_TEXTO)
+
+
+# --- as linhas ------------------------------------------------------------------
+
+## Uma opção: nome à esquerda, o controle (e o valor, se houver) à direita.
+## Devolve o Label do nome (com a linha em `get_meta("linha")`).
+func _linha(pai: Control, titulo: String, controle: Control, valor: Label = null) -> Label:
+	var linha := Linha.new()
+	linha.custom_minimum_size = Vector2(0, ALTURA_LINHA)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 0)
+	linha.add_child(hb)
+	var recuo := Control.new()
+	recuo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(recuo)
+	var rot := Label.new()
+	rot.text = titulo
+	rot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rot.add_theme_font_size_override("font_size", 25)
+	rot.add_theme_color_override("font_color", COR_APAGADO)
+	hb.add_child(rot)
+	var area := HBoxContainer.new()
+	area.custom_minimum_size = Vector2(LARGURA_CONTROLE, 0)
+	area.add_theme_constant_override("separation", 18)
+	hb.add_child(area)
+	controle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	controle.add_theme_font_size_override("font_size", 24)
+	area.add_child(controle)
+	if valor:
+		area.add_child(valor)
+	pai.add_child(linha)
+	linha.set_meta("recuo", recuo)
+	rot.set_meta("linha", linha)
+	controle.focus_entered.connect(_foco_na_linha.bind(linha, rot, recuo, true))
+	controle.focus_exited.connect(_foco_na_linha.bind(linha, rot, recuo, false))
+	linha.mouse_entered.connect(func() -> void:
+		if controle.focus_mode != Control.FOCUS_NONE and not controle.has_focus():
+			controle.grab_focus())
+	return rot
+
+
+func _foco_na_linha(linha: Linha, rot: Label, recuo: Control, sim: bool) -> void:
+	if linha.has_meta("tween"):
+		var velho := linha.get_meta("tween") as Tween
+		if velho and velho.is_valid():
+			velho.kill()
+	var t := linha.create_tween().set_parallel(true)
+	linha.set_meta("tween", t)
+	var dur := 0.22 if sim else 0.16
+	t.tween_property(linha, "foco", 1.0 if sim else 0.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(recuo, "custom_minimum_size:x", 14.0 if sim else 0.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var de: Color = rot.get_theme_color("font_color")
+	t.tween_method(func(c: Color) -> void: rot.add_theme_color_override("font_color", c),
+		de, COR_TEXTO if sim else COR_APAGADO, dur)
+	if sim:
+		_som_de_foco()
+
+
+## O valor ao lado do slider ("70%"); pipoca e acende a cada mudança.
+func _valor(texto: String) -> Label:
+	var l := Label.new()
+	l.text = texto
+	l.custom_minimum_size = Vector2(92, 0)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 25)
+	l.add_theme_color_override("font_color", COR_TEXTO)
+	return l
+
+
+func _pipocar_valor(l: Label, texto: String) -> void:
+	if not is_instance_valid(l) or l.text == texto:
+		return
+	l.text = texto
+	l.pivot_offset = Vector2(l.size.x * 0.85, l.size.y * 0.5)
+	if l.has_meta("tween"):
+		var velho := l.get_meta("tween") as Tween
+		if velho and velho.is_valid():
+			velho.kill()
+	var t := l.create_tween().set_parallel(true)
+	l.set_meta("tween", t)
+	t.tween_property(l, "scale", Vector2.ONE, 0.25).from(Vector2.ONE * 1.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(l, "self_modulate", Color.WHITE, 0.3).from(Color(1.6, 0.55, 0.45))
+
+
+func _slider(minimo: float, maximo: float, passo: float, atual: float) -> HSlider:
+	var s := HSlider.new()
+	s.min_value = minimo
+	s.max_value = maximo
+	s.step = passo
+	s.value = atual
+	s.custom_minimum_size = Vector2(0, 32)
+	_estilizar_slider(s)
+	return s
+
+
+func _estilizar_slider(s: HSlider) -> void:
+	if _bolinha == null:
+		_bolinha = _gerar_bolinha(Color(0.92, 0.9, 0.9), Color(0, 0, 0, 0))
+		_bolinha_acesa = _gerar_bolinha(Color(1, 1, 1), COR)
+	var trilho := StyleBoxFlat.new()
+	trilho.bg_color = Color(1, 1, 1, 0.12)
+	trilho.set_corner_radius_all(4)
+	trilho.content_margin_top = 4
+	trilho.content_margin_bottom = 4
+	var cheio := trilho.duplicate() as StyleBoxFlat
+	cheio.bg_color = COR.darkened(0.35)
+	var cheio_aceso := trilho.duplicate() as StyleBoxFlat
+	cheio_aceso.bg_color = COR
+	s.add_theme_stylebox_override("slider", trilho)
+	s.add_theme_stylebox_override("grabber_area", cheio)
+	s.add_theme_stylebox_override("grabber_area_highlight", cheio_aceso)
+	s.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	s.add_theme_icon_override("grabber", _bolinha)
+	s.add_theme_icon_override("grabber_highlight", _bolinha_acesa)
+	s.add_theme_icon_override("grabber_disabled", _bolinha)
+	# com foco o trilho cheio acende (o highlight do Godot é só do mouse)
+	s.focus_entered.connect(func() -> void: s.add_theme_stylebox_override("grabber_area", cheio_aceso); s.add_theme_icon_override("grabber", _bolinha_acesa))
+	s.focus_exited.connect(func() -> void: s.add_theme_stylebox_override("grabber_area", cheio); s.add_theme_icon_override("grabber", _bolinha))
+
+
+func _gerar_bolinha(miolo: Color, anel: Color) -> ImageTexture:
+	var n := 26
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var c := Vector2(n, n) * 0.5
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+			var cor := Color(0, 0, 0, 0)
+			if d < 8.5:
+				cor = miolo
+				cor.a = clampf(9.0 - d, 0.0, 1.0)
+			elif d < 12.5 and anel.a > 0.0:
+				cor = anel
+				cor.a = clampf(12.5 - d, 0.0, 1.0) * 0.9
+			img.set_pixel(x, y, cor)
+	return ImageTexture.create_from_image(img)
+
+
+func _secao(pai: Control, titulo: String) -> Label:
+	var caixa := HBoxContainer.new()
+	caixa.add_theme_constant_override("separation", 14)
+	var l := Label.new()
+	l.text = titulo.to_upper()
+	l.add_theme_font_size_override("font_size", 19)
+	l.add_theme_color_override("font_color", COR.lightened(0.25))
+	caixa.add_child(l)
+	var traco := ColorRect.new()
+	traco.color = Color(COR.r, COR.g, COR.b, 0.35)
+	traco.custom_minimum_size = Vector2(0, 1)
+	traco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	traco.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	caixa.add_child(traco)
+	pai.add_child(caixa)
+	return l
+
+
+func _pagina(nome: String) -> MarginContainer:
+	var p := MarginContainer.new()
+	p.name = nome
+	p.add_theme_constant_override("margin_left", 0)
+	p.add_theme_constant_override("margin_right", 0)
+	p.add_theme_constant_override("margin_top", 6)
+	p.add_theme_constant_override("margin_bottom", 6)
+	return p
+
+
+func _interruptor(ligado: bool) -> Interruptor:
+	var i := Interruptor.new()
+	i.texto_sim = tr("CONFIG_LIGADO")
+	i.texto_nao = tr("CONFIG_DESLIGADO")
+	i.button_pressed = ligado
+	return i
+
+
+func _input(event: InputEvent) -> void:
+	var is_back = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B and event.pressed)
+
+	# ui_r1 é o LB / tecla 2 e ui_l1 o RB / tecla 1 (ver in_game_menu.gd)
+	if event.is_action_pressed("ui_r1"):
+		_ir_para_aba(maxi(0, tab_container.current_tab - 1))
+		get_viewport().set_input_as_handled()
+		return
+	elif event.is_action_pressed("ui_l1"):
+		_ir_para_aba(mini(tab_container.get_tab_count() - 1, tab_container.current_tab + 1))
+		get_viewport().set_input_as_handled()
+		return
+
+	if is_back:
+		back_btn.pressed.emit()
+		get_viewport().set_input_as_handled()
+
 func _get_active_spin_or_slider() -> Dictionary:
 	var focus_owner = get_viewport().gui_get_focus_owner() if get_viewport() else null
 	if not is_instance_valid(focus_owner):
@@ -262,7 +933,7 @@ func _get_active_spin_or_slider() -> Dictionary:
 func _process_stick_value_change(target: Dictionary, delta: float) -> void:
 	var joy_x = Input.get_axis("ui_look_left", "ui_look_right")
 	var joy_y = Input.get_axis("ui_look_down", "ui_look_up") # Cima = positivo (+1.0)
-	
+
 	var input_dir := 0
 	if abs(joy_x) >= abs(joy_y):
 		if abs(joy_x) > 0.25:
@@ -270,14 +941,14 @@ func _process_stick_value_change(target: Dictionary, delta: float) -> void:
 	else:
 		if abs(joy_y) > 0.25:
 			input_dir = 1 if joy_y > 0 else -1
-			
+
 	if input_dir == 0:
 		_stick_val_last_dir = 0
 		_stick_val_hold_time = 0.0
 		_stick_val_repeat_timer = 0.0
 		_stick_sound_timer = 0.0
 		return
-		
+
 	if _stick_val_last_dir != input_dir:
 		_stick_val_last_dir = input_dir
 		_stick_val_hold_time = 0.0
@@ -298,7 +969,7 @@ func _process_stick_value_change(target: Dictionary, delta: float) -> void:
 				mult = 5.0
 			else:
 				mult = 1.0
-			
+
 			_stick_val_repeat_timer = 0.05
 			var play_sound := false
 			if _stick_sound_timer <= 0.0:
@@ -317,7 +988,7 @@ func _apply_value_step(target: Dictionary, dir: int, mult: float, play_sound: bo
 				step = step * minf(mult, 25.0)
 			elif spin.max_value >= 100:
 				step = step * minf(mult, 5.0)
-			
+
 			var new_val: float = clampf(float(spin.value) + (float(dir) * step), float(spin.min_value), float(spin.max_value))
 			if new_val != spin.value:
 				spin.value = new_val
@@ -336,81 +1007,46 @@ func _apply_value_step(target: Dictionary, dir: int, mult: float, play_sound: bo
 					GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/mudar_selecao.mp3")
 
 func _update_tab_titles():
-	if tab_container.get_tab_count() > 0: tab_container.set_tab_title(0, tr("CONFIG_TAB_GAMEPLAY"))
-	if tab_container.get_tab_count() > 1: tab_container.set_tab_title(1, tr("CONFIG_TAB_CONTROLS"))
-	if tab_container.get_tab_count() > 2: tab_container.set_tab_title(2, tr("CONFIG_TAB_VIDEO"))
-	if tab_container.get_tab_count() > 3: tab_container.set_tab_title(3, tr("CONFIG_TAB_DEBUG"))
-	if tab_container.get_tab_count() > 4: tab_container.set_tab_title(4, tr("CONFIG_TAB_DEBUG_ITENS"))
-	if tab_container.get_tab_count() > 5: tab_container.set_tab_title(5, tr("CONFIG_TAB_DEBUG_TRAVEL"))
+	for i in _botoes_abas.size():
+		if i < CHAVES_ABAS.size():
+			_botoes_abas[i].text = tr(CHAVES_ABAS[i]).to_upper()
 
 
 func _build_gameplay_tab():
-	tab_gameplay = MarginContainer.new()
-	tab_gameplay.name = "Gameplay"
-	tab_gameplay.add_theme_constant_override("margin_left", 40)
-	tab_gameplay.add_theme_constant_override("margin_right", 40)
-	tab_gameplay.add_theme_constant_override("margin_top", 30)
-	tab_gameplay.add_theme_constant_override("margin_bottom", 30)
-	
+	tab_gameplay = _pagina("Gameplay")
+
 	var vbox = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 25)
+	vbox.add_theme_constant_override("separation", 10)
 	tab_gameplay.add_child(vbox)
-	
+
 	# Idioma
-	lang_label = Label.new()
-	lang_label.text = tr("CONFIG_LANGUAGE")
-	lang_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(lang_label)
-	
-	lang_option = OptionButton.new()
-	lang_option.add_theme_font_size_override("font_size", 20)
+	lang_option = Seletor.new()
 	for i in SaveManager.IDIOMAS.size():
 		lang_option.add_item(tr(CHAVES_IDIOMA[i]), i)
 	lang_option.select(maxi(0, SaveManager.IDIOMAS.find(SaveManager.idioma_atual())))
-	_wire_option_popup(lang_option)
 	lang_option.item_selected.connect(_on_lang_selected)
-	vbox.add_child(lang_option)
-	
+	lang_label = _linha(vbox, tr("CONFIG_LANGUAGE"), lang_option)
+
 	# Modo de Corrida
-	run_label = Label.new()
-	run_label.text = tr("CONFIG_RUN_MODE")
-	run_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(run_label)
-	
-	run_option = OptionButton.new()
-	run_option.add_theme_font_size_override("font_size", 20)
+	run_option = Seletor.new()
 	run_option.add_item(tr("CONFIG_RUN_HOLD"), 0)
 	run_option.add_item(tr("CONFIG_RUN_TOGGLE"), 1)
 	if SaveManager.config["run_mode"] == "hold": run_option.select(0)
 	else: run_option.select(1)
-	_wire_option_popup(run_option)
 	run_option.item_selected.connect(_on_run_selected)
-	vbox.add_child(run_option)
+	run_label = _linha(vbox, tr("CONFIG_RUN_MODE"), run_option)
 
 	# Assistente de mira
-	aim_assist_label = Label.new()
-	aim_assist_label.text = tr("CONFIG_AIM_ASSIST")
-	aim_assist_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(aim_assist_label)
-
-	aim_assist_check = CheckButton.new()
-	aim_assist_check.add_theme_font_size_override("font_size", 20)
-	aim_assist_check.button_pressed = SaveManager.config.get("aim_assist", true)
+	aim_assist_check = _interruptor(SaveManager.config.get("aim_assist", true))
 	aim_assist_check.toggled.connect(_on_aim_assist_toggled)
-	vbox.add_child(aim_assist_check)
+	aim_assist_label = _linha(vbox, tr("CONFIG_AIM_ASSIST"), aim_assist_check)
 
 	# Intensidade da assistência (só faz efeito com ela ligada)
-	aim_strength_label = Label.new()
-	aim_strength_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(aim_strength_label)
-
-	aim_strength_slider = HSlider.new()
-	aim_strength_slider.min_value = 10
-	aim_strength_slider.max_value = 200
-	aim_strength_slider.step = 5
-	aim_strength_slider.value = round(SaveManager.config.get("aim_assist_strength", 0.1) * 100.0)
+	aim_strength_slider = _slider(10, 200, 5, round(SaveManager.config.get("aim_assist_strength", 0.1) * 100.0))
+	var valor := _valor("%d%%" % int(aim_strength_slider.value))
 	aim_strength_slider.value_changed.connect(_on_aim_strength_changed)
-	vbox.add_child(aim_strength_slider)
+	aim_strength_slider.value_changed.connect(func(v: float) -> void: _pipocar_valor(valor, "%d%%" % int(v)))
+	aim_strength_label = _linha(vbox, tr("CONFIG_AIM_ASSIST_STRENGTH"), aim_strength_slider, valor)
 
 	_update_aim_assist_ui()
 
@@ -430,192 +1066,198 @@ func _update_aim_assist_ui() -> void:
 	var on: bool = SaveManager.config.get("aim_assist", true)
 	aim_strength_slider.editable = on
 	aim_strength_slider.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
-	aim_strength_slider.modulate.a = 1.0 if on else 0.4
 	if is_instance_valid(aim_strength_label):
-		aim_strength_label.modulate.a = 1.0 if on else 0.4
-		aim_strength_label.text = "%s: %d%%" % [tr("CONFIG_AIM_ASSIST_STRENGTH"), int(aim_strength_slider.value)]
+		aim_strength_label.text = tr("CONFIG_AIM_ASSIST_STRENGTH")
+		_apagar_linha(aim_strength_label, not on)
+
+## Linha que não vale agora (a dependência está desligada): fica apagada.
+func _apagar_linha(rot: Label, apagada: bool) -> void:
+	var linha := rot.get_meta("linha") as Control
+	if linha == null:
+		return
+	var alfa := 0.35 if apagada else 1.0
+	linha.set_meta("alfa", alfa)
+	if not linha.is_inside_tree():
+		linha.modulate.a = alfa
+		return
+	var t := linha.create_tween()
+	t.tween_property(linha, "modulate:a", alfa, 0.2)
 
 func _build_controls_tab():
-	tab_controls = MarginContainer.new()
-	tab_controls.name = "Controles"
-	tab_controls.add_theme_constant_override("margin_left", 40)
-	tab_controls.add_theme_constant_override("margin_right", 40)
-	tab_controls.add_theme_constant_override("margin_top", 20)
-	tab_controls.add_theme_constant_override("margin_bottom", 20)
-	
+	tab_controls = _pagina("Controles")
+
 	controls_scroll = ScrollContainer.new()
-	controls_scroll.custom_minimum_size = Vector2(770, 440)
 	controls_scroll.follow_focus = true
+	controls_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_estilizar_rolagem(controls_scroll)
 	tab_controls.add_child(controls_scroll)
-	
+
 	var vbox = VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 15)
+	vbox.add_theme_constant_override("separation", 10)
 	controls_scroll.add_child(vbox)
-	
+
 	# Deadzone
-	deadzone_label = Label.new()
-	deadzone_label.text = tr("CONFIG_DEADZONE")
-	deadzone_label.add_theme_font_size_override("font_size", 18)
-	vbox.add_child(deadzone_label)
-	
-	deadzone_slider = HSlider.new()
-	deadzone_slider.min_value = 0.0
-	deadzone_slider.max_value = 0.5
-	deadzone_slider.step = 0.05
-	deadzone_slider.value = SaveManager.config["deadzone"]
+	deadzone_slider = _slider(0.0, 0.5, 0.05, SaveManager.config["deadzone"])
+	var v_dead := _valor("%d%%" % roundi(deadzone_slider.value * 100.0))
 	deadzone_slider.value_changed.connect(func(v): SaveManager.config["deadzone"] = v; SaveManager.apply_configs())
-	vbox.add_child(deadzone_slider)
-	
+	deadzone_slider.value_changed.connect(func(v: float) -> void: _pipocar_valor(v_dead, "%d%%" % roundi(v * 100.0)))
+	deadzone_label = _linha(vbox, tr("CONFIG_DEADZONE"), deadzone_slider, v_dead)
+
 	# Sensibilidade Normal
-	sens_look_label = Label.new()
-	sens_look_label.text = tr("CONFIG_SENS_LOOK")
-	sens_look_label.add_theme_font_size_override("font_size", 18)
-	vbox.add_child(sens_look_label)
-	
-	sens_look_slider = HSlider.new()
-	sens_look_slider.min_value = 0.1
-	sens_look_slider.max_value = 3.0
-	sens_look_slider.step = 0.1
-	sens_look_slider.value = SaveManager.config["sensitivity_look"]
+	sens_look_slider = _slider(0.1, 3.0, 0.1, SaveManager.config["sensitivity_look"])
+	var v_look := _valor("%.1f×" % sens_look_slider.value)
 	sens_look_slider.value_changed.connect(func(v): SaveManager.config["sensitivity_look"] = v)
-	vbox.add_child(sens_look_slider)
-	
+	sens_look_slider.value_changed.connect(func(v: float) -> void: _pipocar_valor(v_look, "%.1f×" % v))
+	sens_look_label = _linha(vbox, tr("CONFIG_SENS_LOOK"), sens_look_slider, v_look)
+
 	# Sensibilidade Mira
-	sens_aim_label = Label.new()
-	sens_aim_label.text = tr("CONFIG_SENS_AIM")
-	sens_aim_label.add_theme_font_size_override("font_size", 18)
-	vbox.add_child(sens_aim_label)
-	
-	sens_aim_slider = HSlider.new()
-	sens_aim_slider.min_value = 0.1
-	sens_aim_slider.max_value = 3.0
-	sens_aim_slider.step = 0.1
-	sens_aim_slider.value = SaveManager.config["sensitivity_aim"]
+	sens_aim_slider = _slider(0.1, 3.0, 0.1, SaveManager.config["sensitivity_aim"])
+	var v_aim := _valor("%.1f×" % sens_aim_slider.value)
 	sens_aim_slider.value_changed.connect(func(v): SaveManager.config["sensitivity_aim"] = v)
-	vbox.add_child(sens_aim_slider)
-	
+	sens_aim_slider.value_changed.connect(func(v: float) -> void: _pipocar_valor(v_aim, "%.1f×" % v))
+	sens_aim_label = _linha(vbox, tr("CONFIG_SENS_AIM"), sens_aim_slider, v_aim)
+
 	# Comandos
-	commands_label = Label.new()
-	commands_label.text = tr("CONFIG_MAPPED_CONTROLS")
-	commands_label.add_theme_font_size_override("font_size", 18)
-	commands_label.add_theme_color_override("font_color", Color(1, 1, 0))
-	vbox.add_child(commands_label)
-	
-	controls_text = RichTextLabel.new()
-	controls_text.custom_minimum_size = Vector2(0, 260)
-	controls_text.bbcode_enabled = true
-	controls_text.fit_content = true
+	var espaco := Control.new()
+	espaco.custom_minimum_size = Vector2(0, 14)
+	vbox.add_child(espaco)
+	commands_label = _secao(vbox, tr("CONFIG_MAPPED_CONTROLS").trim_suffix(":").trim_suffix("："))
+
+	controls_lista = VBoxContainer.new()
+	controls_lista.add_theme_constant_override("separation", 2)
+	vbox.add_child(controls_lista)
 	_update_controls_text()
-	vbox.add_child(controls_text)
-	
+
 	tab_container.add_child(tab_controls)
+
+## A rolagem fininha, no vermelho do menu.
+func _estilizar_rolagem(scroll: ScrollContainer) -> void:
+	var barra := scroll.get_v_scroll_bar()
+	var trilho := StyleBoxFlat.new()
+	trilho.bg_color = Color(1, 1, 1, 0.05)
+	trilho.set_corner_radius_all(3)
+	trilho.content_margin_left = 3
+	trilho.content_margin_right = 3
+	var pega := StyleBoxFlat.new()
+	pega.bg_color = COR.darkened(0.3)
+	pega.set_corner_radius_all(3)
+	var pega_acesa := pega.duplicate() as StyleBoxFlat
+	pega_acesa.bg_color = COR
+	barra.add_theme_stylebox_override("scroll", trilho)
+	barra.add_theme_stylebox_override("grabber", pega)
+	barra.add_theme_stylebox_override("grabber_highlight", pega_acesa)
+	barra.add_theme_stylebox_override("grabber_pressed", pega_acesa)
 
 func _update_controls_text():
 	# só o dispositivo em uso: quem está no controle não lê tecla nenhuma
 	_controls_text_controle = GlobalEvents.usando_controle
 	var pad = _controls_text_controle
-	var txt = ""
+	for c in controls_lista.get_children():
+		c.queue_free()
+	var par := false
 	# cada linha: [título, no controle, no teclado/mouse]; "" = cabeçalho
 	for linha in LINHAS_DOS_CONTROLES:
 		if linha[1] == "":
-			txt += ("\n" if txt != "" else "") + "[b]" + tr(linha[0]) + "[/b]\n"
-		else:
-			txt += "- " + tr(linha[0]) + ": " + tr(linha[1] if pad else linha[2]) + "\n"
-	controls_text.text = txt
+			var cab := Label.new()
+			cab.text = tr(linha[0])
+			cab.add_theme_font_size_override("font_size", 20)
+			cab.add_theme_color_override("font_color", COR_TEXTO)
+			var margem := MarginContainer.new()
+			margem.add_theme_constant_override("margin_top", 12)
+			margem.add_theme_constant_override("margin_bottom", 4)
+			margem.add_theme_constant_override("margin_left", 6)
+			margem.add_child(cab)
+			controls_lista.add_child(margem)
+			par = false
+			continue
+		var faixa := PanelContainer.new()
+		var fundo := StyleBoxFlat.new()
+		fundo.bg_color = Color(1, 1, 1, 0.045 if par else 0.02)
+		fundo.content_margin_left = 18
+		fundo.content_margin_right = 12
+		fundo.content_margin_top = 5
+		fundo.content_margin_bottom = 5
+		faixa.add_theme_stylebox_override("panel", fundo)
+		par = not par
+		var hb := HBoxContainer.new()
+		faixa.add_child(hb)
+		var acao := Label.new()
+		acao.text = tr(linha[0])
+		acao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		acao.add_theme_font_size_override("font_size", 20)
+		acao.add_theme_color_override("font_color", Color(0.72, 0.7, 0.7))
+		hb.add_child(acao)
+		var tecla := Label.new()
+		tecla.text = tr(linha[1] if pad else linha[2])
+		tecla.add_theme_font_size_override("font_size", 19)
+		tecla.add_theme_color_override("font_color", COR_TEXTO)
+		var caixa := StyleBoxFlat.new()
+		caixa.bg_color = Color(1, 1, 1, 0.05)
+		caixa.border_color = Color(1, 1, 1, 0.22)
+		caixa.set_border_width_all(1)
+		caixa.set_corner_radius_all(5)
+		caixa.content_margin_left = 10
+		caixa.content_margin_right = 10
+		caixa.content_margin_top = 1
+		caixa.content_margin_bottom = 1
+		tecla.add_theme_stylebox_override("normal", caixa)
+		hb.add_child(tecla)
+		controls_lista.add_child(faixa)
 
 func _build_video_tab():
-	tab_video = MarginContainer.new()
-	tab_video.name = "Vídeo"
-	tab_video.add_theme_constant_override("margin_left", 40)
-	tab_video.add_theme_constant_override("margin_right", 40)
-	tab_video.add_theme_constant_override("margin_top", 30)
-	tab_video.add_theme_constant_override("margin_bottom", 30)
-	
+	tab_video = _pagina("Vídeo")
+
 	var vbox = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 20)
+	vbox.add_theme_constant_override("separation", 10)
 	tab_video.add_child(vbox)
-	
+
 	# Display Mode
-	display_label = Label.new()
-	display_label.text = tr("CONFIG_DISPLAY_MODE")
-	display_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(display_label)
-	
-	display_option = OptionButton.new()
-	display_option.add_theme_font_size_override("font_size", 20)
+	display_option = Seletor.new()
 	display_option.add_item(tr("CONFIG_DISPLAY_FULLSCREEN"), 0)
 	display_option.add_item(tr("CONFIG_DISPLAY_WINDOWED"), 1)
-	
+
 	var cur_mode = SaveManager.config.get("display_mode", "windowed")
 	if cur_mode == "fullscreen":
 		display_option.select(0)
 	else:
 		display_option.select(1)
-		
-	_wire_option_popup(display_option)
+
 	display_option.item_selected.connect(_on_display_mode_selected)
-	vbox.add_child(display_option)
-	
+	display_label = _linha(vbox, tr("CONFIG_DISPLAY_MODE"), display_option)
+
 	# Resolution
-	res_label = Label.new()
-	res_label.text = tr("CONFIG_RESOLUTION")
-	res_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(res_label)
-	
-	resolution_option = OptionButton.new()
-	resolution_option.add_theme_font_size_override("font_size", 20)
+	resolution_option = Seletor.new()
 	resolution_option.add_item("720p", 0)
 	resolution_option.add_item("1080p", 1)
 	resolution_option.add_item("1440p", 2)
-	
+
 	var r_val = SaveManager.config["resolution"]
 	if r_val == "720p": resolution_option.select(0)
 	elif r_val == "1080p": resolution_option.select(1)
 	else: resolution_option.select(2)
-	
-	_wire_option_popup(resolution_option)
+
 	resolution_option.item_selected.connect(_on_resolution_selected)
-	vbox.add_child(resolution_option)
-	
+	res_label = _linha(vbox, tr("CONFIG_RESOLUTION"), resolution_option)
+
 	# Brightness
-	brightness_label = Label.new()
-	brightness_label.text = tr("CONFIG_BRIGHTNESS")
-	brightness_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(brightness_label)
-	
-	brightness_slider = HSlider.new()
-	brightness_slider.min_value = 0.1
-	brightness_slider.max_value = 2.0
-	brightness_slider.step = 0.1
-	brightness_slider.value = SaveManager.config["brightness"]
+	brightness_slider = _slider(0.1, 2.0, 0.1, SaveManager.config["brightness"])
+	var v_brilho := _valor("%d%%" % roundi(brightness_slider.value * 100.0))
 	brightness_slider.value_changed.connect(func(v): SaveManager.config["brightness"] = v; SaveManager.apply_configs())
-	vbox.add_child(brightness_slider)
+	brightness_slider.value_changed.connect(func(v: float) -> void: _pipocar_valor(v_brilho, "%d%%" % roundi(v * 100.0)))
+	brightness_label = _linha(vbox, tr("CONFIG_BRIGHTNESS"), brightness_slider, v_brilho)
 
 	# Cel Shading (filtro cartoon por cima do 3D)
-	cel_label = Label.new()
-	cel_label.text = tr("CONFIG_CEL_SHADING")
-	cel_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(cel_label)
-
-	cel_check = CheckButton.new()
-	cel_check.add_theme_font_size_override("font_size", 20)
-	cel_check.button_pressed = SaveManager.config.get("cel_shading", false)
+	cel_check = _interruptor(SaveManager.config.get("cel_shading", false))
 	cel_check.toggled.connect(_on_cel_shading_toggled)
-	vbox.add_child(cel_check)
+	cel_label = _linha(vbox, tr("CONFIG_CEL_SHADING"), cel_check)
 
 	# Intensidade: só faz sentido dentro da faixa em que o efeito fica bom.
-	cel_intensity_label = Label.new()
-	cel_intensity_label.add_theme_font_size_override("font_size", 20)
-	vbox.add_child(cel_intensity_label)
-
-	cel_intensity_slider = HSlider.new()
-	cel_intensity_slider.min_value = 55
-	cel_intensity_slider.max_value = 85
-	cel_intensity_slider.step = 1
-	cel_intensity_slider.value = round(SaveManager.config.get("cel_shading_intensity", 0.65) * 100.0)
+	cel_intensity_slider = _slider(55, 85, 1, round(SaveManager.config.get("cel_shading_intensity", 0.65) * 100.0))
+	var v_cel := _valor("%d%%" % int(cel_intensity_slider.value))
 	cel_intensity_slider.value_changed.connect(_on_cel_intensity_changed)
-	vbox.add_child(cel_intensity_slider)
+	cel_intensity_slider.value_changed.connect(func(v: float) -> void: _pipocar_valor(v_cel, "%d%%" % int(v)))
+	cel_intensity_label = _linha(vbox, tr("CONFIG_CEL_SHADING_INTENSITY"), cel_intensity_slider, v_cel)
 
 	_update_cel_shading_ui()
 
@@ -638,10 +1280,9 @@ func _update_cel_shading_ui() -> void:
 	# Sem cel shading ligado, o controle de intensidade fica inerte e apagado
 	cel_intensity_slider.editable = on
 	cel_intensity_slider.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
-	cel_intensity_slider.modulate.a = 1.0 if on else 0.4
 	if is_instance_valid(cel_intensity_label):
-		cel_intensity_label.modulate.a = 1.0 if on else 0.4
-		cel_intensity_label.text = "%s: %d%%" % [tr("CONFIG_CEL_SHADING_INTENSITY"), int(cel_intensity_slider.value)]
+		cel_intensity_label.text = tr("CONFIG_CEL_SHADING_INTENSITY")
+		_apagar_linha(cel_intensity_label, not on)
 
 func _build_debug_tab():
 	tab_debug = MarginContainer.new()
@@ -1099,39 +1740,48 @@ func _on_lang_selected(index: int) -> void:
 	# o idioma vale pro jogo todo e grava na hora (nao espera o slot)
 	SaveManager.gravar_idioma(SaveManager.IDIOMAS[index])
 	SaveManager.apply_configs()
-	
-	title_label.text = tr("MENU_CONFIG")
+
+	title_label.text = tr("MENU_CONFIG").to_upper()
 	_update_tab_titles()
-	
+	_posicionar_traco(true)
+
 	if is_instance_valid(lang_label): lang_label.text = tr("CONFIG_LANGUAGE")
 	for i in SaveManager.IDIOMAS.size():
 		lang_option.set_item_text(i, tr(CHAVES_IDIOMA[i]))
-	
+
 	if is_instance_valid(run_label): run_label.text = tr("CONFIG_RUN_MODE")
 	run_option.set_item_text(0, tr("CONFIG_RUN_HOLD"))
 	run_option.set_item_text(1, tr("CONFIG_RUN_TOGGLE"))
-	
+
 	if is_instance_valid(aim_assist_label): aim_assist_label.text = tr("CONFIG_AIM_ASSIST")
+	for chave in [aim_assist_check, cel_check]:
+		var i := chave as Interruptor
+		if is_instance_valid(i):
+			i.texto_sim = tr("CONFIG_LIGADO")
+			i.texto_nao = tr("CONFIG_DESLIGADO")
+			i.queue_redraw()
 	_update_aim_assist_ui()
 	if is_instance_valid(deadzone_label): deadzone_label.text = tr("CONFIG_DEADZONE")
 	if is_instance_valid(sens_look_label): sens_look_label.text = tr("CONFIG_SENS_LOOK")
 	if is_instance_valid(sens_aim_label): sens_aim_label.text = tr("CONFIG_SENS_AIM")
-	if is_instance_valid(commands_label): commands_label.text = tr("CONFIG_MAPPED_CONTROLS")
-	if is_instance_valid(controls_text): _update_controls_text()
-	
+	if is_instance_valid(commands_label):
+		commands_label.text = tr("CONFIG_MAPPED_CONTROLS").trim_suffix(":").trim_suffix("：").to_upper()
+	if is_instance_valid(controls_lista): _update_controls_text()
+
 	if is_instance_valid(display_label): display_label.text = tr("CONFIG_DISPLAY_MODE")
 	if is_instance_valid(display_option):
 		display_option.set_item_text(0, tr("CONFIG_DISPLAY_FULLSCREEN"))
 		display_option.set_item_text(1, tr("CONFIG_DISPLAY_WINDOWED"))
-	
+
 	if is_instance_valid(res_label): res_label.text = tr("CONFIG_RESOLUTION")
 	if is_instance_valid(brightness_label): brightness_label.text = tr("CONFIG_BRIGHTNESS")
 	if is_instance_valid(cel_label): cel_label.text = tr("CONFIG_CEL_SHADING")
 	_update_cel_shading_ui()
 	if is_instance_valid(debug_infinite_hp_label): debug_infinite_hp_label.text = tr("CONFIG_DEBUG_INFINITE_HP")
 	if is_instance_valid(debug_infinite_stamina_label): debug_infinite_stamina_label.text = tr("CONFIG_DEBUG_INFINITE_STAMINA")
-	
-	back_btn.text = tr("BTN_BACK")
+
+	back_btn.text = "◀  " + tr("BTN_BACK").to_upper()
+	_atualizar_dicas()
 
 func _on_run_selected(index: int) -> void:
 	if index == 0: SaveManager.config["run_mode"] = "hold"
