@@ -1329,8 +1329,9 @@ func pode_alternar_realidade() -> bool:
 ## (com qualquer um dos Maycows). Sem o amuleto tudo fica um pouco mais claro,
 ## os inimigos viram sombra (como na cidade) e os ITENS somem — e as "?" deles
 ## no mapa junto (`item_de_balcao.gd`, `Realidade.itens_somem`).
-const CENAS_REALIDADE_NOS_INFERNOS := ["res://scenes/stages/inferno_2/inferno_2.tscn",
-	"res://scenes/stages/inferno_3/inferno_3.tscn"]
+## (o inferno 2 saiu em 2026-12-06: nos infernos 1 e 2 a realidade não faz
+## mais sentido — ver `regras_dos_infernos.gd`)
+const CENAS_REALIDADE_NOS_INFERNOS := ["res://scenes/stages/inferno_3/inferno_3.tscn"]
 
 func realidade_nos_infernos() -> bool:
 	var cena := get_tree().current_scene if is_inside_tree() else null
@@ -1393,6 +1394,14 @@ func equip_item(item_id: String) -> void:
 		ultima_arma_equipada = item_id
 	if not item_id in equipped_items:
 		equipped_items.append(item_id)
+
+## O FIM DO JOGO (2026-12-06): levando o Jimmy ao hospital o Maycow não tem
+## arma nenhuma na mão — nem de fogo, nem a cogblade empunhada.
+func desarmar_pro_fim() -> void:
+	for a in ARMAS_DE_FOGO:
+		equipped_items.erase(a)
+	cogblade_arma_ativa = false
+
 
 func unequip_item(item_id: String) -> void:
 	if item_id == "cogblade":
@@ -1614,6 +1623,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			
 		if GlobalEvents.in_cutscene:
 			return # Não abre menu durante a cutscene da oficina
+
+		# levando o Jimmy ao hospital (o fim do jogo) o menu não abre mais
+		if Eventos.levando_jimmy():
+			GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_CAP5_SEM_MENU"))
+			return
 			
 		var players = get_tree().get_nodes_in_group("player")
 		if players.size() == 0:
@@ -1622,16 +1636,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		var player = players[0]
 		if "is_using_ultimate" in player and player.is_using_ultimate:
 			return # Não abre menu durante o ultimate da cogblade
-			
-		if menu_instance == null or not is_instance_valid(menu_instance):
-			if get_tree().paused:
-				return # Não abre se o jogo já estiver pausado (ex: Pause menu)
-				
-			var menu_script = load("res://scripts/ui/in_game_menu.gd")
-			if menu_script:
-				menu_instance = menu_script.new()
-				menu_instance.name = "InGameMenu"
-				menu_instance.aba_inicial = menu_instance.TAB_MAPA if no_mapa else 0
-				get_tree().root.add_child(menu_instance)
-		else:
-			pass
+
+		# o botão do inventário SEGURADO abre a roda de armas: quem decide entre
+		# toque e segurar é o `player_armas_menu.gd`, que devolve o toque pra cá
+		if not no_mapa:
+			for p in players:
+				var roda = p.get_node_or_null("PlayerArmasMenu")
+				if roda and roda.cuida_do_botao():
+					return
+
+		abrir_menu_do_jogo(no_mapa)
+
+
+## Abre o menu do inventário (ou direto no mapa). Também é o toque curto da
+## roda de armas (`player_armas_menu.gd`).
+func abrir_menu_do_jogo(no_mapa: bool) -> void:
+	if menu_instance == null or not is_instance_valid(menu_instance):
+		if get_tree().paused:
+			return # Não abre se o jogo já estiver pausado (ex: Pause menu)
+		var menu_script = load("res://scripts/ui/in_game_menu.gd")
+		if menu_script:
+			menu_instance = menu_script.new()
+			menu_instance.name = "InGameMenu"
+			menu_instance.aba_inicial = menu_instance.TAB_MAPA if no_mapa else 0
+			get_tree().root.add_child(menu_instance)

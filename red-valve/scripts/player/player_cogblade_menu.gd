@@ -1,4 +1,5 @@
 extends Node
+const RegrasDosInfernos := preload("res://scripts/stages/inferno/regras_dos_infernos.gd")
 
 # Seleção dos poderes da Cogblade.
 #
@@ -146,6 +147,9 @@ func _tocar_som(caminho: String, pitch: float, volume_db: float) -> void:
 # Condições básicas do botão (valem tanto para o menu quanto para o melee)
 func _can_use_action() -> bool:
 	if GlobalEvents.is_maycow_normal: return false
+	# levando o Jimmy ao hospital: nada de cogblade nem de poderes
+	if Eventos.levando_jimmy(): return false
+	if player.armas_menu_open: return false
 	if (player and player.has_method("are_cutscene_inputs_blocked") and player.are_cutscene_inputs_blocked()) or GlobalEvents.in_cutscene or player._cutscene_inputs_disabled: return false
 	if player.process_mode == Node.PROCESS_MODE_DISABLED: return false
 	if get_tree().paused: return false
@@ -169,7 +173,8 @@ func _is_power_available(p: Dictionary) -> bool:
 		# Mesmas condições que o arremesso tinha quando era no botão Y
 		if player.transition_camera: return false
 		if is_instance_valid(player.camera) and not player.camera.current: return false
-		return SaveManager.current_mp >= custo
+		# infernos 1 e 2: a seringa de magia do inventário conta como reserva
+		return RegrasDosInfernos.tem_magia(get_tree(), custo)
 	return player.cogblade_power_value >= custo
 
 func _can_stay_open() -> bool:

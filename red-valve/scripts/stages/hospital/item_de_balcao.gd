@@ -65,6 +65,7 @@ extends Node3D
 ## `hide_center_message` apaga por tween, e tween NAO anda com a arvore pausada
 ## (a tela de item obtido pausa o jogo). Sem esta espera o "Pegar a pistola?"
 ## fica congelado atras do modelo 3D ate' o jogador fechar a tela.
+const RegrasDosInfernos := preload("res://scripts/stages/inferno/regras_dos_infernos.gd")
 const ESPERA_PROMPT_SUMIR := 0.55
 
 const CENA_ITEM_OBTIDO := "res://scenes/ui/item_obtido.tscn"
@@ -481,6 +482,8 @@ func _pegar() -> void:
 		SaveManager.tutoriais_vistos.append(chave_vista)
 
 	SaveManager.add_item(id, quantidade)
+	# infernos 1 e 2: a seringa enche a barra na hora se ela não está cheia
+	RegrasDosInfernos.ao_pegar(get_tree(), id)
 	SaveManager.marcar_pickup(_id_do_pickup())
 	SaveManager.save_game()
 

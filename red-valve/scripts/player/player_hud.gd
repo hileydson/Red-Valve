@@ -263,6 +263,7 @@ void fragment() {
 	mp_bg.corner_radius_bottom_right = 4
 	player.mp_bar.add_theme_stylebox_override("background", mp_bg)
 	player.hud_layer.add_child(player.mp_bar)
+	_montar_camada_dos_vitais()
 
 	# Stamina Bar
 	player.stamina_bar = ProgressBar.new()
@@ -506,6 +507,49 @@ func _setup_iron_rusks_hud() -> void:
 ## Agora a pistola é pega no hospital e vale para os dois: o mesmo pente, a
 ## mesma caixa de balas (SaveManager.ITENS_COMPARTILHADOS). Quem decide se o
 ## contador aparece é só uma coisa: a pistola estar equipada.
+## OS VITAIS POR CIMA DO MENU (2026-12-06: "ao usar item de sangue não muda
+## na hora, e o sangue está por trás do menu"): o ECG do sangue e a barra de
+## magia moram numa camada própria que roda com o jogo pausado e, com o menu do
+## inventário aberto, sobe pra cima dele (160, como o contador de rusks) — usar
+## uma seringa mostra a mudança ali mesmo. Fora do menu volta pra 100, junto
+## do resto da HUD.
+func _montar_camada_dos_vitais() -> void:
+	var vitais := CanvasLayer.new()
+	vitais.name = "VitaisHUD"
+	vitais.layer = 100
+	vitais.process_mode = Node.PROCESS_MODE_ALWAYS
+	var sc := GDScript.new()
+	sc.source_code = """extends CanvasLayer
+var jogador: Node
+func _no_menu() -> bool:
+	for c in get_tree().root.get_children():
+		if c is CanvasLayer and c.name == "InGameMenu" and c.visible:
+			return true
+	return false
+func _process(_delta: float) -> void:
+	if has_meta('_was_visible_before_pause'):
+		visible = false
+		return
+	if not is_instance_valid(jogador):
+		return
+	visible = not jogador._cutscene_hud_hidden and not GlobalEvents.in_cutscene
+	var menu := _no_menu()
+	layer = 160 if menu else 100
+	# com o jogo pausado a física do jogador não roda: a magia é lida aqui
+	if menu and is_instance_valid(jogador.mp_bar):
+		jogador.mp_bar.visible = true
+		jogador.mp_bar.modulate.a = 1.0
+		jogador.mp_bar.max_value = SaveManager.max_mp
+		jogador.mp_bar.value = SaveManager.current_mp
+"""
+	sc.reload()
+	vitais.set_script(sc)
+	vitais.set("jogador", player)
+	player.add_child(vitais)
+	player.heartbeat_hud.reparent(vitais, false)
+	player.mp_bar.reparent(vitais, false)
+
+
 func update_ammo_ui() -> void:
 	if not is_instance_valid(player.ammo_label): return
 
@@ -543,7 +587,9 @@ func _start_heartbeat_pulse() -> void:
 	if player.heartbeat_tween:
 		player.heartbeat_tween.kill()
 		
+	# roda com o jogo pausado: a seringa é usada no menu, e a cor tem de mudar ali
 	player.heartbeat_tween = create_tween().set_parallel(true)
+	player.heartbeat_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	
 	var target_speed = 1.0
 	var target_color = Color(0, 1, 0, 1.0) # Verde

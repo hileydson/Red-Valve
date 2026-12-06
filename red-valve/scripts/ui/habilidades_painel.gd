@@ -368,6 +368,13 @@ func _texto_efeito(id: String) -> String:
 	if id.begins_with("arma_"):
 		partes.append(_seta("SKILL_EFEITO_DANO", Habilidades.DANO_ARMA, n, prox, true))
 		partes.append(_seta("SKILL_EFEITO_RAPIDEZ", Habilidades.RECARGA_ARMA, n, prox, false))
+		# o pente cresce (menos a caçadeira e a Granola, que são fixas)
+		var tabela: Array = Habilidades.PENTE.get(id.trim_prefix("arma_"), [])
+		if not tabela.is_empty():
+			var a := int(tabela[n - 1])
+			var b := int(tabela[prox - 1])
+			partes.append(("%s  %d" % [tr("SKILL_EFEITO_PENTE"), a]) if n == prox
+				else ("%s  %d   ▶   %d" % [tr("SKILL_EFEITO_PENTE"), a, b]))
 	elif id.begins_with("poder_"):
 		partes.append(_seta("SKILL_EFEITO_DANO", Habilidades.DANO_PODER, n, prox, true))
 		partes.append(_seta("SKILL_EFEITO_RAPIDEZ", Habilidades.RAPIDEZ_PODER, n, prox, false))

@@ -828,7 +828,7 @@ func cogblade_melee_slash() -> bool:
 	if not is_instance_valid(player.crescent_cogblade): return false
 	if player.cogblade_melee_active: return false # espera o golpe atual terminar
 	if Time.get_ticks_msec() < _melee_ready_ms: return false # cooldown entre golpes
-	if player.is_using_ultimate or player.cogblade_menu_open: return false
+	if player.is_using_ultimate or player.cogblade_menu_open or player.armas_menu_open: return false
 	if player.is_magic_attacking or player.is_blade_returning or player.is_reloading: return false
 	if player.is_exhausted: return false
 	if not (player.current_stamina >= player.melee_stamina_cost or player._stamina_infinita()):

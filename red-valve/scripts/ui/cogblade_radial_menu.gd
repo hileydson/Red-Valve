@@ -8,8 +8,14 @@ extends Control
 # chama que liberou o poder) e o nome embaixo.
 
 # Cada opção: { "id": String, "name": String, "desc": String, "enabled": bool,
-# "cor": Color }
+# "cor": Color } — e, na roda de ARMAS (`player_armas_menu.gd`, 2026-12-06),
+# "icon": Texture2D (o ícone daquela opção no lugar do amuleto) e "atual": bool
+# (a que está na mão ganha um anel branco).
 var options: Array = []
+## O texto do meio quando nada está apontado, e o do círculo vazio (vazios =
+## os de sempre da cogblade).
+var titulo_centro: String = ""
+var vazio_txt: String = ""
 var selected: int = -1
 var icon_texture: Texture2D = null
 # Direção apontada pelo jogador (coordenadas de tela, Y para baixo)
@@ -81,7 +87,7 @@ func _draw() -> void:
 	
 	# Nenhum poder liberado ainda: só o anel, e o aviso no meio
 	if options.is_empty():
-		_texto_central(center, tr("COGBLADE_SEM_PODERES"), appear)
+		_texto_central(center, vazio_txt if vazio_txt != "" else tr("COGBLADE_SEM_PODERES"), appear)
 		return
 	
 	var count := options.size()
@@ -129,13 +135,18 @@ func _draw() -> void:
 		var cor: Color = opt.get("cor", Color(0.62, 0.28, 1.0))
 		_desenhar_aura(pos, orad, cor, i, (1.0 if enabled else 0.3) * appear, is_sel and enabled)
 		
-		# O amuleto
-		if icon_texture:
+		# A que está na mão (roda de armas): um anel branco por fora
+		if bool(opt.get("atual", false)):
+			draw_arc(pos, orad + 9.0, 0.0, TAU, 64, Color(1, 1, 1, 0.85 * appear), 2.5, true)
+
+		# O amuleto (ou o ícone da opção, na roda de armas)
+		var tex: Texture2D = opt.get("icon", icon_texture)
+		if tex:
 			var isize: float = orad * 1.4
 			var rect := Rect2(pos - Vector2(isize, isize) * 0.5, Vector2(isize, isize))
 			var icol := Color(1, 1, 1, (1.0 if enabled else 0.35) * appear)
 			if is_sel and enabled: icol = Color(1.0, 0.95, 0.9, appear)
-			draw_texture_rect(icon_texture, rect, false, icol)
+			draw_texture_rect(tex, rect, false, icol)
 		
 		# Nome do poder abaixo do amuleto, na cor da aura
 		var name_col := cor.lerp(Color.WHITE, 0.55 if is_sel else 0.3)
@@ -150,7 +161,7 @@ func _draw() -> void:
 			Color(name_col.r, name_col.g, name_col.b, (1.0 if enabled else 0.5) * appear))
 	
 	# Descrição da opção apontada, no centro do círculo
-	var center_txt := "ESCOLHA UM PODER"
+	var center_txt := titulo_centro if titulo_centro != "" else "ESCOLHA UM PODER"
 	if selected >= 0 and selected < count:
 		center_txt = str(options[selected].get("desc", ""))
 	_texto_central(center, center_txt, appear)

@@ -55,6 +55,14 @@ const DISTANCIA_ARREMESSO := 7.5
 const ESPERA_ENTRE_AGARROES := 5.0
 ## E logo depois de ser solto ele ainda tem um respiro sem levar dano.
 const INVULNERAVEL_DEPOIS := 1.6
+## Nem todo encostão vira agarrão (2026-12-06: "agarram fácil demais, 100%
+## das vezes"): cada tentativa tem esta chance. A que falha deixa o bicho sem
+## agarrar por `RESPIRO_SEM_SORTE` s (senão o encostão do quadro seguinte
+## sortearia de novo e, na prática, pegaria sempre) — e, sem agarrão, vale o
+## que o inimigo faz sem ele (na arena, o golpe; fora dela, nada).
+const CHANCE_AGARRAO := 0.75
+const RESPIRO_SEM_SORTE := 1.5
+var _sem_sorte_ate := {}
 
 ## O agarrao PELO PESCOCO (a Dona Nice da igreja): os olhos do Maycow ficam
 ## logo acima das maos do inimigo — o pescoco dele esta' entre elas — e um
@@ -119,6 +127,15 @@ func grab_from_touch(inimigo: Node3D) -> bool:
 	# cinematica, e poderia matar o jogador no meio dela.
 	if _rodando or GlobalEvents.agarrao_rodando:
 		return true
+
+	# a sorte é de cada inimigo: um que falhou não segura os outros
+	var agora := Time.get_ticks_msec() / 1000.0
+	var id := inimigo.get_instance_id()
+	if agora < float(_sem_sorte_ate.get(id, 0.0)):
+		return false
+	if randf() >= CHANCE_AGARRAO:
+		_sem_sorte_ate[id] = agora + RESPIRO_SEM_SORTE
+		return false
 
 	_rodando = true
 	GlobalEvents.agarrao_rodando = true

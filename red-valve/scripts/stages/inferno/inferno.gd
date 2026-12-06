@@ -63,6 +63,8 @@ const PortalVortice := preload("res://scripts/effects/portal_vortice.gd")
 const PortalSelado := preload("res://scripts/effects/portal_selado.gd")
 const SessaoDeRusks := preload("res://scripts/stages/inferno/sessao_de_rusks.gd")
 const DropsDoParasita := preload("res://scripts/stages/inferno/drops_do_parasita.gd")
+const MortesDoInferno := preload("res://scripts/stages/inferno/mortes_do_inferno.gd")
+const RegrasDosInfernos := preload("res://scripts/stages/inferno/regras_dos_infernos.gd")
 const PulpitoDoPoder := preload("res://scripts/stages/inferno/pulpito_do_poder.gd")
 ## Itens, lekrosos e inimigos comuns de cada inferno (os quatro passam aqui).
 const Povoamento := preload("res://scripts/stages/povoamento_cenarios.gd")
@@ -125,6 +127,11 @@ func _preparar() -> void:
 			var drops = DropsDoParasita.new()
 			drops.name = "drops_do_parasita"
 			add_child(drops)
+		# infernos 1 e 2: o morto se desintegra e o sangue dele volta pro Maycow
+		if RegrasDosInfernos.CENAS.has(scene_file_path):
+			var mortes = MortesDoInferno.new()
+			mortes.name = "mortes_do_inferno"
+			add_child(mortes)
 	var ponto := ViagemPortal.pegar_chegada(scene_file_path)
 	if ponto != "":
 		_chegar(ponto)

@@ -659,7 +659,10 @@ var clip_pistol_ammo: int = 5:
 	set(v):
 		clip_pistol_ammo = v
 		SaveManager.pentes["pistol"] = v
-var max_clip_pistol: int = 5
+## Cresce com o upgrade da arma (`Habilidades.pente`, 2026-12-06).
+var max_clip_pistol: int:
+	get:
+		return Habilidades.pente("pistol", 5)
 
 ## A caçadeira leva DOIS, e é por isso que ela existe como arma diferente e não
 ## como outro número na pistola: dois tiros mudam o jeito de jogar.
@@ -679,7 +682,10 @@ var clip_mk3_ammo: int = 18:
 	set(v):
 		clip_mk3_ammo = v
 		SaveManager.pentes["mk3"] = v
-var max_clip_mk3: int = 18
+## Cresce com o upgrade da arma (`Habilidades.pente`).
+var max_clip_mk3: int:
+	get:
+		return Habilidades.pente("mk3", 18)
 ## A Granola leva UM foguete, no tubo. Nasce carregada.
 var clip_granola_ammo: int = 1:
 	set(v):
@@ -875,6 +881,8 @@ var is_using_ultimate: bool = false
 # True enquanto o menu radial de poderes da cogblade está aberto (o player
 # perde o controle da câmera/movimento e o tempo fica ultra lento)
 var cogblade_menu_open: bool = false
+## A roda de armas (segurar o inventário, `player_armas_menu.gd`) aberta.
+var armas_menu_open: bool = false
 # True enquanto o golpe melee da cogblade está passando pela tela
 var cogblade_melee_active: bool = false
 var amuleto_node: Node3D
@@ -1171,6 +1179,7 @@ func apagar_lanterna_agora() -> void:
 ## E o nível de cada poder (`habilidades.gd`) multiplica o dano e encurta os
 ## tempos do golpe (`aplicar_rapidez_do_poder`).
 const Habilidades := preload("res://scripts/systems/habilidades.gd")
+const RegrasDosInfernos := preload("res://scripts/stages/inferno/regras_dos_infernos.gd")
 const _TEMPOS_DO_PODER := {
 	"cut": ["cut_camera_settle_time", "cut_blade_hold_time", "cut_slash_first_duration",
 		"cut_slash_last_duration"],
@@ -1216,14 +1225,14 @@ func _vigiar_dash_segurado(delta: float) -> void:
 	_dash_segurado += delta
 	# segurando: a energia se junta em volta dele até soltar a investida
 	if comp and not _dash_impacto_disparado:
-		var tem_magia: bool = SaveManager.current_mp >= Habilidades.MAGIA_DASH_IMPACTO
+		var tem_magia: bool = RegrasDosInfernos.tem_magia(get_tree(), Habilidades.MAGIA_DASH_IMPACTO)
 		comp.carregando(clampf(_dash_segurado / DASH_IMPACTO_SEGURAR, 0.0, 1.0) if tem_magia else -1.0)
 	if _dash_impacto_disparado or _dash_segurado < DASH_IMPACTO_SEGURAR:
 		return
 	_dash_impacto_disparado = true
 	if comp:
 		comp.carregando(-1.0)
-	if SaveManager.current_mp < Habilidades.MAGIA_DASH_IMPACTO:
+	if not RegrasDosInfernos.garantir_magia(get_tree(), Habilidades.MAGIA_DASH_IMPACTO):
 		GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_DASH_IMPACTO_SEM_MAGIA"))
 		return
 	SaveManager.current_mp -= Habilidades.MAGIA_DASH_IMPACTO
@@ -1855,6 +1864,11 @@ func _ready():
 	cogblade_menu_component.name = "PlayerCogbladeMenu"
 	add_child(cogblade_menu_component)
 
+	# Instancia Componente da Roda de Armas (segurar o botão do inventário)
+	var armas_menu_component = load("res://scripts/player/player_armas_menu.gd").new()
+	armas_menu_component.name = "PlayerArmasMenu"
+	add_child(armas_menu_component)
+
 	# Instancia Componente de Combate Melee com a Cogblade (equipar como arma)
 	var cogblade_combat_component = load("res://scripts/player/player_cogblade_combat.gd").new()
 	cogblade_combat_component.name = "PlayerCogbladeCombat"
@@ -1915,7 +1929,7 @@ func _input(event):
 	# PlayerCogbladeMenu: precisa ser SEGURADA para abrir o menu radial de
 	# escolha entre Cogblade Slain e Cogblade Cut.
 
-	if is_using_ultimate or cogblade_menu_open:
+	if is_using_ultimate or cogblade_menu_open or armas_menu_open:
 		return
 	if camera_bullet_time_ON:
 		return
@@ -2001,7 +2015,7 @@ func _physics_process(delta: float) -> void:
 		camera_third_person.h_offset = _cutscene_shake_h_base
 		camera_third_person.v_offset = _cutscene_shake_v_base
 		
-	if is_using_ultimate or cogblade_menu_open:
+	if is_using_ultimate or cogblade_menu_open or armas_menu_open:
 		# Processa a gravidade caso ele estivesse caindo no momento, 
 		# e processa o combate para que a cogblade possa girar e voar.
 		if not is_on_floor():
@@ -3127,6 +3141,9 @@ func take_damage(number:int):
 		number = 0
 
 	current_health -= number
+	# infernos 1 e 2: com seringa no inventário ele não morre — usa uma antes
+	if current_health <= 0 and RegrasDosInfernos.salvar_da_morte(get_tree(), self):
+		number = 0
 	if current_health <= 0:
 		current_health = 0
 		_play_death_sound()

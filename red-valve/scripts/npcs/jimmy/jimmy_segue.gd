@@ -22,8 +22,12 @@ extends "res://scripts/npcs/jimmy/ator_jimmy.gd"
 const PASSO_TRILHA := 0.4
 ## Pára a esta distância (pela trilha) do Maycow.
 const PERTO := 2.1
-const ANDA := 1.45
-const CORRE := 4.8
+## (2026-12-06: "quando o Jimmy acompanha o Maycow está horrível") as duas
+## velocidades casam com o pé no chão dos clipes: o `correr` da captura pisa a
+## só ~1,4 m/s e era tocado como se fosse 4,2 — a 4,8 m/s ele patinava. Agora
+## o andar vai no ritmo do clipe e a corrida no dobro dele, no máximo.
+const ANDA := 1.7
+const CORRE := 2.9
 ## Atraso (m pela trilha) a partir do qual ele corre.
 const CORRER_ACIMA := 5.0
 ## Atraso a partir do qual ele some e reaparece atrás do Maycow.
@@ -33,9 +37,9 @@ const OUTRO_ANDAR := 2.2
 ## Quanto de trilha nova ele espera, sumido, antes de reaparecer.
 const REAPARECE_ATRAS := 3.2
 const MAX_PONTOS := 300
-## A velocidade em que os clipes foram capturados (a do pé no chão).
-const ANDAR_CLIPE := 1.35
-const CORRER_CLIPE := 4.2
+## A velocidade do pé no chão de cada clipe (medida no apoio do pé).
+const ANDAR_CLIPE := 1.68
+const CORRER_CLIPE := 1.42
 ## A layer do chão do jogo.
 const LAYER_CHAO := 2
 
@@ -175,7 +179,7 @@ func _andar(delta: float, atraso: float) -> void:
 	elif _vel <= 0.2:
 		var g := giro_para(jogador.global_position)
 		global_rotation.y = lerp_angle(global_rotation.y, g, minf(1.0, delta * 3.0))
-	if _vel > 2.6:
+	if _vel > 2.3:
 		tocar(&"correr", 0.25, _vel / CORRER_CLIPE)
 	elif _vel > 0.25:
 		tocar(&"andar", 0.25, maxf(0.5, _vel / ANDAR_CLIPE))

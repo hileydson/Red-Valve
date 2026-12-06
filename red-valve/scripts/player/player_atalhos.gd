@@ -60,6 +60,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if player.carregando_jonny:
 		return
+	# levando o Jimmy ao hospital ele não pega arma nenhuma
+	if Eventos.levando_jimmy():
+		return
 	# No meio do ultimate da cogblade a tela é toda dela: trocar de item ali
 	# deixaria o jogador sem entender o que aconteceu.
 	if player.is_using_ultimate or player.camera_bullet_time_ON:

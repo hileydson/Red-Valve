@@ -60,6 +60,11 @@ func iniciar(dono: Node3D) -> void:
 	if not Eventos.levando_jimmy():
 		chegando_da_conversa = false
 		return
+	# sem arma na mão até o fim (2026-12-06)
+	SaveManager.desarmar_pro_fim()
+	if is_instance_valid(player) and player.has_method("update_equipment_visuals"):
+		player.call_deferred("update_equipment_visuals")
+		player.call_deferred("update_ammo_ui")
 	var da_conversa := chegando_da_conversa
 	chegando_da_conversa = false
 	if da_conversa:

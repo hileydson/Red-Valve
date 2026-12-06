@@ -39,6 +39,11 @@ func iniciar(dono: Node3D) -> bool:
 	set_process(false)
 	if not Eventos.levando_jimmy():
 		return false
+	# sem arma na mão até o fim (2026-12-06)
+	SaveManager.desarmar_pro_fim()
+	if is_instance_valid(player) and player.has_method("update_equipment_visuals"):
+		player.call_deferred("update_equipment_visuals")
+		player.call_deferred("update_ammo_ui")
 	versoes = HospitalVersoes.new(hospital)
 	hospital.add_child(versoes)
 	versoes.preparar_clara()
@@ -66,6 +71,10 @@ func iniciar(dono: Node3D) -> bool:
 func _jonny_sentado() -> void:
 	jonny = load(CENA_JONNY).instantiate() as Node3D
 	jonny.set("clipe_inicial", &"")
+	# no fim do jogo só a música toca (2026-12-06): sem a respiração dele
+	var respiracao := jonny.get_node_or_null("respiracao")
+	if respiracao:
+		respiracao.free()
 	hospital.add_child(jonny)
 	var anim := jonny.get_node_or_null("anim") as AnimationPlayer
 	var fonte := (load(CLIPES_JONNY) as PackedScene).instantiate()

@@ -4,8 +4,8 @@
 JIMMY (rig do `montar_jimmy.py`, mesmos nomes de osso da igreja):
 
   parado          (laco de 4 s) de pe', respirando
-  andar           (laco) seguindo o Maycow — captura Walking
-  andar_devagar   (laco) o passo lento ate' a maca do Jonny — captura Casual_Walk
+  andar           (laco) seguindo o Maycow — Walking do Maycow normal
+  andar_devagar   (laco) o passo lento ate' a maca do Jonny — o andar esticado
   correr          (laco) alcancando o Maycow — captura Running
   jaula_sacudir   (laco de 2,4 s) as duas maos na grade, sacudindo o corpo
                   pra frente e pra tras
@@ -209,9 +209,13 @@ def _giros(rig, d):
 
 def clipes_jimmy(rig, fontes):
     ml, a_ml = fontes["maycow_lopes"]
-    # o Walking da captura anda DE RÉ (ver retarget_lib): lido ao contrário
-    A.retarget(rig, ml, _acao(a_ml, "Walking"), "andar", laco=True, reverso=True)
-    A.retarget(rig, ml, _acao(a_ml, "Casual_Walk"), "andar_devagar", laco=True, velocidade=0.8)
+    # o andar vem do Walking do Maycow NORMAL (2026-12-06): o do maycow_lopes
+    # é a captura de ré lida ao contrário, e ficava esquisito
+    mn, a_mn = fontes["andar"]
+    A.retarget(rig, mn, _acao(a_mn, "Walking"), "andar", laco=True)
+    # o passo lento até a maca do Jonny: o mesmo andar, esticado (o Casual_Walk
+    # da captura levantava o pé quase até o joelho)
+    A.retarget(rig, mn, _acao(a_mn, "Walking"), "andar_devagar", laco=True, velocidade=0.5)
     A.retarget(rig, ml, _acao(a_ml, "Running"), "correr", laco=True)
     A.retarget(rig, ml, _acao(a_ml, "Listening_Gesture"), "ouvindo", laco=True)
     A.retarget(rig, ml, _acao(a_ml, "Talk_Passionately"), "falando", laco=True)
@@ -347,7 +351,12 @@ def clipes_jonny(rig):
 # MAYCOW PARASITA
 # ==============================================================================
 
-def clipes_parasita(rig):
+def clipes_parasita(rig, andar=None):
+    # o andar de frente (o Walking do Maycow normal) pro dublê da arena 3 e
+    # pro parasita jogável (`player._andar_de_frente_no_parasita`)
+    if andar:
+        mn, a_mn = andar
+        A.retarget(rig, mn, _acao(a_mn, "Walking"), "andar", laco=True)
     malha = C4.malha_do_rig(rig)
     if malha is not None:
         rig.mascara_chao = C4.mascara_sem(malha, ("Hips", "LeftUpLeg", "RightUpLeg"))

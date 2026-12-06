@@ -2,6 +2,7 @@ extends Node
 
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 const Habilidades := preload("res://scripts/systems/habilidades.gd")
+const RegrasDosInfernos := preload("res://scripts/stages/inferno/regras_dos_infernos.gd")
 
 var player: CharacterBody3D
 
@@ -203,6 +204,7 @@ func _get_nearest_enemy() -> Node3D:
 func magic_hand_attack() -> void:
 	# A cogblade pertence só ao Maycow parasita.
 	if GlobalEvents.is_maycow_normal: return
+	RegrasDosInfernos.garantir_magia(get_tree(), 10.0)
 	SaveManager.current_mp -= 10.0
 	if SaveManager.current_mp < 0: SaveManager.current_mp = 0
 	if player.is_reloading: return
@@ -302,6 +304,8 @@ func shoot(input: Variant) -> void:
 	
 	if player.can_shoot_again and player.camera.current:
 		if player.clip_pistol_ammo <= 0:
+			# pente vazio: o gatilho já puxa a recarga (2026-12-06)
+			reload()
 			return
 			
 		player.clip_pistol_ammo -= 1
@@ -390,8 +394,9 @@ func atirar_terceira_pessoa() -> void:
 	if not SaveManager.is_equipped("pistol"): return
 	if not player.can_shoot_again or player.is_reloading: return
 	if player.clip_pistol_ammo <= 0:
-		# Pente vazio: quem avisa é o próprio silêncio mais o contador zerado no
-		# canto da tela. Recarregar é do jogador.
+		# Pente vazio: o gatilho já começa a recarga (2026-12-06: antes era
+		# silêncio, e recarregar era só do jogador). Sem bala na caixa, nada.
+		recarregar_terceira_pessoa()
 		return
 
 	var gun_hold = player._gun_hold()
@@ -517,9 +522,8 @@ func atirar_shotgun() -> void:
 	if not SaveManager.is_equipped("shotgun"): return
 	if not player.can_shoot_again or player.is_reloading: return
 	if player.clip_shotgun_ammo <= 0:
-		# Os dois canos vazios: quem avisa é o silêncio mais o contador zerado.
-		# Recarregar é do jogador — e aqui ele NÃO tem escolha, porque a arma
-		# só aceita recarga com os dois vazios.
+		# Os dois canos vazios: o gatilho já começa a recarga (2026-12-06).
+		recarregar_shotgun()
 		return
 
 	var gun_hold = player._shotgun_hold()
@@ -1371,7 +1375,9 @@ var _recarregando_mk3: bool = false
 func atirar_mk3() -> void:
 	if not SaveManager.is_equipped("mk3"): return
 	if not player.can_shoot_again or player.is_reloading: return
-	if player.clip_mk3_ammo <= 0: return
+	if player.clip_mk3_ammo <= 0:
+		recarregar_mk3()   # pente vazio: o gatilho já recarrega
+		return
 	var hold = player._mk3_hold()
 	if player.is_first_person and hold != null and hold.has_method("em_troca"):
 		if hold.em_troca() or hold.arma_na_mao() != "mk3":
@@ -1476,7 +1482,9 @@ var _recarregando_granola: bool = false
 func atirar_granola() -> void:
 	if not SaveManager.is_equipped("granola"): return
 	if not player.can_shoot_again or player.is_reloading: return
-	if player.clip_granola_ammo <= 0: return
+	if player.clip_granola_ammo <= 0:
+		recarregar_granola()   # tubo vazio: o gatilho já recarrega
+		return
 	var hold = player._granola_hold()
 	if player.is_first_person and hold != null and hold.has_method("em_troca"):
 		if hold.em_troca() or hold.arma_na_mao() != "granola":

@@ -15,13 +15,17 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 
 const MODELO_PARASITA := "res://assets/3d_model/player/Maycow Lopes/maycow_lopes.glb"
 const CLIPES := "res://assets/3d_model/npc/capitulo_5/maycow_parasita_clipes.glb"
-const LACOS := ["abraco", "Walking"]
+const LACOS := ["abraco", "andar"]
 const SOM_PORTA := "res://assets/sounds/capitulo_5/porta_arrancada.ogg"
 ## O meio da praça (de onde ele vem) e a ponte da volta.
 const CENTRO := Vector3(0.0, 0.0, 6.0)
 const PONTE_DE := Vector3(0.0, 0.0, 57.0)
-## Andando: a velocidade do clipe Walking da captura.
+## Andando: a velocidade do clipe `cap5/andar` (o Walking do Maycow normal,
+## retargetado no parasita — 2026-12-06; o Walking do maycow_lopes.glb era a
+## captura de ré tocada ao contrário e ficava esquisito).
 const PASSO := 1.3
+## O "andar" do Jimmy pisa a 1,68 m/s: no passo do Maycow ele toca mais lento.
+const RITMO_JIMMY := PASSO / 1.68
 
 var jaula: Node3D
 var maycow: Node3D
@@ -66,7 +70,7 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	p0.y = _chao(p0)
 	p1.y = _chao(p1)
 	_por(maycow, p0, p1)
-	_tocar(&"Walking", 0.0)
+	_tocar(&"cap5/andar", 0.0)
 	var dur1 := p0.distance_to(p1) / PASSO
 	var olhar_jaula := jaula.global_position + Vector3.UP * 1.6
 	foco(9.0, 14.0, 0.04)
@@ -159,10 +163,10 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	cena.add_child(jimmy)
 	jimmy.global_position = j0
 	jimmy.global_rotation.y = atan2(ida.x, ida.z)
-	jimmy.tocar(&"andar", 0.0)
+	jimmy.tocar(&"andar", 0.0, RITMO_JIMMY)
 	maycow.global_position = m0
 	maycow.global_rotation.y = atan2(ida.x, ida.z)
-	_tocar(&"Walking", 0.0)
+	_tocar(&"cap5/andar", 0.0)
 	foco(0.0)
 	if filtro:
 		filtro.mao = 1.4
@@ -214,11 +218,6 @@ func _montar_maycow() -> void:
 func _tocar(clipe: StringName, mistura: float) -> void:
 	if _ap == null or not _ap.has_animation(clipe):
 		push_warning("resgate: sem o clipe %s" % clipe)
-		return
-	# o Walking da captura anda DE RÉ: tocado ao contrário ele anda pra frente
-	# (2026-12-04: "os dois andando pra frente com a animação de andar pra trás")
-	if clipe == &"Walking":
-		_ap.play(clipe, mistura, -1.0, true)
 		return
 	_ap.play(clipe, mistura)
 

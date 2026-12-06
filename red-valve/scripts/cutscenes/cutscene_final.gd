@@ -14,8 +14,11 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 ## Quem cria: `capitulo_5_hospital.gd`, ao abrir a porta da cirurgia.
 
 const Creditos := preload("res://scripts/ui/creditos.gd")
-## O passo lento do `andar_devagar` (a velocidade do pé no chão do clipe).
+const AuraDoAbraco := preload("res://scripts/effects/aura_do_abraco.gd")
+## O passo lento do Jimmy até a maca, e a velocidade do pé no chão do
+## `andar_devagar` (o andar esticado — 2026-12-06).
 const PASSO_DEVAGAR := 0.75
+const PE_DEVAGAR := 0.84
 
 var diretor: Node
 var jimmy: Node3D
@@ -23,6 +26,8 @@ var jonny: Node3D
 var porta: Node3D
 
 var _creditos: Node
+## A magia girando em volta dos dois no abraço (2026-12-06).
+var _aura: Node3D
 
 
 func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
@@ -75,7 +80,7 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	var rota := [jimmy_porta, curva, abraco]
 	var comp := jimmy_porta.distance_to(curva) + curva.distance_to(abraco)
 	var dur := comp / PASSO_DEVAGAR
-	jimmy.tocar(&"andar_devagar", 0.4)
+	jimmy.tocar(&"andar_devagar", 0.4, PASSO_DEVAGAR / PE_DEVAGAR)
 	var de_lado := (jimmy_porta + abraco) * 0.5 + lado * -2.2 + Vector3.UP * 1.4
 	foco(4.0, 6.0, 0.04)
 	if filtro:
@@ -100,6 +105,11 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	# mundo desacelera no abraço — os dois, a poeira, a câmera — e só o piano
 	# segue no tempo dele
 	_camera_lenta(CAMERA_LENTA, 1.2)
+	# a magia acende em volta dos dois e gira o abraço inteiro
+	_aura = AuraDoAbraco.new()
+	cena.add_child(_aura)
+	_aura.global_position = Vector3((abraco.x + lugar_jonny.x) * 0.5, y, (abraco.z + lugar_jonny.z) * 0.5)
+	_aura.acender(2.5)
 	var centro := (abraco + lugar_jonny) * 0.5 + Vector3.UP * 1.25
 	foco(3.0, 4.0, 0.05)
 	if filtro:
@@ -132,6 +142,9 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 
 	# --- 6. a câmera sobe devagar e a tela apaga muito devagar, com a música
 	_camera_lenta(1.0, 3.0)
+	# a magia vai embora um pouco antes da tela apagar
+	if is_instance_valid(_aura):
+		_aura.apagar(4.0)
 	_creditos.apagar(11.0)
 	var de := centro + Vector3(sin(g0 + 0.6) * 2.2, 0.3, cos(g0 + 0.6) * 2.2)
 	foco(4.5, 6.0, 0.04)

@@ -46,6 +46,12 @@ MODELOS = os.path.join(RAIZ, "red-valve/assets/3d_model")
 SAIDA = os.path.join(MODELOS, "npc/capitulo_5")
 PARASITA = os.path.join(MODELOS, "player/Maycow Lopes/maycow_lopes.glb")
 FONTE_CAPTURA = os.path.join(MODELOS, "player/Maycow Lopes/maycow_lopes.glb")
+# O ANDAR (2026-12-06: "a animação de andar do Jimmy está esquisita demais, era
+# uma de andar pra trás"): o "Walking" do maycow_lopes.glb é a captura de ré
+# lida ao contrário, e o "Casual_Walk" levanta o pé quase até o joelho. O
+# "Walking" do Maycow normal é um andar de frente de verdade (medido: o pé de
+# apoio corre pra trás, ~1,47 m/s) e o esqueleto é o mesmo Meshy.
+FONTE_ANDAR = os.path.join(MODELOS, "player/Maycow Lopes/maycow_normal/maycow_normal_rigged.glb")
 
 
 def armadura():
@@ -95,6 +101,10 @@ def _abrir_parasita():
 
 def _fonte_de_captura():
     return RT.importar_fonte(FONTE_CAPTURA)
+
+
+def _fonte_do_andar():
+    return RT.importar_fonte(FONTE_ANDAR)
 
 
 def _descartar_fonte(fonte):
@@ -201,24 +211,32 @@ def main():
         antes = set()
     deformacao(arm, False)
     fonte = None
+    andar = None
     if nome == "jimmy":
         fonte = _fonte_de_captura()
+        andar = _fonte_do_andar()
         rig = A.Rig(arm, fonte[0])
-        M.clipes_jimmy(rig, {"maycow_lopes": fonte})
+        M.clipes_jimmy(rig, {"maycow_lopes": fonte, "andar": andar})
     elif nome == "jonny":
         rig = A.Rig(arm)
         M.clipes_jonny(rig)
     elif nome == "parasita":
+        andar = _fonte_do_andar()
         rig = A.Rig(arm, None, mapa=RT.MAPA_MESHY, nomes=anim_maycow.PAPEIS)
-        M.clipes_parasita(rig)
+        M.clipes_parasita(rig, andar)
     else:
         raise SystemExit("personagem desconhecido: " + nome)
 
-    novas = [a for a in bpy.data.actions if a not in antes and (fonte is None or a not in fonte[1].values())]
+    das_fontes = set()
+    for f in (fonte, andar):
+        if f:
+            das_fontes.update(f[1].values())
+    novas = [a for a in bpy.data.actions if a not in antes and a not in das_fontes]
     for a in novas:
         a.use_fake_user = True
-    if fonte:
-        _descartar_fonte(fonte)
+    for f in (fonte, andar):
+        if f:
+            _descartar_fonte(f)
     novas = [a for a in novas if a.name in bpy.data.actions]
     print("CLIPES", sorted("%s(%.2fs)" % (a.name, (a.frame_range[1] - a.frame_range[0]) / A.FPS)
                            for a in novas))

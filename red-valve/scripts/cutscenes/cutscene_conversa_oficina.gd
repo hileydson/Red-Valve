@@ -120,6 +120,9 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 		await _plano_oficina((i + 1) % 4, DUR_CONVERSA)
 	if not vale():
 		return
+	await _fecho_da_conversa()
+	if not vale():
+		return
 	await _final()
 
 
@@ -153,7 +156,7 @@ func _chegada() -> void:
 		filtro.pulso("halation", 1.0, 1.4)
 	_som(SOM_PORTAL, -2.0)
 	jimmy.visible = true
-	jimmy.tocar(&"andar", 0.0)
+	jimmy.tocar(&"andar", 0.0, 1.35 / 1.68)
 	var dur := boca.distance_to(j_ate) / 1.35
 	var estado := {"maycow": false}
 	await fase(dur, func(k: float) -> void:
@@ -256,6 +259,33 @@ func _reacao_do_jimmy(flash: String) -> void:
 			jimmy.tocar(&"falando", 0.4)
 		_:
 			jimmy.tocar(&"ouvindo", 0.4)
+
+
+## O FECHO (2026-12-06): passados os flashes, o Maycow fecha a conversa numa
+## caixa de diálogo — o Jonny está no hospital, o pior passou, vamos vê-lo.
+func _fecho_da_conversa() -> void:
+	_corpo.tocar(&"normal/Talk_with_Right_Hand_Open", 0.4)
+	jimmy.tocar(&"ouvindo", 0.4)
+	var m := _modelo_pos()
+	var j := jimmy.global_position
+	var u := Vector3(j.x - m.x, 0.0, j.z - m.z).normalized()
+	var p := Vector3(u.z, 0.0, -u.x)
+	var cab_m := m + Vector3.UP * 1.6
+	var cab_j: Vector3 = jimmy.cabeca()
+	var meio := (cab_m + cab_j) * 0.5
+	# os dois de lado, a câmera chegando devagar enquanto ele fala
+	var de := meio - p * 3.2 + Vector3.DOWN * 0.05
+	var ate := meio - p * 2.4 + u * 0.15
+	foco(2.8, 3.0, 0.05)
+	plantar(de, meio)
+	for chave in ["CAP5_OFICINA_FECHO_1", "CAP5_OFICINA_FECHO_2"]:
+		fala("Maycow", chave)
+		await esperar_fala(func(k: float) -> void: plantar(de.lerp(ate, suave(k)), meio), 6.0)
+		if not vale():
+			return
+		de = cam.global_position
+	await fechar_falas()
+	jimmy.tocar(&"parado", 0.5)
 
 
 ## O fim: ele termina de contar, a câmera se afasta e a tela apaga devagar.

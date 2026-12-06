@@ -10,7 +10,7 @@ extends RefCounted
 ##     mais rápido.
 ##   COGBLADE (5 níveis): mais dano no corte, golpe mais rápido, e uma AURA de
 ##     cor própria por nível na lâmina (`cor_da_cogblade`).
-##   ATRIBUTOS FÍSICOS: velocidade (3 níveis; só o Maycow parasita), alcance do
+##   ATRIBUTOS FÍSICOS: velocidade (4 níveis, 80/100/120 rusks; só o Maycow parasita), alcance do
 ##     dash (3 níveis) e o DASH DE IMPACTO (1 nível: segurar o dash, gasta magia,
 ##     o inimigo que encostar voa longe).
 ##
@@ -29,8 +29,11 @@ const DANO_PODER := [1.0, 1.5, 2.1]
 const RAPIDEZ_PODER := [1.0, 0.85, 0.7]
 const DANO_COGBLADE := [1.0, 1.3, 1.65, 2.05, 2.5]
 const RAPIDEZ_COGBLADE := [1.0, 0.92, 0.85, 0.78, 0.7]
-const VELOCIDADE := [1.0, 1.15, 1.3]
+const VELOCIDADE := [1.0, 1.12, 1.24, 1.36]
 const ALCANCE_DASH := [1.0, 1.3, 1.6]
+## O pente cresce com o nível da arma (2026-12-06). A caçadeira (2 canos) e a
+## Granola (1 foguete no tubo) não têm pente: ficam fixas.
+const PENTE := {"pistol": [5, 7, 9], "mk3": [18, 24, 30]}
 
 ## A aura da cogblade por nível (o nível 1 não tem).
 const COR_COGBLADE := [
@@ -46,7 +49,7 @@ const CUSTOS := {
 	"arma": [30, 70],
 	"poder": [45, 100],
 	"cogblade": [40, 80, 140, 220],
-	"fisico_velocidade": [35, 75],
+	"fisico_velocidade": [80, 100, 120],
 	"fisico_dash": [30, 65],
 	"fisico_dash_impacto": [120],
 }
@@ -103,6 +106,14 @@ static func dano_arma(arma: String) -> float:
 
 static func recarga_arma(arma: String) -> float:
 	return _de(RECARGA_ARMA, "arma_" + arma)
+
+
+## Quantas balas cabem no pente da `arma` no nível atual (`base` = sem tabela).
+static func pente(arma: String, base: int) -> int:
+	var tabela: Array = PENTE.get(arma, [])
+	if tabela.is_empty():
+		return base
+	return int(tabela[clampi(nivel("arma_" + arma) - 1, 0, tabela.size() - 1)])
 
 
 static func dano_poder(poder: String) -> float:

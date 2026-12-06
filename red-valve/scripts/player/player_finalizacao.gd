@@ -186,7 +186,7 @@ func _pode_agora() -> bool:
 		return false
 	if player.current_health <= 0 or player.are_cutscene_inputs_blocked():
 		return false
-	if player.is_using_ultimate or player.is_magic_attacking or player.cogblade_menu_open \
+	if player.is_using_ultimate or player.is_magic_attacking or player.cogblade_menu_open or player.armas_menu_open \
 			or player.transition_camera or player.camera_bullet_time_ON or player.is_blade_returning:
 		return false
 	if GlobalEvents.agarrao_rodando or player.carregando_jonny:

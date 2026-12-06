@@ -69,7 +69,7 @@ func _pode_agir() -> bool:
 	return is_instance_valid(_rig) and _rig.arma_na_mao() == "cogblade" \
 		and not _rig.em_troca() and not player.is_using_ultimate \
 		and not player.is_magic_attacking and not player.is_blade_returning \
-		and not player.cogblade_menu_open and not player.transition_camera \
+		and not player.cogblade_menu_open and not player.armas_menu_open and not player.transition_camera \
 		and player.camera.current and not player.are_cutscene_inputs_blocked() \
 		and not get_tree().paused
 
