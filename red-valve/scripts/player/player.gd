@@ -1034,7 +1034,7 @@ func mostrar_magia() -> void:
 ## o botão não faz nada, e dentro de algum lugar ele avisa que ali o amuleto
 ## não vale.
 func alternar_realidade() -> void:
-	if not GlobalEvents.is_maycow_normal:
+	if not GlobalEvents.is_maycow_normal and not SaveManager.realidade_nos_infernos():
 		return
 	# levando o Jimmy ao hospital o amuleto não responde mais
 	if Eventos.levando_jimmy() and SaveManager.tem_item("amuleto"):
@@ -1055,7 +1055,8 @@ func alternar_realidade() -> void:
 ## segundos de jogo (pausa e cutscene não contam). Zerou, o amuleto volta
 ## sozinho — com a mesma onda do R3.
 func _cobrar_realidade(delta: float) -> void:
-	if not GlobalEvents.is_maycow_normal or not SaveManager.realidade_cobrada():
+	if (not GlobalEvents.is_maycow_normal and not SaveManager.realidade_nos_infernos()) \
+			or not SaveManager.realidade_cobrada():
 		return
 	if GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene:
 		return
@@ -1154,6 +1155,44 @@ func apagar_lanterna_agora() -> void:
 		return
 	lanterna_ligada = false
 	lanterna.visible = false
+
+
+## A CÁPSULA ESTICADA (2026-12-05: "fiquei agarrado numa parede invisível"
+## na escada do portal do inferno). O corpo do Maycow é uma cápsula com escala
+## 1,45 em Z no .tscn — e o Godot Physics não suporta escala NÃO uniforme em
+## cápsula: ela enganchava em toda quina e dobra do chão (medido: a mesma
+## cápsula sem escala passava liso nos mesmos lugares). Troca por um polígono
+## convexo com a MESMA forma (o tamanho e as portas não mudam). A altura
+## original fica na meta `altura_da_capsula` (o resgate da gárgula mede por ela).
+func _trocar_capsula_esticada() -> void:
+	var cs := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if cs == null or not (cs.shape is CapsuleShape3D):
+		return
+	var b := cs.transform.basis
+	if b.get_scale().is_equal_approx(Vector3.ONE):
+		return
+	var cap := cs.shape as CapsuleShape3D
+	var meio := maxf(cap.height * 0.5 - cap.radius, 0.0)
+	var pts := PackedVector3Array()
+	for anel in 9:
+		var lat := -PI * 0.5 + PI * anel / 8.0
+		for k in 16:
+			var lon := TAU * k / 16.0
+			var v := Vector3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon)) * cap.radius
+			if v.y > 0.0001:
+				v.y += meio
+			elif v.y < -0.0001:
+				v.y -= meio
+			pts.append(b * v)
+	for k in 16:
+		var lon := TAU * k / 16.0
+		for lado: float in [-1.0, 1.0]:
+			pts.append(b * Vector3(cos(lon) * cap.radius, lado * meio, sin(lon) * cap.radius))
+	var forma := ConvexPolygonShape3D.new()
+	forma.points = pts
+	cs.set_meta("altura_da_capsula", cap.height * b.get_scale().y)
+	cs.shape = forma
+	cs.transform = Transform3D(Basis(), cs.transform.origin)
 
 
 ## O facho segue o pitch da câmera que estiver valendo. Em terceira pessoa quem
@@ -1549,6 +1588,7 @@ func _exit_tree() -> void:
 
 
 func _ready():
+	_trocar_capsula_esticada()
 	carregar_pentes()
 	_salvar_ao_entrar.call_deferred()
 	# Capítulo 5 depois do amuleto quebrado: o Maycow é o parasita em toda cena

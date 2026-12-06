@@ -131,7 +131,10 @@ func _cfg() -> Dictionary:
 		"modelo": "res://assets/3d_model/enemies/bizentty/bizentty_rig.glb",
 		"escala": 1.0,
 		"altura": 1.0,
-		"tiros": 16,
+		"tiros": 12,
+		# a calma (2026-12-05, ver `criatura.gd`): bate menos, mais fraco, e
+		# ronda o Maycow entre um golpe e outro
+		"forca": 0.6, "ritmo": 1.5, "respiro": Vector2(2.5, 4.5), "dano_agarrao": 0.6,
 		"rusks": 9,
 		"capsula": Vector2(0.55, 1.15),
 		"cor": AZUL,
@@ -306,7 +309,7 @@ func _acao_bote() -> void:
 	_pose("agachar", 0.06)
 	Poderes.som_3d(self, SOM_POUSO, 2.0, 0.8)
 	_tremer(0.8)
-	Magia.anel(get_tree().current_scene, global_position, 3.6, 9, AZUL, 0.45)
+	Magia.anel(get_tree().current_scene, global_position, 3.6, _f(9), AZUL, 0.45)
 	_acertar(1.9, 120.0, 12, 2.6, 0.4)
 	_recarregar("bote", 6.0)
 	await _ate(0.5)
@@ -324,7 +327,7 @@ func _acao_larvas() -> void:
 			break
 		var de: Vector3 = pose.mundo.get("cabeca", global_position + Vector3.UP * 0.9) as Vector3
 		de += -global_basis.z * 0.5 + Vector3.UP * 0.1
-		Magia.projetil(get_tree().current_scene, de, player, AZUL, 9.0 + i, 9, 1.1, 0.2, 0.0)
+		Magia.projetil(get_tree().current_scene, de, player, AZUL, 9.0 + i, _f(9), 1.1, 0.2, 0.0)
 		falar("ataque", -3.0)
 		_brilho = 3.5
 		if not await _ate(0.32):
@@ -366,7 +369,7 @@ func _acao_couraca() -> void:
 			_olhar_para = global_position + dir
 			if not acertou and _dist_jogador() < 1.4:
 				acertou = true
-				Poderes.ferir(player, 14, global_position, 4.5, 0.8, 1.0)
+				Poderes.ferir(player, _f(14), global_position, 4.5, 0.8, 1.0)
 				som("carapaca", 3.0, 0.6)
 				_tremer(0.9)
 			if is_on_wall():

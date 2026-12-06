@@ -76,6 +76,7 @@ func _roteiro() -> void:
 
 	var g0 := ponto_pega + lado * DIST_ENTRADA + Vector3.UP * ALT_ENTRADA
 	var gargula := _nascer_gargula(g0, ponto_pega)
+	_subir_asas(DUR_CHEGADA)
 
 	# --- 1) ela chega por trás e de cima ---
 	var g1 := g0 - lado * 10.0 - Vector3.UP * 2.0
@@ -92,6 +93,7 @@ func _roteiro() -> void:
 		fp.plantar(partida.lerp(olho, entrada), mira)
 		if not defendeu and k > 0.6:
 			defendeu = true
+			_resmungar(1.0, -2.0)
 			fp.tocar(&"defesa", 1.0, 0.16)
 			GlobalUtils.vibrate_controller(null, 0.5, 0.5, 0.25))
 	if not _vale_continuar(fp):
@@ -102,6 +104,7 @@ func _roteiro() -> void:
 	if is_instance_valid(gargula):
 		gargula.voo_dirigido_frear()
 	fp.tocar(&"agarrado")
+	_sons_do_agarrao()
 	fp.tremer(0.030, 0.6)
 	if is_instance_valid(filtro):
 		filtro.impacto(1.0, Color(1.0, 0.55, 0.22), true)
@@ -128,6 +131,7 @@ func _roteiro() -> void:
 	var s2 := s0.lerp(soltura, 0.8)
 	s2.y = cruzeiro
 	var dur_voo := clampf(s0.distance_to(soltura) / VELOCIDADE, DUR_VOO_MIN, DUR_VOO_MAX)
+	_resmungos_ate(DUR_AGARRAO + dur_voo)
 	var anterior := s0
 	var portal_pos := portal_fim.global_position
 	if is_instance_valid(filtro):
@@ -157,6 +161,7 @@ func _roteiro() -> void:
 	rumo_fim.y = 0.0
 	rumo_fim = rumo_fim.normalized() if rumo_fim.length() > 0.1 else -lado
 	_fugir(gargula, soltura, rumo_fim)
+	_sons_da_soltura()
 	fp.tocar(&"queda")
 	var de := fp.global_position
 	var caido := chao_alvo + Vector3.UP * (_altura_do_corpo + alt_olho)
@@ -170,6 +175,7 @@ func _roteiro() -> void:
 		_desistir(fp, gargula)
 		return
 	fp.tocar(&"chao")
+	_sons_do_chao()
 	fp.tremer(0.05, 0.35)
 	fp.borrar(0.0, 0.4)
 	GlobalUtils.vibrate_controller(null, 0.7, 0.7, 0.35)

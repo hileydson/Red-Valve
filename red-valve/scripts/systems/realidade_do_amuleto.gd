@@ -83,6 +83,7 @@ var _contraste0: float = 1.0
 var _ceu: Node
 var _hora0: float = 20.0
 var _ambiente0: float = 1.0
+var _luz0: float = 1.0
 
 
 # ============================================================ perguntas
@@ -133,6 +134,19 @@ static func em_outra_realidade(no: Object) -> bool:
 
 
 # ============================================================ a troca
+
+## Nos infernos 2 e 3, sem o amuleto, os itens (e as "?" deles) somem.
+static func itens_somem() -> bool:
+	return SaveManager.realidade_nos_infernos() and SaveManager.realidade_normal()
+
+
+## O ajuste de cor da realidade "de gente": [saturação, brilho, contraste,
+## luz ambiente]. Na cidade ela ganha cor; nos infernos só clareia um pouco.
+static func _fatores_de_cor() -> Array:
+	if SaveManager.realidade_nos_infernos():
+		return [1.05, 1.2, 0.95, 1.3]
+	return [1.3, 1.06, 0.97, 1.0]
+
 
 ## Tem iron rusks pra tirar o amuleto?
 static func rusks_para_tirar() -> bool:
@@ -280,11 +294,13 @@ func _prepara_cor_da_cidade() -> void:
 	if _env == null:
 		return
 	if not _env.has_meta("_cor_das_sombras"):
-		_env.set_meta("_cor_das_sombras", [_env.adjustment_saturation, _env.adjustment_brightness, _env.adjustment_contrast])
+		_env.set_meta("_cor_das_sombras", [_env.adjustment_saturation, _env.adjustment_brightness,
+			_env.adjustment_contrast, _env.ambient_light_energy])
 	_env.adjustment_enabled = true
 	_sat0 = _env.adjustment_saturation
 	_bri0 = _env.adjustment_brightness
 	_contraste0 = _env.adjustment_contrast
+	_luz0 = _env.ambient_light_energy
 
 
 func _cor_da_cidade(k: float) -> void:
@@ -295,12 +311,15 @@ func _cor_da_cidade(k: float) -> void:
 	if _env == null:
 		return
 	var base: Array = _env.get_meta("_cor_das_sombras")
-	var sat: float = base[0] * (1.3 if para_normal else 1.0)
-	var bri: float = base[1] * (1.06 if para_normal else 1.0)
-	var con: float = base[2] * (0.97 if para_normal else 1.0)
+	var f := _fatores_de_cor()
+	var sat: float = base[0] * (float(f[0]) if para_normal else 1.0)
+	var bri: float = base[1] * (float(f[1]) if para_normal else 1.0)
+	var con: float = base[2] * (float(f[2]) if para_normal else 1.0)
+	var luz: float = base[3] * (float(f[3]) if para_normal else 1.0)
 	_env.adjustment_saturation = lerpf(_sat0, sat, k)
 	_env.adjustment_brightness = lerpf(_bri0, bri, k)
 	_env.adjustment_contrast = lerpf(_contraste0, con, k)
+	_env.ambient_light_energy = lerpf(_luz0, luz, k)
 
 
 ## A cidade que acabou de carregar ja nasce na cor da realidade gravada.
@@ -320,13 +339,16 @@ static func ajustar_cor_ao_entrar(cena: Node) -> void:
 	if env == null:
 		return
 	if not env.has_meta("_cor_das_sombras"):
-		env.set_meta("_cor_das_sombras", [env.adjustment_saturation, env.adjustment_brightness, env.adjustment_contrast])
+		env.set_meta("_cor_das_sombras", [env.adjustment_saturation, env.adjustment_brightness,
+			env.adjustment_contrast, env.ambient_light_energy])
 	var base: Array = env.get_meta("_cor_das_sombras")
 	var normal := SaveManager.realidade_normal()
+	var f := _fatores_de_cor()
 	env.adjustment_enabled = true
-	env.adjustment_saturation = base[0] * (1.3 if normal else 1.0)
-	env.adjustment_brightness = base[1] * (1.06 if normal else 1.0)
-	env.adjustment_contrast = base[2] * (0.97 if normal else 1.0)
+	env.adjustment_saturation = base[0] * (float(f[0]) if normal else 1.0)
+	env.adjustment_brightness = base[1] * (float(f[1]) if normal else 1.0)
+	env.adjustment_contrast = base[2] * (float(f[2]) if normal else 1.0)
+	env.ambient_light_energy = base[3] * (float(f[3]) if normal else 1.0)
 
 
 ## O Sky3D da cidade (o relogio e a luz ambiente dela).

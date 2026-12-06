@@ -71,6 +71,8 @@ var _trovao: AudioStreamPlayer
 func _ready() -> void:
 	GlobalEvents.in_cutscene = false
 	GlobalEvents.is_maycow_normal = maycow_normal
+	# infernos 2 e 3: entrou sem o amuleto, já nasce na cor dessa realidade
+	_cor_da_realidade.call_deferred()
 	if e_arena:
 		SaveManager.entrar_na_arena()
 	elif salvar_ao_entrar and not _visita_de_cutscene():
@@ -257,3 +259,8 @@ func _aplicar_relampago(v: float) -> void:
 		_luz_relampago.light_energy = v * relampago_energia
 	if _ceu_material:
 		_ceu_material.set_shader_parameter("relampago", v)
+
+
+func _cor_da_realidade() -> void:
+	if is_inside_tree() and SaveManager.realidade_nos_infernos():
+		load("res://scripts/systems/realidade_do_amuleto.gd").ajustar_cor_ao_entrar(self)

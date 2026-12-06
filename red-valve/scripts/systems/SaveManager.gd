@@ -1258,7 +1258,18 @@ func amuleto_disponivel() -> bool:
 		return false
 	# contra a Drizzi o amuleto NÃO vale mais (2026-12-04): tentar faz ela
 	# investir e derrubá-lo (ver `drizzi_monstro.tentou_o_amuleto`)
-	return na_cidade() or _na_quadra_contra_o_grizzolito() or _na_sala_de_teste() or juntando_rusks
+	return na_cidade() or _na_quadra_contra_o_grizzolito() or _na_sala_de_teste() or juntando_rusks \
+		or _nos_infernos_3_e_4()
+
+
+## Os infernos 3 e 4 são a cidade escura, a céu aberto (2026-12-05): lá o
+## amuleto leva inimigos pra arena como na cidade.
+const CENAS_AMULETO_NOS_INFERNOS := ["res://scenes/stages/inferno_3/inferno_3.tscn",
+	"res://scenes/stages/inferno_4/inferno_4.tscn"]
+
+func _nos_infernos_3_e_4() -> bool:
+	var cena := get_tree().current_scene if is_inside_tree() else null
+	return cena != null and CENAS_AMULETO_NOS_INFERNOS.has(cena.scene_file_path)
 
 
 ## A sala de teste: o amuleto vale sempre (`sala_de_teste.gd` da' o item e
@@ -1303,7 +1314,21 @@ func _capitulo_1() -> bool:
 func pode_alternar_realidade() -> bool:
 	if Eventos.levando_jimmy():
 		return false
+	if _capitulo_1() and tem_item("amuleto") and realidade_nos_infernos():
+		return true
 	return GlobalEvents.is_maycow_normal and _capitulo_1() and tem_item("amuleto") and na_cidade()
+
+
+## A TROCA DE REALIDADE NOS INFERNOS 2 E 3 (2026-12-05): o R3 vale lá também
+## (com qualquer um dos Maycows). Sem o amuleto tudo fica um pouco mais claro,
+## os inimigos viram sombra (como na cidade) e os ITENS somem — e as "?" deles
+## no mapa junto (`item_de_balcao.gd`, `Realidade.itens_somem`).
+const CENAS_REALIDADE_NOS_INFERNOS := ["res://scenes/stages/inferno_2/inferno_2.tscn",
+	"res://scenes/stages/inferno_3/inferno_3.tscn"]
+
+func realidade_nos_infernos() -> bool:
+	var cena := get_tree().current_scene if is_inside_tree() else null
+	return cena != null and CENAS_REALIDADE_NOS_INFERNOS.has(cena.scene_file_path)
 
 
 ## A cidade esta na realidade "de gente" (amuleto fora do pescoco)? E' a

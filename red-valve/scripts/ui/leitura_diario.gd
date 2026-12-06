@@ -31,10 +31,11 @@ const ESPERA_ANTES_DE_ACEITAR := 0.45
 var arquivo: String = ""
 var model_path: String = ""
 ## Maior medida do modelo ao fundo, em unidades da câmera de leitura. 1,1 é o
-## caderno do Jimmy ocupando a tela; as CARTAS usam bem menos (ver
-## TAMANHO_CARTA): o papel atrás fica pequeno e a folha escrita é a estrela.
+## caderno do Jimmy ocupando a tela; as CARTAS usam menos (ver
+## TAMANHO_CARTA): a folha escrita é a estrela, mas o papel de verdade aparece
+## em volta dela (2026-12-05: com 0,42 ele ficava menor que a folha, escondido).
 var tamanho_modelo: float = 1.1
-const TAMANHO_CARTA := 0.42
+const TAMANHO_CARTA := 0.72
 
 var _paginas: Array = []
 var _pagina := 0

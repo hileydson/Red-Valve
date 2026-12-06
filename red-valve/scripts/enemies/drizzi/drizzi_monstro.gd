@@ -53,7 +53,20 @@ const VELOCIDADE := 2.3
 const GIRO := 2.2
 const INTERVALO_POEIRA := Vector2(3.4, 5.4)
 const INTERVALO_ORGAO := Vector2(9.0, 13.5)
-const INTERVALO_TOCA := Vector2(13.0, 19.0)
+## (2026-12-05: "mais teletransporte" — era 13-19 s)
+const INTERVALO_TOCA := Vector2(7.0, 11.0)
+## Os golpes novos (2026-12-05: "ela está dando somente um golpe"):
+## ROLAR — para de flutuar, cai e vem rolando pelo chão por cima dele;
+## BOTE — dispara colada no chão até ele e morde.
+const INTERVALO_ROLAR := Vector2(9.0, 14.0)
+const INTERVALO_BOTE := Vector2(6.0, 10.0)
+const ROLAR_VEL := 7.5
+const ROLAR_RAIO := 0.42
+const ROLAR_PASSADAS := 2
+const DANO_ROLAR := 14
+const DANO_BOTE := 11
+## A voz solta (ela resmunga, geme e guincha flutuando).
+const INTERVALO_VOZ := Vector2(2.5, 5.0)
 ## Quanto dura cada jeito ("roda" em volta dele ou "longe").
 const DURACAO_DO_JEITO := Vector2(5.0, 8.0)
 ## Instantes (s) de `anim_drizzi_monstro.py`.
@@ -87,6 +100,15 @@ const SOM_MORDIDAS := ["res://assets/sounds/igreja/mordida_1.ogg",
 const SONS_DANO := ["res://assets/sounds/igreja/dano_monstro_1.ogg",
 	"res://assets/sounds/igreja/dano_monstro_2.ogg", "res://assets/sounds/igreja/dano_monstro_3.ogg"]
 const SOM_MORTE := "res://assets/sounds/igreja/morte_monstro.ogg"
+const SOM_TERRA := "res://assets/sounds/criaturas/barat/terra.ogg"
+const SOM_ROLAR := "res://assets/sounds/criaturas/bizentty/rolar.ogg"
+const SONS_VOZ_SOLTA := ["res://assets/sounds/igreja/rugido_monstro.ogg",
+	"res://assets/sounds/igreja/grito_monstro.ogg", "res://assets/sounds/igreja/dano_monstro_2.ogg",
+	"res://assets/sounds/leo_weak/leo_guincho_1.ogg", "res://assets/sounds/leo_weak/leo_guincho_2.ogg",
+	"res://assets/sounds/leo_weak/leo_guincho_3.ogg", "res://assets/sounds/igreja/respiracao_monstro.ogg"]
+## A trilha da luta: metal mais contido, instrumental.
+const MUSICA := "res://assets/sounds/musicas/batalha_drizzi_metal.ogg"
+const AmuletoFrustrado := preload("res://scripts/ui/amuleto_frustrado.gd")
 
 @export var enemy_name: String = "DRIZZI_MONSTRO_NOME"
 
@@ -103,6 +125,12 @@ var _tempo := 0.0
 var _prox_poeira := 0.0
 var _prox_orgao := 0.0
 var _prox_toca := 0.0
+var _prox_rolar := 0.0
+var _prox_bote := 0.0
+var _prox_voz := 0.0
+var _visual_base := Transform3D.IDENTITY
+## No chão, rolando: nada de pairar nem de girar pra ele.
+var _rolando := false
 var _jeito := "roda"
 var _fim_do_jeito := 0.0
 var _angulo := 0.0
@@ -140,6 +168,7 @@ func _ready() -> void:
 	if ResourceLoader.exists(SOM_RESPIRA):
 		som_respira.stream = load(SOM_RESPIRA)
 	_chao = global_position.y - ALTURA_FLUTUA
+	_visual_base = visual.transform
 	_tocar(&"flutuar", 0.0)
 
 
@@ -168,8 +197,12 @@ func comecar() -> void:
 	_prox_poeira = _tempo + randf_range(1.2, 2.4)
 	_prox_orgao = _tempo + randf_range(INTERVALO_ORGAO.x * 0.6, INTERVALO_ORGAO.y * 0.6)
 	_prox_toca = _tempo + randf_range(INTERVALO_TOCA.x, INTERVALO_TOCA.y)
+	_prox_rolar = _tempo + randf_range(INTERVALO_ROLAR.x * 0.6, INTERVALO_ROLAR.y * 0.6)
+	_prox_bote = _tempo + randf_range(INTERVALO_BOTE.x * 0.5, INTERVALO_BOTE.y * 0.5)
+	_prox_voz = _tempo + 1.0
 	_fim_do_jeito = _tempo + randf_range(DURACAO_DO_JEITO.x, DURACAO_DO_JEITO.y)
 	_barra()
+	GlobalUtils.tocar_musica(MUSICA, -9.0, 2.0, self)
 
 
 # ==============================================================================
@@ -185,12 +218,18 @@ func tentou_o_amuleto() -> void:
 		return
 	_investindo = true
 	_ocupada = true
+	# a imagem borra e a sombra do amuleto gira no meio da tela até ela chegar
+	var frustrado := AmuletoFrustrado.abrir(get_tree())
 	_som(som_voz, SOM_RUGIDO, randf_range(0.95, 1.1))
+	_tocar(&"gritar", 0.1)
+	await _esperar(0.5)
 	var de := global_position
 	var t := 0.0
 	while t < INVESTIDA:
 		await get_tree().physics_frame
 		if not _vale() or not is_instance_valid(j):
+			if is_instance_valid(frustrado):
+				frustrado.quebrar()
 			_investindo = false
 			_ocupada = false
 			return
@@ -216,6 +255,8 @@ func tentou_o_amuleto() -> void:
 		if hit:
 			destino = j.global_position + dir * maxf(j.global_position.distance_to(hit["position"] - alto) - 0.5, 0.0)
 	_som(som_golpe, SOM_QUEDA, 0.8)
+	if is_instance_valid(frustrado):
+		frustrado.quebrar()
 	GlobalUtils.shake_camera(0.45, 0.45)
 	GlobalUtils.vibrate_controller(Input, 0.8, 0.8, 0.35)
 	if j.has_method("cutscene_set_player_control"):
@@ -231,6 +272,7 @@ func tentou_o_amuleto() -> void:
 	await _esperar(0.5)
 	if is_instance_valid(j) and j.has_method("cutscene_set_player_control"):
 		j.cutscene_set_player_control(true)
+	_tocar(&"flutuar", 0.3)
 	_ocupada = false
 	_investindo = false
 
@@ -263,10 +305,10 @@ func _physics_process(delta: float) -> void:
 	var j := _jogador()
 	if j == null:
 		return
-	if not _sumida:
+	if not _sumida and not _rolando:
 		_encarar(j, delta)
 	if _ocupada or GlobalEvents.agarrao_rodando:
-		if not _sumida:
+		if not _sumida and not _rolando:
 			_pairar(delta)
 		return
 	if _tempo > _fim_do_jeito:
@@ -288,10 +330,19 @@ func _physics_process(delta: float) -> void:
 	global_position = p
 	_pairar(delta)
 
+	if _tempo > _prox_voz:
+		_prox_voz = _tempo + randf_range(INTERVALO_VOZ.x, INTERVALO_VOZ.y)
+		if not som_voz.playing:
+			_som(som_voz, SONS_VOZ_SOLTA.pick_random(), randf_range(0.85, 1.2))
+
 	if _tempo > _prox_toca:
 		_se_enterrar(j)
+	elif _tempo > _prox_rolar:
+		_rolar(j)
 	elif _tempo > _prox_orgao:
 		_arrancar_orgao(j)
+	elif _tempo > _prox_bote and _jeito == "roda":
+		_bote(j)
 	elif _tempo > _prox_poeira:
 		_jogar_poeira(j)
 
@@ -456,6 +507,7 @@ func _se_enterrar(j: Node3D) -> void:
 	if not _vale():
 		return
 	_som(som_golpe, SOM_QUEDA, 0.7)
+	_som(som_dano, SOM_TERRA, 0.8)
 	GlobalUtils.shake_camera(0.4, 0.3)
 	Poeira.estouro(get_parent(), Vector3(global_position.x, chao, global_position.z), 1.3)
 	# come a terra e afunda
@@ -474,7 +526,11 @@ func _se_enterrar(j: Node3D) -> void:
 		morde -= get_physics_process_delta_time()
 		if morde <= 0.0:
 			morde = 0.28
-			_som(som_golpe, SOM_MORDIDAS.pick_random(), randf_range(0.55, 0.75))
+			# a terra cedendo e ela comendo, alternados
+			if randf() < 0.5:
+				_som(som_golpe, SOM_MORDIDAS.pick_random(), randf_range(0.55, 0.75))
+			else:
+				_som(som_golpe, SOM_TERRA, randf_range(0.7, 0.95))
 	_sumida = true
 	visual.visible = false
 	forma.disabled = true
@@ -493,6 +549,7 @@ func _se_enterrar(j: Node3D) -> void:
 	Poeira.estouro(get_parent(), Vector3(destino.x, chao2, destino.z), 1.5)
 	var sobe_poeira := Poeira.nuvem(get_parent(), Vector3(destino.x, chao2, destino.z), 2.6, 2.6, 50)
 	_som(som_golpe, SOM_QUEDA, 0.55)
+	_som(som_dano, SOM_TERRA, 0.65)
 	_som(som_voz, SOM_RUGIDO, randf_range(0.8, 0.95))
 	GlobalUtils.shake_camera(0.6, 0.35)
 	visual.visible = true
@@ -512,6 +569,177 @@ func _se_enterrar(j: Node3D) -> void:
 	_tocar(&"flutuar", 0.3)
 	_ocupada = false
 	_prox_poeira = minf(_prox_poeira, _tempo + 1.0)
+
+
+## ROLAR: para de flutuar, despenca, deita e vem rolando pelo chão por cima
+## dele — duas passadas, cada uma mirando onde ele está — e volta a flutuar.
+func _rolar(j: Node3D) -> void:
+	_rolando = true
+	await _rolar_de_fato(j)
+	_rolando = false
+	if is_inside_tree() and not dead:
+		visual.transform = _visual_base
+
+
+func _rolar_de_fato(j: Node3D) -> void:
+	_ocupada = true
+	_prox_rolar = _tempo + randf_range(INTERVALO_ROLAR.x, INTERVALO_ROLAR.y)
+	_prox_poeira = maxf(_prox_poeira, _tempo + 5.0)
+	_prox_bote = maxf(_prox_bote, _tempo + 4.0)
+	_som(som_voz, SOM_GRITO, randf_range(1.0, 1.15))
+	_tocar(&"cair", 0.1)
+	var chao := _chao_em(global_position)
+	if is_nan(chao):
+		chao = _chao
+	var cai := create_tween()
+	cai.tween_property(self, "global_position:y", chao, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await cai.finished
+	if not _vale():
+		visual.transform = _visual_base
+		return
+	_som(som_golpe, SOM_QUEDA, 0.75)
+	Poeira.estouro(get_parent(), Vector3(global_position.x, chao, global_position.z), 1.0)
+	var meia := _meia_altura()
+	# deita (de lado, o comprido atravessado no caminho)
+	await _girar_corpo(0.0, 0.0, 1.0, meia, 0.3)
+	var ang := 0.0
+	for passada in ROLAR_PASSADAS:
+		if not _vale() or not is_instance_valid(j):
+			break
+		var rumo := j.global_position - global_position
+		rumo.y = 0.0
+		rumo = rumo.normalized() if rumo.length() > 0.1 else global_basis.z
+		rotation.y = atan2(rumo.x, rumo.z)
+		var fim := _nos_limites(j.global_position + rumo * 4.0)
+		var dist := Vector2(fim.x - global_position.x, fim.z - global_position.z).length()
+		var acertou := false
+		var batida := 0.0
+		var t := 0.0
+		_som(som_dano, SOM_ROLAR, randf_range(0.7, 0.85))
+		while t < dist / ROLAR_VEL:
+			await get_tree().physics_frame
+			if not _vale():
+				visual.transform = _visual_base
+				return
+			var dt := get_physics_process_delta_time()
+			t += dt
+			var novo := global_position + rumo * ROLAR_VEL * dt
+			var c := _chao_em(novo)
+			if is_nan(c):
+				break
+			novo.y = c
+			global_position = novo
+			ang += ROLAR_VEL / ROLAR_RAIO * dt
+			_girar_corpo_ja(ang, 1.0, meia)
+			batida -= dt
+			if batida <= 0.0:
+				batida = 0.33
+				_som(som_golpe, SOM_QUEDA, randf_range(0.9, 1.15))
+				Poeira.estouro(get_parent(), Vector3(novo.x, c, novo.z), 0.45)
+			if not acertou and is_instance_valid(j) \
+					and Vector2(j.global_position.x - novo.x, j.global_position.z - novo.z).length() < 1.3:
+				acertou = true
+				_ferir(j, DANO_ROLAR, rumo, 3.5)
+		if passada < ROLAR_PASSADAS - 1:
+			_som(som_voz, SONS_VOZ_SOLTA.pick_random(), randf_range(0.9, 1.15))
+			await _esperar(0.35)
+	if not _vale():
+		visual.transform = _visual_base
+		return
+	# levanta e volta a flutuar
+	await _girar_corpo(fposmod(ang, TAU), 1.0, 0.0, meia, 0.35)
+	visual.transform = _visual_base
+	_tocar(&"surgir", 0.1)
+	_som(som_voz, SOM_RUGIDO, randf_range(0.85, 1.0))
+	var sobe := create_tween()
+	sobe.tween_property(self, "global_position:y", _chao_em(global_position) + ALTURA_FLUTUA \
+		if not is_nan(_chao_em(global_position)) else global_position.y + ALTURA_FLUTUA, 0.6) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await sobe.finished
+	if not _vale():
+		return
+	_tocar(&"flutuar", 0.3)
+	_ocupada = false
+
+
+## BOTE: dispara rente ao chão até ele e morde; erra, passa reto.
+func _bote(j: Node3D) -> void:
+	_ocupada = true
+	_prox_bote = _tempo + randf_range(INTERVALO_BOTE.x, INTERVALO_BOTE.y)
+	_prox_poeira = maxf(_prox_poeira, _tempo + 2.5)
+	_tocar(&"gritar", 0.1)
+	_som(som_voz, SONS_VOZ_SOLTA[3 + randi() % 3], randf_range(0.9, 1.1))
+	await _esperar(0.45)
+	if not _vale() or not is_instance_valid(j):
+		_ocupada = false
+		return
+	var rumo := j.global_position - global_position
+	rumo.y = 0.0
+	rumo = rumo.normalized() if rumo.length() > 0.1 else global_basis.z
+	var fim := _nos_limites(j.global_position + rumo * 1.5)
+	var de := global_position
+	var t := 0.0
+	var dur := clampf(de.distance_to(fim) / 14.0, 0.25, 0.7)
+	var mordeu := false
+	_som(som_golpe, SOM_ARREMESSO, 0.75)
+	while t < dur:
+		await get_tree().physics_frame
+		if not _vale():
+			return
+		t += get_physics_process_delta_time()
+		var p := de.lerp(fim, clampf(t / dur, 0.0, 1.0))
+		if is_nan(_chao_em(p)):
+			break
+		p.y = global_position.y
+		global_position = p
+		_pairar(get_physics_process_delta_time())
+		if not mordeu and is_instance_valid(j) and global_position.distance_to(j.global_position) < 1.7:
+			mordeu = true
+			_som(som_golpe, SOM_MORDIDAS.pick_random(), randf_range(0.8, 0.95))
+			_ferir(j, DANO_BOTE, rumo, 2.0)
+	await _esperar(0.4)
+	if not _vale():
+		return
+	_tocar(&"flutuar", 0.3)
+	_ocupada = false
+
+
+func _ferir(j: Node3D, dano: int, rumo: Vector3, empurrao: float) -> void:
+	if GlobalEvents.in_cutscene or not j.has_method("take_damage"):
+		return
+	j.take_damage(dano)
+	GlobalUtils.shake_camera(0.5, 0.3)
+	GlobalUtils.vibrate_controller(Input, 0.7, 0.7, 0.3)
+	if j is CharacterBody3D:
+		(j as CharacterBody3D).velocity += rumo * empurrao * 3.0
+
+
+## Metade da altura do corpo (o eixo em volta do qual ela rola).
+func _meia_altura() -> float:
+	var modelo := visual.get_node_or_null("modelo") as Node3D
+	if modelo:
+		var caixa := AtorDrizzi._caixa(modelo)
+		if caixa.size.y > 0.0:
+			return caixa.size.y * 0.5
+	return 0.9
+
+
+## O corpo deitado (`deitado` 0..1) e rolado `ang` rad, com o meio dele a
+## ROLAR_RAIO do chão.
+func _girar_corpo_ja(ang: float, deitado: float, meia: float) -> void:
+	var b := Basis(Vector3.RIGHT, ang) * Basis(Vector3.FORWARD, deitado * PI * 0.5)
+	var meio := Vector3(0.0, lerpf(meia + ALTURA_FLUTUA * 0.0, ROLAR_RAIO, deitado), 0.0)
+	visual.transform = Transform3D(b, meio - b * Vector3(0.0, meia, 0.0)) * _visual_base
+
+
+func _girar_corpo(ang: float, de: float, ate: float, meia: float, dur: float) -> void:
+	var t := 0.0
+	while t < dur:
+		await get_tree().physics_frame
+		if not _vale():
+			return
+		t += get_physics_process_delta_time()
+		_girar_corpo_ja(ang * (1.0 - clampf(t / dur, 0.0, 1.0)) if ate < de else ang, lerpf(de, ate, clampf(t / dur, 0.0, 1.0)), meia)
 
 
 func _lugar_pra_sair(j: Node3D) -> Vector3:
@@ -586,6 +814,8 @@ func _cair() -> void:
 	_ativa = false
 	_ocupada = true
 	som_respira.stop()
+	GlobalUtils.parar_musica(2.5)
+	visual.transform = _visual_base
 	_tocar(&"derrotada", 0.1)
 	_som(som_voz, SOM_MORTE, 0.75)
 	GlobalUtils.shake_camera(0.8, 0.3)

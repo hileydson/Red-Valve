@@ -287,7 +287,10 @@ func _superficie_do_tronco(malha: ArrayMesh, altura: float, r0: float, r1: float
 			var q := [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]]
 			var uv := [Vector2(2.0 * i / lados, -q[0].y / 1.4), Vector2(2.0 * (i + 1) / lados, -q[1].y / 1.4),
 				Vector2(2.0 * (i + 1) / lados, -q[2].y / 1.4), Vector2(2.0 * i / lados, -q[3].y / 1.4)]
-			for k in [0, 2, 1, 0, 3, 2]:
+			# horário visto de FORA (a face da frente no Godot): com a ordem
+			# ao contrário o tronco ficava "oco" — via-se a casca por dentro
+			# (2026-12-05)
+			for k in [0, 1, 2, 0, 2, 3]:
 				st.set_uv(uv[k])
 				st.add_vertex(q[k])
 	st.generate_normals()

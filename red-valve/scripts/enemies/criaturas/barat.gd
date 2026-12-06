@@ -113,7 +113,10 @@ func _cfg() -> Dictionary:
 		"modelo": "res://assets/3d_model/enemies/barat/barat_rig.glb",
 		"escala": 1.0,
 		"altura": 1.9,
-		"tiros": 26,
+		"tiros": 14,
+		# a calma (2026-12-05, ver `criatura.gd`): bate menos, mais fraco, e
+		# ronda o Maycow entre um golpe e outro
+		"forca": 0.45, "ritmo": 1.7, "respiro": Vector2(3.5, 6.0), "dano_agarrao": 0.5,
 		"rusks": 14,
 		"capsula": Vector2(0.65, 2.0),
 		"cor": VERDE,
@@ -280,7 +283,7 @@ func _acao_chicote() -> void:
 		_giro_orbe = sin(t / 0.9 * TAU) * 60.0
 		if not acertou and is_instance_valid(player) and _dist_jogador() < 4.2:
 			acertou = true
-			Poderes.ferir(player, 12, global_position, 3.5, 0.4, 1.0)
+			Poderes.ferir(player, _f(12), global_position, 3.5, 0.4, 1.0)
 			som("vinhas", 3.0, 0.8)
 	_giro_orbe = 0.0
 	_agitacao_alvo = 0.5
@@ -298,14 +301,14 @@ func _acao_espinhos() -> void:
 	_tremer(0.4)
 	var alvo := player.global_position if is_instance_valid(player) else global_position - global_basis.z * 8.0
 	alvo += _para_jogador() * 2.0
-	Magia.espinhos(get_tree().current_scene, global_position + _para_jogador() * 0.8, alvo, ESPINHO, 13)
+	Magia.espinhos(get_tree().current_scene, global_position + _para_jogador() * 0.8, alvo, ESPINHO, _f(13))
 	som("espinhos", 2.0)
 	# ferida, manda duas fileiras de lado
 	if float(current_health) / float(max_health) < 0.5:
 		for a in [-25.0, 25.0]:
 			var dir := _para_jogador().rotated(Vector3.UP, deg_to_rad(a))
 			Magia.espinhos(get_tree().current_scene, global_position + dir * 0.8,
-				global_position + dir * (_dist_jogador() + 2.0), ESPINHO, 10)
+				global_position + dir * (_dist_jogador() + 2.0), ESPINHO, _f(10))
 	_brilho_alvo = 0.0
 	_recarregar("espinhos", 6.0)
 	await _ate(0.7)
@@ -322,7 +325,7 @@ func _acao_sementes() -> void:
 			break
 		var boca: Vector3 = pose.mundo.get("rosto", global_position + Vector3.UP * 1.6) as Vector3
 		var s := Magia.projetil(get_tree().current_scene, boca + -global_basis.z * 0.4, player,
-			Color(0.35, 0.55, 0.12), 9.0, 9, 0.5, 0.17, 6.0)
+			Color(0.35, 0.55, 0.12), 9.0, _f(9), 0.5, 0.17, 6.0)
 		s.tree_exiting.connect(_semente_brota.bind(s))
 		som("cuspe", -2.0, _rng.randf_range(0.9, 1.2))
 		if not await _ate(0.28):
@@ -343,7 +346,7 @@ func _semente_brota(s: Node3D) -> void:
 			return
 		for a in 3:
 			var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * float(a) / 3.0)
-			Magia.espinhos(cena, onde, onde + dir * 1.6, ESPINHO, 6, 0.8, 0.05, 1.0))
+			Magia.espinhos(cena, onde, onde + dir * 1.6, ESPINHO, _f(6), 0.8, 0.05, 1.0))
 
 
 ## Some na terra e sai do chão do lado dele.
@@ -370,7 +373,7 @@ func _acao_enterrar() -> void:
 	som("espinhos", 3.0)
 	for a in 6:
 		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * float(a) / 6.0)
-		Magia.espinhos(cena, global_position + dir * 0.6, global_position + dir * 3.2, ESPINHO, 11, 0.9, 0.04, 1.4)
+		Magia.espinhos(cena, global_position + dir * 0.6, global_position + dir * 3.2, ESPINHO, _f(11), 0.9, 0.04, 1.4)
 	_recarregar("enterrar", 12.0)
 	await _ate(0.7)
 

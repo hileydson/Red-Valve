@@ -22,7 +22,9 @@ const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const TELEPORTE := preload("res://scripts/effects/teleporte_dona_nice.gd")
 
 ## A trilha da luta: rock/metalcore instrumental, em laço.
-const MUSICA := "res://assets/sounds/musicas/batalha_leo_metal.ogg"
+## Trocada em 2026-12-05 ("troque a música da batalha"): "Boss Battle 7" (nene,
+## CC0, laço perfeito) — ver assets/sounds/musicas/CREDITOS.txt.
+const MUSICA := "res://assets/sounds/musicas/batalha_leo_metal_2.ogg"
 const MUSICA_VOLUME := -12.0
 
 ## O meio do adro (a grelha sobre a Boca) e o raio que dispara a intro.

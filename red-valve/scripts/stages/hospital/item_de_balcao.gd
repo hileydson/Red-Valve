@@ -125,6 +125,7 @@ func _ready() -> void:
 	marca.dono = self
 	marca.malhas = _malhas
 	add_child(marca)
+	_marca = marca
 	_ponto_no_mapa()
 
 	_preparar_passar_por_cima()
@@ -144,7 +145,37 @@ func _exit_tree() -> void:
 		_selecionado = null
 
 
+## Nos infernos 2 e 3, sem o amuleto, o item some — e a "?" dele no mapa e a
+## marca na tela junto (2026-12-05, ver `Realidade.itens_somem`).
+const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
+var _marca: Node = null
+var _sumido := false
+
+func _na_outra_realidade() -> bool:
+	var some := Realidade.itens_somem()
+	if some != _sumido:
+		_sumido = some
+		visible = not some
+		if is_instance_valid(_marca):
+			_marca.set("ativa", not some)
+		if some:
+			remove_from_group(GRUPO)
+			if _selecionado == self:
+				_selecionado = null
+			_pintar(null)
+			_mostrar_prompt(false)
+			for c in get_children():
+				if c.get_script() == PontoNoMapa:
+					c.queue_free()
+		else:
+			add_to_group(GRUPO)
+			_ponto_no_mapa()
+	return _sumido
+
+
 func _process(delta: float) -> void:
+	if _na_outra_realidade():
+		return
 	if _por_cima:
 		_flutuar(delta)
 		return
@@ -337,7 +368,7 @@ func _ao_entrar(body: Node3D) -> void:
 	if not _eh_player(body):
 		return
 	_player_perto = true
-	if _por_cima and not _pegando and visible:
+	if _por_cima and not _pegando and visible and not _sumido:
 		_pegar()
 
 
@@ -402,7 +433,7 @@ const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 
 func _ponto_no_mapa() -> void:
 	for c in get_children():
-		if c.get_script() == PontoNoMapa:
+		if c.get_script() == PontoNoMapa and not c.is_queued_for_deletion():
 			return
 	var ponto = PontoNoMapa.new()
 	ponto.tipo = "interrogacao" if ARMAS.has(_id_do_item()) else "item"

@@ -1,0 +1,9 @@
+{
+  "mundo_x0": -13.0,
+  "mundo_z0": -12.9,
+  "nome": "MAP_NOME_OFICINA",
+  "nota": "planta da oficina do Jimmy, coberta por T_oficinamap.png; gerado por tools/godot/oficina/gerar_mapa_oficina.gd",
+  "pontos": [],
+  "resolucao": 1024,
+  "tamanho_m": 24.0
+}

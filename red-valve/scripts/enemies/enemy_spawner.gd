@@ -470,6 +470,14 @@ func _aquecer() -> void:
 		RaioQueTraz.aquecer(self, cam.global_position - cam.global_basis.z * 3.0)
 
 
+## Dentro do contorno da floresta (`capitulo_3_cidade.dentro`)? La' so'
+## nasce lekroso.
+func _na_floresta(p: Vector3) -> bool:
+	var cena := get_tree().current_scene
+	var cap3 := cena.get_node_or_null("capitulo_3_cidade") if cena else null
+	return cap3 != null and cap3.has_method("dentro") and bool(cap3.call("dentro", p))
+
+
 ## true = o modelo do tipo ja' esta' na memoria (ou o tipo nao tem). Senao pede
 ## o carregamento em segundo plano e devolve false.
 func _modelo_pronto(tipo: Dictionary) -> bool:
@@ -561,6 +569,10 @@ func _physics_process(delta: float) -> void:
 				return
 			continue
 		tipo["cooldown"] = float(tipo["cooldown"]) - passo
+		# na floresta so' lekroso (2026-12-05)
+		if _na_floresta(ppos):
+			tipo["cooldown"] = maxf(float(tipo["cooldown"]), 2.0)
+			continue
 		# o modelo começa a carregar antes de o relogio bater
 		if float(tipo["cooldown"]) <= ANTECEDENCIA_DO_MODELO and tipo.get("raio", false):
 			_modelo_pronto(tipo)
@@ -588,6 +600,8 @@ func _physics_process(delta: float) -> void:
 			escolhido["cooldown"] = 0.5
 			return
 		var lugar := _ponto_a_frente(ppos, cam)
+		if lugar != NO_SPOT and _na_floresta(lugar):
+			lugar = NO_SPOT
 		if lugar == NO_SPOT:
 			escolhido["cooldown"] = 1.0
 			return
@@ -595,6 +609,8 @@ func _physics_process(delta: float) -> void:
 		_chega_no_raio(escolhido, lugar)
 		return
 	var pos := _sorteia_ponto(ppos, cam)
+	if pos != NO_SPOT and _na_floresta(pos):
+		pos = NO_SPOT
 	if pos == NO_SPOT:
 		# Nao achou lugar bom agora (jogador num beco, tudo na tela): tenta
 		# de novo logo.

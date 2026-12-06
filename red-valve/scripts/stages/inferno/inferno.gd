@@ -115,6 +115,7 @@ func _preparar() -> void:
 	_ligacoes_do_capitulo_5()
 	_portal_saida = _montar_portal("saida", "spawn_saida", cena_saida, ponto_saida)
 	_portal_entrada = _montar_portal("entrada", "spawn_entrada", cena_entrada, ponto_entrada)
+	_suavizar_laterais_das_escadas()
 	_historia_do_capitulo_5()
 	_pulpito_do_capitulo_5()
 	if not _visita_de_cutscene():
@@ -383,3 +384,94 @@ func _chegar(ponto: String) -> void:
 
 func _eh_player(corpo: Node3D) -> bool:
 	return corpo.is_in_group("player") or corpo.name.to_lower() == "player"
+
+
+
+# ==============================================================================
+# AS LATERAIS DAS ESCADAS DOS ANÉIS (2026-12-05: "fiquei agarrado numa parede
+# invisível... desci a escada pelos lados"). A escada desenhada embaixo dos
+# anéis de portal tem colisão de RAMPA (16 m de largura, até 26 m do anel), e
+# a lateral dela fica até ~0,9 m acima do chão ao lado. O Maycow não pula:
+# quem desce pelo lado não volta pra escada. Aqui, em cada lateral, uma rampa
+# rasa (só colisão) do topo da rampa até o chão a LARGURA_DA_LATERAL m.
+# ==============================================================================
+const LARGURA_DA_LATERAL := 2.6
+## [nome da área do anel, sentido em z da escada] por cena (os anéis de
+## `_anel`/`anel_portal` dos geradores dos infernos 1 e 2).
+const ESCADAS_DOS_ANEIS := {
+	"res://scenes/stages/inferno/inferno.tscn": [["saida", 1.0], ["entrada", -1.0]],
+	"res://scenes/stages/inferno_2/inferno_2.tscn": [["entrada", -1.0]],
+}
+
+func _suavizar_laterais_das_escadas() -> void:
+	var lista: Array = ESCADAS_DOS_ANEIS.get(scene_file_path, [])
+	if lista.is_empty():
+		return
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	var esp := get_world_3d().direct_space_state
+	var corpo := StaticBody3D.new()
+	corpo.name = "laterais_das_escadas"
+	corpo.collision_layer = 2
+	corpo.collision_mask = 0
+	var n := 0
+	for item in lista:
+		var area := get_node_or_null(String(item[0])) as Node3D
+		if area == null:
+			continue
+		var c := area.global_position
+		var f := float(item[1])
+		for s: float in [-1.0, 1.0]:
+			# Um PRISMA de faces planas por lateral: cunhas emendadas deixavam
+			# quina na emenda, e uma superfície que seguisse o terreno dobrava
+			# onde ele varia — a cápsula travava nas dobras. A tampa cobre a
+			# QUINA da rampa (+3 cm, 1,3 m pra dentro: a quina contava como
+			# chão e prendia o passo) e o plano desce sempre a mesma QUEDA (o
+			# maior degrau medido); onde o degrau é menor ele fica enterrado.
+			var z0: float = c.z + 8.0 * f
+			var z1: float = c.z + 26.0 * f
+			var h0: float = _altura_do_chao(esp, Vector3(c.x + s * 7.5, c.y + 20.0, z0))
+			var h1: float = _altura_do_chao(esp, Vector3(c.x + s * 7.5, c.y + 20.0, z1))
+			if is_nan(h0) or is_nan(h1):
+				continue
+			var queda := 0.0
+			for dz in range(8, 28, 2):
+				var z: float = c.z + float(dz) * f
+				var h: float = lerpf(h0, h1, (float(dz) - 8.0) / 18.0)
+				var g: float = _altura_do_chao(esp, Vector3(c.x + s * (8.3 + LARGURA_DA_LATERAL), c.y + 20.0, z))
+				if not is_nan(g):
+					queda = maxf(queda, h - g)
+			if queda < 0.12:
+				continue
+			var xi: float = c.x + s * 7.0
+			var xa: float = c.x + s * 8.3
+			var xb: float = c.x + s * (8.3 + LARGURA_DA_LATERAL)
+			var pts := PackedVector3Array()
+			for par in [[z0, h0], [z1, h1]]:
+				var z: float = par[0]
+				var h: float = par[1]
+				pts.append(Vector3(xi, h + 0.03, z))
+				# a descida arredondada (parábola): de uma vez, a dobra entre a
+				# tampa e o plano também prendia
+				for k in 5:
+					var t: float = float(k) / 4.0
+					pts.append(Vector3(lerpf(xa, xb, t), h + 0.03 - (queda + 0.05) * t * t, z))
+				pts.append(Vector3(xi, h - queda - 1.0, z))
+				pts.append(Vector3(xb, h - queda - 1.0, z))
+			var forma := ConvexPolygonShape3D.new()
+			forma.points = pts
+			var cs := CollisionShape3D.new()
+			cs.shape = forma
+			corpo.add_child(cs)
+			n += 1
+	if n > 0:
+		add_child(corpo)
+		corpo.global_transform = Transform3D.IDENTITY
+
+
+func _altura_do_chao(esp: PhysicsDirectSpaceState3D, de: Vector3) -> float:
+	var h := esp.intersect_ray(PhysicsRayQueryParameters3D.create(de, de + Vector3.DOWN * 60.0, 2))
+	return float(h["position"].y) if not h.is_empty() else NAN
+

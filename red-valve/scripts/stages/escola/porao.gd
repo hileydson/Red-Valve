@@ -35,6 +35,7 @@ const ViagemPortal := preload("res://scripts/systems/viagem_portal.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
 const CutsceneRedValve := preload("res://scripts/stages/escola/cutscene_red_valve.gd")
+const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 
 ## A câmara grande (x0, z0, x1, z1 — o `CAMARA` de `porao.py`, um palmo pra
 ## dentro): no Capítulo 1, pisar nela pela primeira vez é a cutscene da red
@@ -128,6 +129,8 @@ func _preparar_red_valve() -> void:
 	_red_valve = get_node_or_null("red_valve") as Node3D
 	if _red_valve == null:
 		return
+	# marcada no mapa como a saída da escola (2026-12-05)
+	PontoNoMapa.marcar_red_valve(_red_valve)
 	if Eventos.pode(Eventos.CAP1_RED_VALVE):
 		_red_valve.set("bloqueada", true)
 		_cutscene_armada = true

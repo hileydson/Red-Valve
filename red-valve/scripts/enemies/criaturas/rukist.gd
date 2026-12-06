@@ -107,7 +107,10 @@ func _cfg() -> Dictionary:
 		"modelo": "res://assets/3d_model/enemies/rukist/rukist_rig.glb",
 		"escala": 1.0,
 		"altura": 1.9,
-		"tiros": 15,
+		"tiros": 12,
+		# a calma (2026-12-05, ver `criatura.gd`): bate menos, mais fraco, e
+		# ronda o Maycow entre um golpe e outro
+		"forca": 0.8, "ritmo": 1.3, "respiro": Vector2(2.5, 4.5), "dano_agarrao": 0.55,
 		"rusks": 12,
 		"capsula": Vector2(0.45, 1.9),
 		"cor": VERMELHO,
@@ -288,7 +291,7 @@ func _acao_lamina() -> void:
 	var angulos := [0.0] if not ferido else [-22.0, 0.0, 22.0]
 	for a in angulos:
 		Magia.onda_no_chao(get_tree().current_scene, de, base.rotated(Vector3.UP, deg_to_rad(float(a))),
-			VERMELHO, 15.0, 8, 12.0)
+			VERMELHO, 15.0, _f(8), 12.0)
 	som("lamina_solta", 1.0)
 	falar("grito", -2.0)
 	_brilho_alvo = 0.0

@@ -121,7 +121,10 @@ func _cfg() -> Dictionary:
 		"modelo": "res://assets/3d_model/enemies/brutoy/brutoy_rig.glb",
 		"escala": 1.0,
 		"altura": 2.0,
-		"tiros": 32,
+		"tiros": 22,
+		# a calma (2026-12-05, ver `criatura.gd`): bate menos, mais fraco, e
+		# ronda o Maycow entre um golpe e outro
+		"forca": 0.6, "ritmo": 1.5, "respiro": Vector2(2.5, 4.5), "dano_agarrao": 0.6,
 		"rusks": 16,
 		"capsula": Vector2(0.6, 2.3),
 		"cor": OSSO,
@@ -288,7 +291,7 @@ func _acao_golpe_alto() -> void:
 	som("serra_chao", 3.0)
 	_tremer(1.0)
 	var frente := global_position - global_basis.z * 2.0
-	Magia.anel(get_tree().current_scene, frente, 5.0 if _furia else 4.2, 12, BRASA if _furia else OSSO, 0.6)
+	Magia.anel(get_tree().current_scene, frente, 5.0 if _furia else 4.2, _f(12), BRASA if _furia else OSSO, 0.6)
 	Magia.estouro(get_tree().current_scene, frente + Vector3.UP * 0.2, Color(0.4, 0.33, 0.25, 0.9), Color(0.1, 0.08, 0.06, 0.0), 40, 1.4, false)
 	if not await _ate(0.7 * _ritmo()):
 		return
@@ -326,7 +329,7 @@ func _acao_investida() -> void:
 			_tremer(0.25)
 		if not acertou and _dist_jogador() < 1.8:
 			acertou = true
-			Poderes.ferir(player, 20, global_position, 6.0, 1.2, 1.3)
+			Poderes.ferir(player, _f(20), global_position, 6.0, 1.2, 1.3)
 			som("armadura", 3.0, 0.7)
 			_tremer(1.0)
 			break
@@ -361,7 +364,7 @@ func _acao_ossos() -> void:
 		return
 	var de: Vector3 = pose.mundo.get("peito", global_position + Vector3.UP * 1.8) as Vector3
 	de += Vector3.UP * 0.6 + global_basis.z * 0.3
-	Magia.ossos(get_tree().current_scene, de, player, 8 if _furia else 6, 9, 2.4)
+	Magia.ossos(get_tree().current_scene, de, player, 8 if _furia else 6, _f(9), 2.4)
 	if not await _ate(1.0):
 		_brilho_alvo = 0.0
 		return
@@ -381,7 +384,7 @@ func _acao_pisao() -> void:
 		return
 	som("casco", 4.0, 0.6)
 	_tremer(0.9)
-	Magia.anel(get_tree().current_scene, global_position, 3.4, 11, BRASA if _furia else OSSO, 0.4)
+	Magia.anel(get_tree().current_scene, global_position, 3.4, _f(11), BRASA if _furia else OSSO, 0.4)
 	_recarregar("pisao", 4.5)
 	await _ate(0.5)
 
@@ -421,7 +424,7 @@ func _acao_furia() -> void:
 	material.set_shader_parameter("brilho_cor", BRASA)
 	material.set_shader_parameter("brilho_limiar", 0.8)
 	_brilho_alvo = 1.5
-	Magia.anel(get_tree().current_scene, global_position, 4.5, 6, BRASA, 0.6)
+	Magia.anel(get_tree().current_scene, global_position, 4.5, _f(6), BRASA, 0.6)
 	await _ate(1.2)
 	_brilho_alvo = 0.6
 	_agitacao_alvo = 1.0

@@ -16,5 +16,17 @@ batalha_leo_metal.ogg     — "Hard Boss Battle 2" (210 BPM), de MintoDog
     https://opengameart.org/content/hard-boss-battle-2
     Licenca: CC0 (dominio publico). A luta do Leo Weaky (arena 2, Capitulo 4).
 
-Os quatro arquivos sao os .ogg originais, sem edicao: todos vem prontos pra
+batalha_drizzi_metal.ogg  — "Unholy Surge", de vitalezzz
+    https://opengameart.org/content/unholy-surge
+    Licenca: CC0 (dominio publico); o autor pede o credito "Vitalezzz -
+    Unholy Surge". A luta da Drizzi no cemiterio (Capitulo 3). Original, sem
+    edicao.
+
+batalha_leo_metal_2.ogg   — "Boss Battle 7 Metal", de nene
+    https://opengameart.org/content/boss-battle-7-metal
+    Licenca: CC0 (dominio publico). A luta do Leo Weaky (arena 2, Capitulo 4)
+    desde 2026-12-05 (a batalha_leo_metal.ogg saiu de uso). O .wav original
+    convertido pra .ogg; sem cauda, laco perfeito.
+
+Os quatro primeiros arquivos sao os .ogg originais, sem edicao: todos vem prontos pra
 laco (os Heavy em 90 e 60 compassos exatos).

@@ -172,6 +172,7 @@ func _sequencia() -> void:
 
 	var g0 := ponto_pega + lado * DISTANCIA_DE_ENTRADA + Vector3.UP * ALTURA_DE_ENTRADA
 	var gargula := _nascer_gargula(g0, ponto_pega)
+	_subir_asas(DUR_APROXIMACAO)
 
 	# --- 1) ela vem vindo, e ele cai de costas vendo ---
 	#
@@ -197,6 +198,7 @@ func _sequencia() -> void:
 		# A mao sobe para se defender quando ela ja' esta' em cima dele.
 		if not defendeu and k > 0.55:
 			defendeu = true
+			_resmungar(1.05, -1.0)
 			fp.tocar(&"defesa", 1.0, 0.16)
 			GlobalUtils.vibrate_controller(null, 0.5, 0.5, 0.25))
 	if not _vale_continuar(fp):
@@ -207,6 +209,8 @@ func _sequencia() -> void:
 	if is_instance_valid(gargula):
 		gargula.voo_dirigido_frear()
 	fp.tocar(&"agarrado")
+	_sons_do_agarrao()
+	_resmungos_ate(DUR_AGARRAO + DUR_SUBIDA)
 	fp.tremer(0.030, 0.6)
 	fp.piscar(Color(1.0, 0.62, 0.25), 0.42, 0.02, 0.35)
 	GlobalUtils.vibrate_controller(null, 1.0, 1.0, 0.5)
@@ -262,6 +266,7 @@ func _sequencia() -> void:
 	# A fuga roda SOLTA, em paralelo com a queda: a gargula tem de estar indo
 	# embora enquanto o jogador despenca, e nao depois que ele bate.
 	_fugir(gargula, soltura, lado)
+	_sons_da_soltura()
 	fp.tocar(&"queda")
 	GlobalUtils.vibrate_controller(null, 0.6, 0.6, 0.3)
 	var caido := chao_alvo + Vector3.UP * ALTURA_CAIDO
@@ -286,6 +291,7 @@ func _sequencia() -> void:
 	# As maos batem no chao e absorvem o tranco (`chao`), e as pedras de lava
 	# estouram em volta — as MESMAS da chegada na arena.
 	fp.tocar(&"chao")
+	_sons_do_chao()
 	fp.plantar(caido, olhar_chao, -0.55)
 	fp.tremer(0.085, 0.55)
 	fp.piscar(Color(1.0, 0.72, 0.35), 0.4, 0.02, 0.45)
@@ -322,6 +328,103 @@ func _sequencia() -> void:
 		await _esperar(0.3)
 
 	_sair(fp, gargula, chao_alvo)
+
+
+## O SOM DO VOO (2026-12-05: "em relação a som está sem nada" — e "acontece em
+## outras circunstâncias": vale pra TODA gárgula que carrega o Maycow, o
+## resgate da arena, a do limite e a do atalho do inferno 4): as asas batendo
+## (crescem com ela chegando e ficam o voo inteiro) e o Maycow resmungando,
+## gemendo de dor e gritando quando ela solta. Os grunhidos são os dele da cena do
+## amuleto quebrado; as asas, as das criaturas, mais graves pro tamanho dela.
+const SOM_ASAS := "res://assets/sounds/criaturas/taran/asas.ogg"
+const SOM_GEMIDO := "res://assets/sounds/capitulo_4/gemido_maycow.ogg"
+const SOM_PANCADA := "res://assets/sounds/amuleto_quebrado/pancada_1.ogg"
+const SONS_ESFORCO := "res://assets/sounds/amuleto_quebrado/esforco_%d.ogg"
+## De quanto em quanto tempo ele resmunga no voo (s, sorteado no intervalo).
+const RESMUNGO_INTERVALO := Vector2(1.3, 2.4)
+var _asas: AudioStreamPlayer = null
+var _proximo_resmungo := 0.0
+var _ultimo_esforco := 0
+
+## As asas em laço, filhas deste nó (somem com ele na troca de cena).
+func _ligar_asas() -> void:
+	var fluxo := load(SOM_ASAS) as AudioStreamOggVorbis
+	if fluxo == null:
+		return
+	fluxo = fluxo.duplicate() as AudioStreamOggVorbis
+	fluxo.loop = true
+	_asas = AudioStreamPlayer.new()
+	_asas.stream = fluxo
+	_asas.pitch_scale = 0.62
+	_asas.volume_db = -22.0
+	_asas.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_asas)
+	_asas.play()
+
+
+## Um grunhido do Maycow (nunca o mesmo duas vezes seguidas).
+func _resmungar(pitch: float, volume_db: float) -> void:
+	var n := randi_range(1, 6)
+	if n == _ultimo_esforco:
+		n = n % 6 + 1
+	_ultimo_esforco = n
+	_som(SONS_ESFORCO % n, volume_db, pitch)
+
+
+func _som(caminho: String, volume_db: float, pitch: float) -> AudioStreamPlayer:
+	var fluxo := load(caminho) as AudioStream
+	if fluxo == null:
+		return null
+	var p := AudioStreamPlayer.new()
+	p.stream = fluxo
+	p.volume_db = volume_db
+	p.pitch_scale = pitch
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+	return p
+
+
+func _agora() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+## Os sons de cada momento, iguais nos três roteiros.
+func _subir_asas(dur: float) -> void:
+	_ligar_asas()
+	if is_instance_valid(_asas):
+		create_tween().tween_property(_asas, "volume_db", -3.0, maxf(dur, 0.1))
+
+
+func _sons_do_agarrao() -> void:
+	_som(SOM_PANCADA, 0.0, 0.85)
+	_resmungar(0.92, 1.0)
+	var gemido := _som(SOM_GEMIDO, -7.0, 1.0)
+	if gemido:
+		var corta := create_tween()
+		corta.tween_interval(2.6)
+		corta.tween_property(gemido, "volume_db", -40.0, 0.8)
+		corta.tween_callback(gemido.queue_free)
+
+
+## Resmunga solto, de tempo em tempo, por `dur` segundos (não espera).
+func _resmungos_ate(dur: float) -> void:
+	var fim := _agora() + dur
+	await get_tree().create_timer(2.4, false).timeout
+	while is_inside_tree() and _agora() < fim:
+		_resmungar(randf_range(0.9, 1.02), randf_range(-6.0, -2.0))
+		await get_tree().create_timer(randf_range(RESMUNGO_INTERVALO.x, RESMUNGO_INTERVALO.y), false).timeout
+
+
+func _sons_da_soltura() -> void:
+	_resmungar(1.08, 2.0)
+	if is_instance_valid(_asas):
+		create_tween().tween_property(_asas, "volume_db", -40.0, 1.2)
+
+
+func _sons_do_chao() -> void:
+	_som(SOM_PANCADA, 2.0, 0.7)
+	_resmungar(0.85, 1.0)
 
 
 # ============================================================ a gargula
@@ -468,6 +571,9 @@ func _medir_altura_do_corpo() -> void:
 	if forma != null and forma.shape is CapsuleShape3D:
 		var meio: float = (forma.shape as CapsuleShape3D).height * 0.5 * forma.scale.y
 		_altura_do_corpo = clampf(forma.position.y + meio, 0.05, 2.5)
+	elif forma != null and forma.has_meta("altura_da_capsula"):
+		# a cápsula esticada virou polígono convexo (`player._trocar_capsula_esticada`)
+		_altura_do_corpo = clampf(forma.position.y + float(forma.get_meta("altura_da_capsula")) * 0.5, 0.05, 2.5)
 
 
 func _frente_do_jogador() -> Vector3:

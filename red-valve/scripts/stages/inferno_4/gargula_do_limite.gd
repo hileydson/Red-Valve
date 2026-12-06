@@ -40,19 +40,6 @@ var portal: Node3D
 const FiltroCinema := preload("res://scripts/cutscenes/filtro_cinema.gd")
 var filtro = null
 
-## O SOM DO VOO (2026-12-05: "em relação a som está sem nada"): as asas batendo
-## (crescem com ela chegando e ficam o voo inteiro) e o Maycow resmungando,
-## gemendo de dor e gritando no arremesso. Os grunhidos são os dele da cena do
-## amuleto quebrado; as asas, as das criaturas, mais graves pro tamanho dela.
-const SOM_ASAS := "res://assets/sounds/criaturas/taran/asas.ogg"
-const SOM_GEMIDO := "res://assets/sounds/capitulo_4/gemido_maycow.ogg"
-const SOM_PANCADA := "res://assets/sounds/amuleto_quebrado/pancada_1.ogg"
-const SONS_ESFORCO := "res://assets/sounds/amuleto_quebrado/esforco_%d.ogg"
-## De quanto em quanto tempo ele resmunga no voo (s, sorteado no intervalo).
-const RESMUNGO_INTERVALO := Vector2(1.3, 2.4)
-var _asas: AudioStreamPlayer = null
-var _proximo_resmungo := 0.0
-var _ultimo_esforco := 0
 
 
 func levar(jogador: CharacterBody3D, portal_do_comeco: Node3D) -> void:
@@ -233,50 +220,6 @@ func _roteiro() -> void:
 					String(portal.get("ponto_destino")), 1.2, 2.0))
 	# Daqui em diante a cena está indo embora: a viagem troca a cena e leva
 	# este nó, a gárgula e as mãos junto.
-
-
-## As asas em laço, filhas deste nó (somem com ele na troca de cena).
-func _ligar_asas() -> void:
-	var fluxo := load(SOM_ASAS) as AudioStreamOggVorbis
-	if fluxo == null:
-		return
-	fluxo = fluxo.duplicate() as AudioStreamOggVorbis
-	fluxo.loop = true
-	_asas = AudioStreamPlayer.new()
-	_asas.stream = fluxo
-	_asas.pitch_scale = 0.62
-	_asas.volume_db = -22.0
-	_asas.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_asas)
-	_asas.play()
-
-
-## Um grunhido do Maycow (nunca o mesmo duas vezes seguidas).
-func _resmungar(pitch: float, volume_db: float) -> void:
-	var n := randi_range(1, 6)
-	if n == _ultimo_esforco:
-		n = n % 6 + 1
-	_ultimo_esforco = n
-	_som(SONS_ESFORCO % n, volume_db, pitch)
-
-
-func _som(caminho: String, volume_db: float, pitch: float) -> AudioStreamPlayer:
-	var fluxo := load(caminho) as AudioStream
-	if fluxo == null:
-		return null
-	var p := AudioStreamPlayer.new()
-	p.stream = fluxo
-	p.volume_db = volume_db
-	p.pitch_scale = pitch
-	p.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(p)
-	p.play()
-	p.finished.connect(p.queue_free)
-	return p
-
-
-func _agora() -> float:
-	return Time.get_ticks_msec() / 1000.0
 
 
 ## Algo morreu no meio (troca de cena, jogador sumiu): devolve o controle.

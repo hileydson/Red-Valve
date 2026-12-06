@@ -258,8 +258,38 @@ func _sequencia(inimigo: Node3D) -> void:
 
 # ------------------------------------------------------------------ mordida
 
+## O SOM DA MORDIDA (2026-12-05: "quando o Rukist agarra não faz barulho
+## nenhum, nem do Maycow nem do bicho"): o bicho rosna ao puxar, a mordida
+## estala e espirra, o Maycow grunhe preso, grita na dentada e arfa ao se
+## soltar. Sem posição (a câmera está colada no rosto do bicho).
+const SOM_MORDIDAS := ["res://assets/sounds/igreja/mordida_1.ogg",
+	"res://assets/sounds/igreja/mordida_2.ogg", "res://assets/sounds/igreja/mordida_3.ogg"]
+const SOM_SANGUE := "res://assets/sounds/player/blood_out.mp3"
+const SOM_ESFORCO := "res://assets/sounds/amuleto_quebrado/esforco_%d.ogg"
+
+func _som_da_cena(caminho: String, volume: float, tom: float) -> void:
+	if not ResourceLoader.exists(caminho):
+		return
+	var a := AudioStreamPlayer.new()
+	a.stream = load(caminho)
+	a.volume_db = volume
+	a.pitch_scale = tom
+	a.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().root.add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
+
+
+func _voz_do_bicho(inimigo: Node3D, tipo: String) -> void:
+	# só as criaturas (`criatura.gd`): o `falar` do Leo e do Pastor é outro
+	if is_instance_valid(inimigo) and inimigo.get("frente_no_menos_z") == true:
+		inimigo.call("falar", tipo, 4.0)
+
+
 func _ramo_mordida(fp: Node3D, inimigo: Node3D, preso: Vector3, frente: Vector3) -> void:
 	# O bicho puxa o jogador para perto do proprio rosto.
+	_voz_do_bicho(inimigo, "grito")
+	_som_da_cena(SOM_ESFORCO % randi_range(1, 6), -2.0, randf_range(0.95, 1.05))
 	_mover_inimigo(inimigo, _ponto_na_frente(inimigo, 0.5), 0.22)
 	var colado := preso + frente * 0.16
 	fp.mirar(colado, _cabeca(inimigo), 11.0, 11.0, 0.08)
@@ -268,6 +298,9 @@ func _ramo_mordida(fp: Node3D, inimigo: Node3D, preso: Vector3, frente: Vector3)
 		return
 
 	# A MORDIDA.
+	_som_da_cena(SOM_MORDIDAS.pick_random(), 2.0, randf_range(0.85, 1.0))
+	_som_da_cena(SOM_SANGUE, -4.0, randf_range(0.9, 1.1))
+	_som_da_cena(SOM_ESFORCO % randi_range(1, 6), 3.0, randf_range(1.05, 1.15))
 	fp.tocar(&"mordida")
 	fp.tremer(0.055, 0.45)
 	fp.piscar(Color(0.85, 0.05, 0.05), 0.34, 0.02, 0.4)
@@ -291,6 +324,8 @@ func _ramo_mordida(fp: Node3D, inimigo: Node3D, preso: Vector3, frente: Vector3)
 	# meio dessa volta deixa o giro parado na metade (era o que acontecia com
 	# 0,45 s aqui).
 	_mover_inimigo(inimigo, _ponto_na_frente(inimigo, 2.1), 0.35)
+	_voz_do_bicho(inimigo, "ronco")
+	_som_da_cena(SOM_ESFORCO % randi_range(1, 6), -3.0, randf_range(0.85, 0.92))
 	fp.mirar(_olho() - frente * 0.12 - Vector3.UP * 0.08, _cabeca(inimigo), 5.0, 5.0, -0.10)
 	await _esperar(0.85)
 	if not _vale_continuar(fp):

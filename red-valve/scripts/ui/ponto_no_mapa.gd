@@ -52,6 +52,19 @@ func _avisar() -> void:
 		get_tree().call_group("mapa_cidade", "atualizar_pontos_vivos")
 
 
+## A "?" de uma red valve (a do porão da escola e a da oficina, 2026-12-05):
+## sempre à vista, como a saída do calabouço.
+static func marcar_red_valve(no_da_porta: Node3D) -> void:
+	if no_da_porta.get_node_or_null("ponto_no_mapa") != null:
+		return
+	var ponto = (load("res://scripts/ui/ponto_no_mapa.gd") as GDScript).new()
+	ponto.name = "ponto_no_mapa"
+	ponto.chave = "MAP_POI_RED_VALVE"
+	ponto.tipo = "interrogacao"
+	ponto.sempre_visivel = true
+	no_da_porta.add_child(ponto)
+
+
 ## O ponto no formato dos do JSON (mais a altura, que decide o andar).
 func dados() -> Dictionary:
 	var p := (get_parent() as Node3D).global_position

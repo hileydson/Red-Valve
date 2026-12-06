@@ -234,6 +234,7 @@ func _ready() -> void:
 	altura = float(_c("altura", 2.0))
 	cor_magia = _c("cor", cor_magia)
 	tipo_agarrao = String(_c("agarrao", "mordida"))
+	dano_agarrao = float(_c("dano_agarrao", 1.0))
 	iron_rusks_value = int(_c("rusks", 10))
 	if enemy_name == "":
 		enemy_name = String(_c("nome", ""))
@@ -473,16 +474,58 @@ func _pensar(delta: float) -> void:
 	if not briga or not is_instance_valid(player):
 		_agitacao_alvo = 0.0
 		_olhar_para = Vector3.INF
+		_brigando = false
 		_vagar(delta)
 		return
 	_agitacao_alvo = 0.5
 	_olhar_para = player.global_position
+	# viu o Maycow agora: ronda um pouco antes do primeiro golpe
+	if not _brigando:
+		_brigando = true
+		_respiro_ate = _agora() + _sorteio_respiro() * 0.6
+	if _agora() < _respiro_ate:
+		_rondar(delta)
+		return
 	if _spawn_grace <= 0.0:
 		var acao := _escolher(d)
 		if acao != "":
 			_fazer(acao)
 			return
 	_aproximar(d, delta)
+
+
+## A CALMA (2026-12-05: "ótimos, porém muito frenéticos"). Cada criatura pode
+## dizer no `_cfg`:
+##   "forca"        fração do dano de tudo o que ela acerta (`_f`);
+##   "ritmo"        multiplica toda recarga (`_recarregar`);
+##   "respiro"      Vector2 (s): depois de cada ação ela RONDA o Maycow esse
+##                  tempo sem atacar — vaga perto dele, num ponto sorteado a
+##                  uns metros, olhando pra ele;
+##   "dano_agarrao" fração da mordida do agarrão (`player_grab`).
+## Sem as chaves, é a criatura de antes (o Taran).
+var _respiro_ate := 0.0
+var _brigando := false
+var _ponto_ronda := Vector3.INF
+var _troca_ronda := 0.0
+
+func _f(dano: int) -> int:
+	return maxi(1, int(round(float(dano) * float(_c("forca", 1.0)))))
+
+
+func _sorteio_respiro() -> float:
+	var r: Vector2 = _c("respiro", Vector2.ZERO)
+	return _rng.randf_range(r.x, r.y)
+
+
+func _rondar(delta: float) -> void:
+	_troca_ronda -= delta
+	var perto_do_ponto := _ponto_ronda != Vector3.INF and _dist_xz(_ponto_ronda, global_position) < 0.8
+	if _ponto_ronda == Vector3.INF or _troca_ronda <= 0.0 or perto_do_ponto:
+		_troca_ronda = _rng.randf_range(1.6, 3.0)
+		var ang := _rng.randf() * TAU
+		_ponto_ronda = player.global_position + Vector3(cos(ang), 0.0, sin(ang)) * _rng.randf_range(4.0, 8.0)
+	var dir := _direcao_para(_ponto_ronda)
+	_vel_desejada = dir * _vel_andar()
 
 
 ## Sem golpe pronto: chega na distância dela e rodeia o Maycow.
@@ -626,6 +669,9 @@ func _fazer(acao: String) -> void:
 	if OS.has_environment("CRIATURA_LOG"):
 		print("[criatura] %s %s (vida %d/%d, a %.1f m)" % [name, acao, current_health, max_health, _dist_jogador()])
 	await call("_acao_" + acao)
+	if minha == _serie and not dead and acao != "cambalear":
+		_respiro_ate = _agora() + _sorteio_respiro()
+		_ponto_ronda = Vector3.INF
 	if minha == _serie and not dead:
 		_ocupado = false
 		_acao = ""
@@ -665,6 +711,7 @@ func _pode(acao: String) -> bool:
 ## anuncia; a luta completa é na arena.
 func _recarregar(acao: String, segundos: float) -> void:
 	var k := 1.0 if _em_arena else 1.35
+	k *= float(_c("ritmo", 1.0))
 	_espera[acao] = _agora() + segundos * k * _rng.randf_range(0.85, 1.2)
 
 
@@ -742,7 +789,7 @@ func _acertar(alcance: float, angulo: float, dano: int, empurrao: float, alto: f
 	var frente := -global_basis.z
 	if rel.length() > 0.8 and rad_to_deg(frente.angle_to(rel.normalized())) > angulo:
 		return false
-	var ok := Poderes.ferir(player, dano, global_position, empurrao, alto, 1.0)
+	var ok := Poderes.ferir(player, _f(dano), global_position, empurrao, alto, 1.0)
 	if ok:
 		Poderes.som_3d(self, SOM_GARRA, 0.0, _rng.randf_range(0.8, 1.05))
 	return ok

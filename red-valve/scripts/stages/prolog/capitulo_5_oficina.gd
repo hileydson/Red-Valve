@@ -82,6 +82,7 @@ func iniciar(dono: Node3D) -> void:
 	oficina.set_process(false)
 	_desmontar_o_prologo()
 	_montar_red_valve()
+	_montar_mapa()
 	# (2026-12-04) por dentro, a mesma brasa nas paredes da luta com o
 	# primeiro Husk (`oficina_jimmy._ligar_aura_da_oficina`)
 	if oficina.has_method("_ligar_aura_da_oficina"):
@@ -164,6 +165,20 @@ func _montar_red_valve() -> void:
 	oficina.add_child(porta)
 	porta.global_position = Vector3(LUGAR_PORTA.x, _chao(LUGAR_PORTA), LUGAR_PORTA.z)
 	# olhando pro +Z: pro meio do galpão, de onde o Maycow vem
+
+
+## O MAPA DA OFICINA (2026-12-05): a planta (`tools/godot/oficina/
+## gerar_mapa_oficina.gd`) só entra no Capítulo 5, com a red valve marcada.
+const MINIMAPA := "res://scenes/ui/minimap_oficina.tscn"
+const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
+
+func _montar_mapa() -> void:
+	if oficina.get_node_or_null("minimapa") == null and ResourceLoader.exists(MINIMAPA):
+		var m := (load(MINIMAPA) as PackedScene).instantiate()
+		m.name = "minimapa"
+		oficina.add_child(m)
+	if is_instance_valid(porta):
+		PontoNoMapa.marcar_red_valve(porta)
 
 
 ## O piso da oficina embaixo de `xz` (a layer do chão). O raio sai rente ao
