@@ -256,7 +256,7 @@ func _equipar(id: String) -> void:
 	elif SaveManager.is_equipped(id) and not SaveManager.cogblade_como_arma():
 		return
 	SaveManager.equip_item(id)
-	SaveManager.save_game()
+	SaveManager.gravar_ajuste()
 	player.update_ammo_ui()
 	player.update_equipment_visuals()
 	GlobalUtils.play_ui_sound(SOM_COGBLADE if id == "cogblade" else SOM_EQUIPA)

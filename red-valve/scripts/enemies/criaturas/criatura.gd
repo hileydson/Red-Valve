@@ -45,6 +45,7 @@ const Sangue := preload("res://scripts/enemies/lekrosos/lekroso_sangue.gd")
 const CaixaMembro := preload("res://scripts/enemies/folded_neighbor_limb.gd")
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
+const FocoNoPlayer := preload("res://scripts/enemies/foco_no_player.gd")
 const SANGUE_TIRO := preload("res://scenes/effects/sangue_tiro.tscn")
 const SHADER := preload("res://shaders/enemies/criatura.gdshader")
 const SOM_CARNE := "res://assets/sounds/player/blood_out.mp3"
@@ -479,6 +480,10 @@ func _pensar(delta: float) -> void:
 		return
 	_agitacao_alvo = 0.5
 	_olhar_para = player.global_position
+	# um de cada vez (`foco_no_player.gd`): sem a vez, ronda o Maycow
+	if not FocoNoPlayer.tem_vez(self, player):
+		_vel_desejada = FocoNoPlayer.rumo_de_ronda(self, player, delta) * _vel_andar()
+		return
 	# viu o Maycow agora: ronda um pouco antes do primeiro golpe
 	if not _brigando:
 		_brigando = true

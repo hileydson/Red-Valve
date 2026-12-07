@@ -395,7 +395,7 @@ func forcar(id: String, valor: bool) -> void:
 		_ligar_com_dependencias(id)
 	else:
 		_desligar_com_dependentes(id)
-	SaveManager.save_game()
+	SaveManager.save_game("", false)
 
 
 func _ligar_com_dependencias(id: String) -> void:
@@ -462,7 +462,7 @@ func rotulo_poder(id: String) -> String:
 ## pelos eventos de `EVENTO_DO_PODER`.)
 func forcar_poder(id: String, valor: bool) -> void:
 	_escrever_poder(id, valor)
-	SaveManager.save_game()
+	SaveManager.save_game("", false)
 
 
 func _escrever_poder(id: String, valor: bool) -> void:

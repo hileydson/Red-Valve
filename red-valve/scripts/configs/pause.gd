@@ -1,13 +1,24 @@
 extends CanvasLayer
 
 @onready var resume: Button = $Control/VSplitContainer/resume
-@onready var salvar: Button = $Control/VSplitContainer/salvar
+@onready var carregar: Button = $Control/VSplitContainer/carregar
 
 ## A cena onde salvar a posicao exata faz sentido: so o mapa da cidade.
 const CENA_STAGE_1 := "res://scenes/stages/stage_1/stage_1.tscn"
 const MenuAnima := preload("res://scripts/ui/menu_anima.gd")
 
-var _aviso_salvo: Label
+## O "CARREGAR" DO PAUSE (2026-12-06): no lugar do antigo "Salvar", a lista
+## dos ultimos saves automaticos do slot (`SaveManager.historico_info`), do
+## mais novo pro mais velho. Escolher um pede confirmacao e abre aquele estado
+## inteiro. A gravacao da posicao exata na cidade, que era o "Salvar", agora
+## acontece ao SAIR (`_on_exit_pressed`).
+var _painel: Control
+var _lista: VBoxContainer
+var _confirma: VBoxContainer
+var _confirma_sim: Button
+var _confirma_nao: Button
+var _voltar: Button
+var _escolhido := -1
 ## O que marca a opção em foco (2026-12-04: a faixa escura era mais larga que
 ## o nome e ficava esquisita): uma seta vermelha à esquerda do NOME, balançando,
 ## e um traço embaixo dele da largura exata do texto, que se desenha da
@@ -42,6 +53,7 @@ func _ready() -> void:
 	_traco.color = COR_MARCA
 	_traco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$Control.add_child(_traco)
+	_monta_painel_carregar()
 
 
 ## Onde está o TEXTO da opção (não o botão inteiro), no espaço do $Control.
@@ -153,8 +165,18 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif self.visible and not _fechando:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B and event.pressed):
+			# com a lista do "Carregar" aberta, o B volta um passo dela
+			if is_instance_valid(_painel) and _painel.visible:
+				if _confirma.visible:
+					_cancela_confirmacao()
+				else:
+					_fecha_painel_carregar()
+				get_viewport().set_input_as_handled()
+				return
 			toogle_pause()
 			get_viewport().set_input_as_handled()
+			return
+		if is_instance_valid(_painel) and _painel.visible:
 			return
 		
 		# Verificação de sequência de debug: direita, direita, esquerda, esquerda, cima, cima, baixo, baixo
@@ -187,6 +209,9 @@ func _input(event: InputEvent) -> void:
 func toogle_pause():
 	if get_tree().paused:
 		GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/sair_menu.mp3")
+		if is_instance_valid(_painel) and _painel.visible:
+			_painel.visible = false
+			$Control.visible = true
 		get_tree().paused = false
 		_animar_fechamento()
 		# O B que fechou o menu é o mesmo botão do dash: sem isto o Maycow sai
@@ -198,7 +223,6 @@ func toogle_pause():
 		get_tree().paused = true
 		self.visible = true
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-		_atualiza_botao_salvar()
 		_abrindo = true
 		_animar_abertura()
 		if resume.has_focus():
@@ -215,6 +239,12 @@ func _on_resume_pressed() -> void:
 
 func _on_exit_pressed() -> void:
 	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item_voltar.mp3")
+	# Saindo na cidade, grava onde o Maycow esta' (era o antigo "Salvar" do
+	# pause): o "Carregar" do menu principal volta pra este ponto.
+	if pode_salvar():
+		var jogador := _pega_player()
+		if jogador:
+			SaveManager.save_player_position(jogador.global_position, jogador.global_rotation.y)
 	# Também limpa a cena que fica pausada por trás da arena do amuleto
 	GlobalUtils.cleanup_gameplay_leftovers()
 	self.visible = false
@@ -240,8 +270,8 @@ func _on_config_pressed() -> void:
 		# mas caso precise, aqui seria reconectado.
 
 
-## O botao "Salvar" fica sempre visivel, mas so clicavel fora do prologo, dentro do
-## mapa da cidade e com o Maycow normal (o de combate nao salva posicao).
+## Gravar a posicao exata ao sair so vale fora do prologo, dentro do mapa da
+## cidade e com o Maycow normal (o de combate nao salva posicao).
 func pode_salvar() -> bool:
 	if not SaveManager.prolog_finished:
 		return false
@@ -260,34 +290,150 @@ func _pega_player() -> Node3D:
 	return null
 
 
-func _atualiza_botao_salvar() -> void:
-	if is_instance_valid(salvar):
-		salvar.disabled = not pode_salvar()
-	if is_instance_valid(_aviso_salvo):
-		_aviso_salvo.visible = false
+# ----------------------------------------------------------- carregar
+
+func _monta_painel_carregar() -> void:
+	_painel = Control.new()
+	_painel.name = "PainelCarregar"
+	_painel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_painel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_painel.visible = false
+	add_child(_painel)
+	var caixa := VBoxContainer.new()
+	caixa.set_anchors_preset(Control.PRESET_CENTER)
+	caixa.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	caixa.grow_vertical = Control.GROW_DIRECTION_BOTH
+	caixa.custom_minimum_size = Vector2(620, 0)
+	caixa.add_theme_constant_override("separation", 14)
+	_painel.add_child(caixa)
+	var titulo := Label.new()
+	titulo.text = "PAUSE_LOAD_TITLE"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 34)
+	titulo.add_theme_color_override("font_color", COR_MARCA)
+	titulo.add_theme_color_override("font_outline_color", Color.BLACK)
+	titulo.add_theme_constant_override("outline_size", 6)
+	caixa.add_child(titulo)
+	_lista = VBoxContainer.new()
+	_lista.add_theme_constant_override("separation", 8)
+	caixa.add_child(_lista)
+	_confirma = VBoxContainer.new()
+	_confirma.add_theme_constant_override("separation", 10)
+	_confirma.visible = false
+	caixa.add_child(_confirma)
+	var pergunta := Label.new()
+	pergunta.text = "PAUSE_LOAD_CONFIRM"
+	pergunta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pergunta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pergunta.add_theme_font_size_override("font_size", 22)
+	_confirma.add_child(pergunta)
+	var botoes := HBoxContainer.new()
+	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
+	botoes.add_theme_constant_override("separation", 40)
+	_confirma.add_child(botoes)
+	_confirma_sim = _botao_do_painel("BTN_YES")
+	_confirma_sim.pressed.connect(_carrega_escolhido)
+	botoes.add_child(_confirma_sim)
+	_confirma_nao = _botao_do_painel("BTN_NO")
+	_confirma_nao.pressed.connect(_cancela_confirmacao)
+	botoes.add_child(_confirma_nao)
+	_voltar = _botao_do_painel("BTN_BACK")
+	_voltar.pressed.connect(_fecha_painel_carregar)
+	caixa.add_child(_voltar)
 
 
-func _on_salvar_pressed() -> void:
-	if not pode_salvar():
-		return
-	var player := _pega_player()
-	if player == null:
-		return
+func _botao_do_painel(texto: String) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_size_override("font_size", 22)
+	b.focus_entered.connect(func(): GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/mudar_selecao.mp3"))
+	b.mouse_entered.connect(func(): b.grab_focus())
+	return b
+
+
+func _on_carregar_pressed() -> void:
 	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item.mp3")
-	SaveManager.save_player_position(player.global_position, player.global_rotation.y)
-	_mostra_aviso_salvo()
+	for f in _lista.get_children():
+		f.queue_free()
+	var saves: Array = SaveManager.historico_info()
+	if saves.is_empty():
+		var vazio := Label.new()
+		vazio.text = "PAUSE_LOAD_EMPTY"
+		vazio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vazio.add_theme_font_size_override("font_size", 22)
+		_lista.add_child(vazio)
+	for info in saves:
+		var b := _botao_do_painel(_texto_do_save(info))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(_pede_confirmacao.bind(int(info["indice"])))
+		_lista.add_child(b)
+	_confirma.visible = false
+	_lista.visible = true
+	$Control.visible = false
+	_seta.visible = false
+	_painel.visible = true
+	await get_tree().process_frame
+	if _lista.get_child_count() > 0 and _lista.get_child(0) is Button:
+		(_lista.get_child(0) as Control).grab_focus()
+	else:
+		_voltar.grab_focus()
 
 
-func _mostra_aviso_salvo() -> void:
-	if not is_instance_valid(_aviso_salvo):
-		_aviso_salvo = Label.new()
-		_aviso_salvo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_aviso_salvo.add_theme_font_size_override("font_size", 20)
-		_aviso_salvo.add_theme_constant_override("outline_size", 4)
-		_aviso_salvo.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		_aviso_salvo.offset_top = 60.0
-		_aviso_salvo.offset_bottom = 100.0
-		_aviso_salvo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_aviso_salvo.text = "TXT_GAME_SAVED"
-		add_child(_aviso_salvo)
-	_aviso_salvo.visible = true
+## "1. CAPÍTULO 2 · Cidade" / "06/12 21:30 · Iron Rusks: 988 · mais recente"
+func _texto_do_save(info: Dictionary) -> String:
+	var linha_1 := "%d. %s" % [int(info["indice"]) + 1, tr(String(info["chapter"]))]
+	if String(info["local"]) != "":
+		linha_1 += " · " + tr(String(info["local"]))
+	var detalhes: Array[String] = []
+	var quando := float(info["salvo_em"])
+	if quando > 0.0:
+		var fuso := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+		var d := Time.get_datetime_dict_from_unix_time(int(quando) + fuso)
+		detalhes.append("%02d/%02d %02d:%02d" % [int(d["day"]), int(d["month"]), int(d["hour"]), int(d["minute"])])
+	detalhes.append(tr("SAVE_IRON_RUSKS") % int(info["iron_rusks"]))
+	if int(info["indice"]) == 0:
+		detalhes.append(tr("PAUSE_LOAD_RECENTE"))
+	return linha_1 + "\n" + " · ".join(detalhes)
+
+
+func _pede_confirmacao(indice: int) -> void:
+	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item.mp3")
+	_escolhido = indice
+	_lista.visible = false
+	_confirma.visible = true
+	_confirma_nao.grab_focus()
+
+
+func _cancela_confirmacao() -> void:
+	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item_voltar.mp3")
+	_confirma.visible = false
+	_lista.visible = true
+	var i := clampi(_escolhido, 0, maxi(_lista.get_child_count() - 1, 0))
+	if _lista.get_child_count() > i and _lista.get_child(i) is Button:
+		(_lista.get_child(i) as Control).grab_focus()
+	else:
+		_voltar.grab_focus()
+
+
+func _fecha_painel_carregar() -> void:
+	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item_voltar.mp3")
+	_painel.visible = false
+	$Control.visible = true
+	_seta.visible = true
+	carregar.grab_focus()
+
+
+func _carrega_escolhido() -> void:
+	if _escolhido < 0:
+		return
+	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/entrar_super.mp3")
+	_painel.visible = false
+	self.visible = false
+	# a cena que fica pausada atras da arena sai junto
+	GlobalUtils.cleanup_gameplay_leftovers()
+	if not SaveManager.carregar_do_historico(_escolhido):
+		self.visible = true
+		$Control.visible = true
+		_seta.visible = true
+		carregar.grab_focus()

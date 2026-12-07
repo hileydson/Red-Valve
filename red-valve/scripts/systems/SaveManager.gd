@@ -138,6 +138,11 @@ var poderes_cogblade: Array = []
 var habilidades: Dictionary = {}
 var iron_rusks_pending: int = 0 # Ganho na luta atual, ainda não somado visualmente no HUD
 var iron_rusks_display: int = 0 # Valor mostrado no canto da tela, só sobe com a animação de tally
+## O que os inimigos da arena deixaram nesta briga e o que a próxima contagem
+## de rusks mostra embaixo dela ({item: quantidade}). Só em memória — ver
+## `drops_da_arena.gd`.
+var drops_da_batalha: Dictionary = {}
+var drops_para_mostrar: Dictionary = {}
 
 var brightness_rect: ColorRect
 
@@ -154,6 +159,7 @@ var default_config = {
 	"aim_assist": true,
 	"aim_assist_strength": 0.1, # 0.1 = o mais fraco (o padrao do jogo), 2.0 = bem grudento (menu: 10-200%)
 	"balanco_corrida": true, # a câmera balança leve na corrida do Maycow normal (menu: Gameplay)
+	"balanco_intensidade": 1.0, # 0,05-1,0 do balanço acima (1 = o de sempre, o máximo)
 	"cel_shading": false,
 	"cel_shading_intensity": 0.65 # Faixa útil: 0.55 a 0.85 (ver menu de vídeo)
 }
@@ -487,7 +493,7 @@ func alterar_pelo_menu(chave: String, acao: Callable) -> void:
 		_alteracoes_do_menu.erase(chave)
 		_alteracoes_do_menu[chave] = acao
 	else:
-		save_game()
+		save_game("", false)
 
 
 ## O jogador escolheu o slot no menu principal: dali em diante grava nele, e o
@@ -602,23 +608,29 @@ func get_slots_info() -> Array:
 				if json.parse(content) == OK:
 					var data = json.get_data()
 					if typeof(data) == TYPE_DICTIONARY:
-						var ch = "TXT_PROLOGUE"
-						if data.get("prolog_finished", false):
-							ch = "TXT_CHAPTER_1"
-						if (data.get("eventos_concluidos", []) as Array).has("cap1_concluido"):
-							ch = "TXT_CHAPTER_2"
-						if (data.get("eventos_concluidos", []) as Array).has("cap2_concluido"):
-							ch = "TXT_CHAPTER_3"
-						if (data.get("eventos_concluidos", []) as Array).has("cap3_concluido"):
-							ch = "TXT_CHAPTER_4"
-						if (data.get("eventos_concluidos", []) as Array).has("cap4_concluido"):
-							ch = "TXT_CHAPTER_5"
+						var ch := _capitulo_do_save(data)
 						info.append({"empty": false, "slot": i, "chapter": ch,
 							"local": nome_do_local(str(data.get("current_stage", ""))),
 							"iron_rusks": int(data.get("iron_rusks", 0))})
 						continue
 		info.append({"empty": true, "slot": i, "chapter": "", "local": "", "iron_rusks": 0})
 	return info
+
+## Chave de tradução do capítulo em que o save parou.
+func _capitulo_do_save(data: Dictionary) -> String:
+	var ch := "TXT_PROLOGUE"
+	if data.get("prolog_finished", false):
+		ch = "TXT_CHAPTER_1"
+	var feitos: Array = data.get("eventos_concluidos", [])
+	if feitos.has("cap1_concluido"):
+		ch = "TXT_CHAPTER_2"
+	if feitos.has("cap2_concluido"):
+		ch = "TXT_CHAPTER_3"
+	if feitos.has("cap3_concluido"):
+		ch = "TXT_CHAPTER_4"
+	if feitos.has("cap4_concluido"):
+		ch = "TXT_CHAPTER_5"
+	return ch
 
 ## Chave de tradução do lugar onde o save parou (pela cena salva). Vazio se a
 ## cena não tiver nome conhecido; quem mostra decide o que fazer.
@@ -682,7 +694,14 @@ func _pode_virar_checkpoint(caminho: String) -> bool:
 ## `scene_path` explicito SEMPRE vence: quem passa um caminho a mao sabe onde
 ## quer que o jogador reapareca (o fim do prologo faz isso pra mandar pro
 ## stage_1). Sem ele, vale a cena atual — desde que ela sirva de checkpoint.
-func save_game(scene_path: String = ""):
+##
+## `empilhar` (2026-12-06): o save automatico (entrar num mapa, evento da
+## historia) vira tambem um ponto novo no HISTORICO do slot (os ultimos
+## `HISTORICO_MAX`, ver `_empilhar_no_historico`). Quem so' atualiza o save
+## (a ida e a volta da arena, a posicao gravada ao sair) passa false. Ajuste
+## de menu (equipar, atalho, tutorial, config) nao chama isto direto: passa
+## por `gravar_ajuste`, que espera a briga acabar.
+func save_game(scene_path: String = "", empilhar: bool = true):
 	if sem_slot_escolhido:
 		return
 	var temp_stage = current_stage
@@ -744,7 +763,9 @@ func save_game(scene_path: String = ""):
 		"eventos_concluidos": eventos_concluidos,
 		"poderes_cogblade": poderes_cogblade,
 		"habilidades": habilidades,
-		"config": config
+		"config": config,
+		# quando (relógio do sistema, UTC): a lista do "Carregar" do pause
+		"salvo_em": Time.get_unix_time_from_system()
 	}
 	
 	save_config() # Sempre salvar config junto
@@ -753,9 +774,221 @@ func save_game(scene_path: String = ""):
 	if file:
 		file.store_string(JSON.stringify(save_data))
 		file.close()
+		_ajuste_pendente = false
 		print("Game Saved in slot ", current_slot, "! Stage: ", current_stage)
+		if empilhar:
+			_empilhar_no_historico(save_data)
+
+
+# ------------------------------------------------- historico e ajustes
+
+## OS ULTIMOS 4 SAVES (2026-12-06). Cada slot guarda, alem do save de sempre
+## (`save_game_N.json`, o que o "Carregar" do menu principal e o game over
+## abrem), os ultimos `HISTORICO_MAX` saves AUTOMATICOS completos — tudo o que
+## o Maycow tinha e tudo o que ja tinha acontecido naquele instante — em
+## `save_game_N_historico.json`, do mais novo pro mais velho. O quinto empurra
+## o mais velho pra fora. E' a lista do "Carregar" do menu de pause.
+const HISTORICO_MAX := 4
+## Dois saves automaticos no mesmo mapa e em seguida (a cena que salva ao
+## abrir e o Maycow que salva 6 quadros depois) sao UM ponto: o segundo
+## substitui o primeiro.
+const HISTORICO_JUNTAR_MS := 20000
+## Depois de carregar, o save de entrada do mapa carregado nao e' ponto novo
+## (seria o mesmo estado repetido): ele e o que vier junto, no mesmo mapa e
+## dentro de `HISTORICO_JUNTAR_MS`, ficam fora do historico.
+const POS_CARGA_MS := 120000
+var _ultimo_empilhado_ms := -1
+var _carregou_ms := -1
+var _carregou_palco := ""
+var _pular_ate_ms := -1
+var _pular_palco := ""
+
+## Um ajuste esperando a briga acabar (ver `gravar_ajuste`).
+var _ajuste_pendente := false
+var _relogio_ajuste := 0.0
+
+
+func get_historico_path(slot_index: int = -1) -> String:
+	if slot_index == -1:
+		slot_index = current_slot
+	return "user://save_game_" + str(slot_index) + "_historico.json"
+
+
+## Os saves do historico do slot, do mais novo pro mais velho. Slot que ainda
+## nao tem historico (save de antes disto) comeca com o save de sempre.
+func ler_historico(slot_index: int = -1) -> Array:
+	var caminho := get_historico_path(slot_index)
+	if FileAccess.file_exists(caminho):
+		var f := FileAccess.open(caminho, FileAccess.READ)
+		if f:
+			var lido = JSON.parse_string(f.get_as_text())
+			f.close()
+			if typeof(lido) == TYPE_ARRAY:
+				var out: Array = []
+				for d in lido:
+					if typeof(d) == TYPE_DICTIONARY:
+						out.append(d)
+				return out
+	var principal := get_save_path(slot_index)
+	if FileAccess.file_exists(principal):
+		var f2 := FileAccess.open(principal, FileAccess.READ)
+		if f2:
+			var dado = JSON.parse_string(f2.get_as_text())
+			f2.close()
+			if typeof(dado) == TYPE_DICTIONARY:
+				return [dado]
+	return []
+
+
+func _gravar_historico(lista: Array) -> void:
+	var f := FileAccess.open(get_historico_path(), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(lista))
+		f.close()
+
+
+func apagar_historico(slot_id: int) -> void:
+	var caminho := get_historico_path(slot_id)
+	if FileAccess.file_exists(caminho):
+		DirAccess.remove_absolute(caminho)
+
+
+func _empilhar_no_historico(dado: Dictionary) -> void:
+	var agora := Time.get_ticks_msec()
+	var palco := String(dado.get("current_stage", ""))
+	if _carregou_ms >= 0:
+		var recem := agora - _carregou_ms < POS_CARGA_MS and palco == _carregou_palco
+		_carregou_ms = -1
+		if recem:
+			_pular_ate_ms = agora + HISTORICO_JUNTAR_MS
+			_pular_palco = palco
+			return
+	if agora < _pular_ate_ms and palco == _pular_palco:
+		return
+	var lista := ler_historico()
+	var copia: Dictionary = dado.duplicate(true)
+	var junta := not lista.is_empty() and _ultimo_empilhado_ms >= 0 \
+		and agora - _ultimo_empilhado_ms < HISTORICO_JUNTAR_MS \
+		and String((lista[0] as Dictionary).get("current_stage", "")) == palco
+	if junta:
+		lista[0] = copia
+	else:
+		lista.push_front(copia)
+	while lista.size() > HISTORICO_MAX:
+		lista.pop_back()
+	_ultimo_empilhado_ms = agora
+	_gravar_historico(lista)
+
+
+## O que a lista do "Carregar" do pause mostra de cada save do historico:
+## {indice, chapter, local, iron_rusks, salvo_em}.
+func historico_info() -> Array:
+	var out: Array = []
+	var lista := ler_historico()
+	for i in lista.size():
+		var d: Dictionary = lista[i]
+		out.append({"indice": i, "chapter": _capitulo_do_save(d),
+			"local": nome_do_local(str(d.get("current_stage", ""))),
+			"iron_rusks": int(d.get("iron_rusks", 0)),
+			"salvo_em": float(d.get("salvo_em", 0.0))})
+	return out
+
+
+## Volta pro save `indice` do historico: ele vira o save de sempre do slot
+## (o "Carregar" do menu principal e o game over passam a abrir ele) e a cena
+## dele abre. As opcoes de agora continuam valendo (nao voltam com o save).
+func carregar_do_historico(indice: int) -> bool:
+	var lista := ler_historico()
+	if indice < 0 or indice >= lista.size():
+		return false
+	var dado: Dictionary = (lista[indice] as Dictionary).duplicate(true)
+	dado["config"] = config
+	var f := FileAccess.open(get_save_path(), FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(dado))
+	f.close()
+	reviver_na_luta = ""
+	# vem do menu de pause, com a arvore pausada: a cena nova nasce rodando
+	var arvore := get_tree()
+	if arvore.paused and not arvore.scene_changed.is_connected(_despausar_na_cena_nova):
+		arvore.scene_changed.connect(_despausar_na_cena_nova, CONNECT_ONE_SHOT)
+	return load_game(current_slot)
+
+
+func _despausar_na_cena_nova() -> void:
+	get_tree().paused = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+## AJUSTE DE MENU (equipar, atalho, tutorial visto, arquivo, compra de
+## habilidade, opcoes). Fora de briga grava na hora, sem virar ponto novo do
+## historico. EM BRIGA NAO GRAVA (2026-12-06: "o que gasto na batalha e' gasto
+## pra sempre"): gravar ali carimbava no save o sangue perdido, as balas
+## gastas e a seringa usada no meio da luta, e morrer pro chefe carregava esse
+## estado — tentar de novo sem recurso nenhum. Fica pendente e grava sozinho
+## quando a briga acaba (`_process`); morrer antes descarta. So' as opcoes vao
+## pro disco na hora.
+func gravar_ajuste(scene_path: String = "") -> void:
+	if sem_slot_escolhido:
+		return
+	if em_batalha():
+		_ajuste_pendente = true
+		save_config()
+		_gravar_so_config_no_slot()
+		return
+	save_game(scene_path, false)
+
+
+## Briga rolando: a arena, a batalha forcada pelo toque, ou inimigo vivo perto
+## do Maycow (o mesmo `_em_combate` que liga a estamina, com a folga dele).
+func em_batalha() -> bool:
+	if not is_inside_tree():
+		return false
+	var cena := get_tree().current_scene
+	if cena != null and cena.scene_file_path.contains("/battlefield/"):
+		return true
+	if GlobalEvents.forced_battle_running or is_instance_valid(GlobalEvents.paused_scene_for_amulet):
+		return true
+	var jogador := _jogador_da_cena()
+	return jogador != null and jogador.get("_em_combate") == true
+
+
+## O ajuste adiado ainda leva as opcoes pro save do slot (o resto espera).
+func _gravar_so_config_no_slot() -> void:
+	var caminho := get_save_path()
+	if not FileAccess.file_exists(caminho):
+		return
+	var f := FileAccess.open(caminho, FileAccess.READ)
+	if f == null:
+		return
+	var dado = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(dado) != TYPE_DICTIONARY:
+		return
+	dado["config"] = config
+	var w := FileAccess.open(caminho, FileAccess.WRITE)
+	if w:
+		w.store_string(JSON.stringify(dado))
+		w.close()
+
+
+func _process(delta: float) -> void:
+	if not _ajuste_pendente:
+		return
+	_relogio_ajuste -= delta
+	if _relogio_ajuste > 0.0:
+		return
+	_relogio_ajuste = 0.5
+	if sem_slot_escolhido or em_batalha() or GlobalEvents.in_cutscene:
+		return
+	var jogador := _jogador_da_cena()
+	if jogador == null or int(jogador.current_health) <= 0:
+		return
+	save_game("", false)
 
 func delete_save(slot_id: int) -> void:
+	apagar_historico(slot_id)
 	var path = get_save_path(slot_id)
 	if FileAccess.file_exists(path):
 		var dir = DirAccess.open("user://")
@@ -765,6 +998,12 @@ func delete_save(slot_id: int) -> void:
 
 func load_game(slot_id: int = -1) -> bool:
 	sangue_entre_cenas = -1
+	# o que estava em curso na sessao (briga, contagem, ajuste adiado) e' da
+	# partida que esta sendo descartada
+	_ajuste_pendente = false
+	iron_rusks_pending = 0
+	drops_da_batalha = {}
+	drops_para_mostrar = {}
 	if slot_id != -1:
 		current_slot = slot_id
 		
@@ -852,7 +1091,7 @@ func load_game(slot_id: int = -1) -> bool:
 				if do_menu:
 					escolher_slot(current_slot)
 					if mudou_no_menu:
-						save_game()
+						save_game("", false)
 				
 				var destino: String = current_stage
 				if reviver_na_luta != "" and ResourceLoader.exists(reviver_na_luta):
@@ -860,6 +1099,9 @@ func load_game(slot_id: int = -1) -> bool:
 					repetindo_luta = true
 				reviver_na_luta = ""
 				if destino != "" and ResourceLoader.exists(destino):
+					# o save de entrada deste mapa nao e' ponto novo do historico
+					_carregou_ms = Time.get_ticks_msec()
+					_carregou_palco = current_stage
 					print("Game Loaded from slot ", current_slot, "! ", destino)
 					LoadingScreen.load_scene(destino)
 					return true
@@ -999,7 +1241,7 @@ func gravar_mapas() -> void:
 	# A mascara nao se perde: ela fica viva na sessao e entra no proximo save.
 	if current_stage == "":
 		return
-	save_game(current_stage)
+	gravar_ajuste(current_stage)
 
 
 
@@ -1008,9 +1250,11 @@ func gravar_mapas() -> void:
 ##   - o menu de pause, na opcao "Salvar";
 ##   - o amuleto, ao partir pra arena (`_grava_checkpoint_antes_da_arena`), pra
 ##     que fechar o jogo dentro da batalha devolva o jogador a este ponto.
+## Nao vira ponto novo do historico: quem quer isso (a entrada na floresta)
+## chama `save_game()` logo depois.
 func save_player_position(pos: Vector3, rot_y: float) -> void:
 	stage_1_saved_position = {"x": pos.x, "y": pos.y, "z": pos.z, "ry": rot_y}
-	save_game()
+	save_game("", false)
 
 
 ## Ha uma posicao gravada no stage_1 pela opcao "Salvar"?
@@ -1047,7 +1291,7 @@ func desbloquear_arquivo(id: String) -> bool:
 	if arquivos_desbloqueados.has(id):
 		return false
 	arquivos_desbloqueados.append(id)
-	save_game()
+	gravar_ajuste()
 	return true
 
 ## Marca o tutorial do amuleto como visto e grava na hora: e progresso de uma vez
@@ -1056,7 +1300,7 @@ func marcar_tutorial_amuleto_visto() -> void:
 	if tutorial_amuleto_visto:
 		return
 	tutorial_amuleto_visto = true
-	save_game()
+	gravar_ajuste()
 
 
 func tutorial_visto(id: String) -> bool:
@@ -1068,7 +1312,7 @@ func marcar_tutorial(id: String) -> void:
 	if tutoriais_vistos.has(id):
 		return
 	tutoriais_vistos.append(id)
-	save_game()
+	gravar_ajuste()
 
 
 ## A finalização (`player_finalizacao._matar`) liga isto só em volta do `die()`
@@ -1613,14 +1857,14 @@ func definir_atalho(direcao: String, item_id: String) -> void:
 		if atalhos[d] == item_id:
 			atalhos.erase(d)
 	atalhos[direcao] = item_id
-	save_game()
+	gravar_ajuste()
 
 
 func limpar_atalho(direcao: String) -> void:
 	if not atalhos.has(direcao):
 		return
 	atalhos.erase(direcao)
-	save_game()
+	gravar_ajuste()
 
 
 ## Em que direcional este item esta', ou "" se nao esta' em nenhum.

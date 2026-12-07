@@ -97,7 +97,7 @@ func _equipar_do_atalho(direcao: String) -> void:
 		return
 
 	SaveManager.equip_item(item_id)
-	SaveManager.save_game()
+	SaveManager.gravar_ajuste()
 
 	if is_instance_valid(player):
 		player.update_ammo_ui()

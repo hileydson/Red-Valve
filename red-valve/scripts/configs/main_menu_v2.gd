@@ -517,6 +517,8 @@ func _on_slot_selected(slot_id: int, is_new_game: bool) -> void:
 	if is_new_game:
 		SaveManager.reset_progress()
 		SaveManager.escolher_slot(slot_id)
+		# jogo novo: o historico de saves do slot comeca do zero
+		SaveManager.apagar_historico(slot_id)
 		SaveManager.save_game()
 		get_tree().change_scene_to_file("res://scenes/stages/stage_1/stage_1_cutscene_prologo.tscn")
 	else:

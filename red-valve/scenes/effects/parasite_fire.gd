@@ -458,6 +458,12 @@ func _update_materials() -> void:
 		var mi := _meshes[i]
 		if not is_instance_valid(mi):
 			continue
+		# Malha encolhida a zero (membro arrancado do vizinho, peça escondida
+		# por escala): sem inversa. Inverter assim mesmo cuspia um erro com
+		# backtrace POR QUADRO e POR MALHA — mais de mil por segundo com um
+		# vizinho na rua, e era isso que pesava a cidade (medido 2026-12-06).
+		if absf(mi.global_transform.basis.determinant()) < 1e-9:
+			continue
 		var mat := _mats[i]
 		mat.set_shader_parameter("ignite", _ignite)
 		var up: Vector3 = (mi.global_transform.basis.inverse() * Vector3.UP).normalized()

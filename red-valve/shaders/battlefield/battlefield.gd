@@ -22,6 +22,7 @@ var _rise_cam_time: float = 0.0
 ## Acabamento de cinema das cutscenes da arena: a intro da primeira vez (prologo),
 ## a subida do chao na chegada pelo amuleto e o golpe final em camera lenta.
 const FiltroCinema := preload("res://scripts/cutscenes/filtro_cinema.gd")
+const DropsDaArena := preload("res://scripts/stages/battlefield/drops_da_arena.gd")
 var filtro = null
 
 # Called when the node enters the scene tree for the first time.
@@ -33,8 +34,10 @@ func _ready() -> void:
 	# amuleto (e' ele que leva os inimigos pra ca'), entao ele chegava
 	# desarmado justo onde a arma serve. A volta desfaz isto sozinha.
 	SaveManager.entrar_na_arena()
-	SaveManager.save_game()
+	# a arena nao e' ponto novo do historico de saves (so' passagem)
+	SaveManager.save_game("", false)
 	SaveManager.iron_rusks_pending = 0
+	DropsDaArena.zerar()
 	GlobalEvents.set_high_nevoa()
 	GlobalEvents.is_maycow_normal = false
 	
@@ -112,6 +115,12 @@ func _ready() -> void:
 				# próximo frame do polling em _process), pra câmera lenta e afins já
 				# começarem ANTES da animação/som de morte do último inimigo tocar.
 				if enemy.has_signal("died") and not enemy.died.is_connected(_on_enemy_died):
+					# o que ele deixa vai pro inventário no fim da briga
+					# (`drops_da_arena.gd`); no prólogo, nada. Ligado ANTES do
+					# `_on_enemy_died`: a morte do último abre a sequência
+					# final, que entrega tudo — o drop dele tem de já estar lá.
+					if SaveManager.prolog_finished:
+						enemy.died.connect(func() -> void: DropsDaArena.registrar_morte(), CONNECT_ONE_SHOT)
 					enemy.died.connect(_on_enemy_died)
 				var enemy_script = _get_enemy_script(enemy)
 				if enemy_script:
@@ -245,6 +254,10 @@ func _check_all_dead() -> void:
 func _start_final_sequence() -> void:
 	final_sequence_started = true
 	GlobalEvents.in_cutscene = true
+	# venceu: o que os inimigos deixaram entra no inventário e aparece embaixo
+	# da contagem dos rusks na volta
+	if SaveManager.prolog_finished:
+		DropsDaArena.entregar()
 
 	# `in_cutscene` acima mata todo o input e so' volta la' embaixo, depois de
 	# uma espera longa E da troca de cena. Esta corrotina mora no no' da arena,

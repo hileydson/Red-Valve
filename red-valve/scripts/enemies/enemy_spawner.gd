@@ -172,8 +172,22 @@ var _player_retry := 0.0
 var _warned_no_nav := false
 var _capitulo := 0
 
+## Quem acha o spawner pra pedir o respiro depois da arena.
+const GRUPO := "enemy_spawner"
+## O RESPIRO DEPOIS DA BRIGA (2026-12-06: "acaba a batalha e imediatamente
+## nascem novos inimigos na frente do Maycow; ele não consegue sair do
+## lugar"). Acabou a briga — a volta da arena, ou o último inimigo da rua
+## morto —, nenhum tipo do raio nasce antes desta faixa (sorteada, vezes o
+## `_ritmo`), a seca recomeça do zero e o lekroso também espera um pouco.
+const RESPIRO_POS_BATALHA := Vector2(35.0, 60.0)
+const RESPIRO_LEKROSO := Vector2(16.0, 28.0)
+## Algum inimigo (fora os lekrosos) morreu desde a última conta: quando o
+## último cair, vem o respiro.
+var _morreu_alguem := false
+
 
 func _ready() -> void:
+	add_to_group(GRUPO)
 	_rng.randomize()
 	_monta_tipos()
 	if _tipos.is_empty():
@@ -195,7 +209,10 @@ func _ready() -> void:
 ## sem aparecer inimigo" — a FREQUENCIA voltou a 1, as faixas de sorteio
 ## abriram e a seca ficou sorteada; no Capítulo 1 tudo ainda anda `RITMO_CAP1`
 ## vezes mais devagar, "frenético demais para o início".)
-const FREQUENCIA := 1.0
+## (2026-12-06, segunda rodada: "30% menos" — FREQUENCIA 0,7. Ela entra no
+## `_ritmo`, então vale pra TODO relógio: intervalos, novidade, seca, raio da
+## missão do Jonny e o respiro dos lekrosos.)
+const FREQUENCIA := 0.7
 const RITMO_CAP1 := 1.4
 ## Espera antes do primeiro inimigo no Capítulo 1 (no lugar do `initial_delay`).
 const ESPERA_INICIAL_CAP1 := 45.0
@@ -233,7 +250,7 @@ const LEK_AUSENCIA := Vector2(8.0, 26.0)
 
 func _monta_tipos() -> void:
 	var cap := Eventos.capitulo_atual()
-	_ritmo = RITMO_CAP1 if cap == Eventos.CAPITULO_1 else 1.0
+	_ritmo = (RITMO_CAP1 if cap == Eventos.CAPITULO_1 else 1.0) / FREQUENCIA
 	if cap == Eventos.CAPITULO_1:
 		initial_delay = maxf(initial_delay, ESPERA_INICIAL_CAP1)
 	_registra_tipo("lekroso", null, LekrososPostos.PASTA + "lekroso_1.tscn",
@@ -362,8 +379,8 @@ func _missao_do_jonny() -> void:
 		tipo["raio"] = true
 		tipo["novidade"] = true
 		tipo["max_ativos"] = 1
-		tipo["min_intervalo"] = RAIO_INTERVALO.x
-		tipo["max_intervalo"] = RAIO_INTERVALO.y
+		tipo["min_intervalo"] = RAIO_INTERVALO.x / FREQUENCIA
+		tipo["max_intervalo"] = RAIO_INTERVALO.y / FREQUENCIA
 		# ja' cacando: o raio e' o aviso
 		tipo["aproximacao"] = 60.0
 		# o primeiro logo depois de sair, o outro um pouco depois
@@ -389,7 +406,7 @@ func _passo_da_seca(ppos: Vector3, passo: float) -> void:
 	_seca += passo
 	if _seca_limite < 0.0:
 		_seca_limite = _rng.randf_range(SECA_FAIXA.x, SECA_FAIXA.y) * _ritmo
-	if _seca < (SECA_MAX_MISSAO if _missao else _seca_limite):
+	if _seca < (SECA_MAX_MISSAO / FREQUENCIA if _missao else _seca_limite):
 		return
 	var melhor: Dictionary = {}
 	for tipo in _tipos:
@@ -542,8 +559,8 @@ func _registra_tipo(nome: String, cena: PackedScene, caminho_padrao: String,
 		"cena": pack,
 		"nome": nome,
 		"max_ativos": max_ativos,
-		"min_intervalo": min_intervalo / FREQUENCIA * _ritmo,
-		"max_intervalo": max_intervalo / FREQUENCIA * _ritmo,
+		"min_intervalo": min_intervalo * _ritmo,
+		"max_intervalo": max_intervalo * _ritmo,
 		"aproximacao": aproximacao,
 		"cooldown": initial_delay,
 	})
@@ -569,6 +586,9 @@ func _physics_process(delta: float) -> void:
 	var ppos := _player.global_position
 
 	_limpa_e_recolhe(ppos, cam)
+	if _morreu_alguem and _vivos(true) == 0:
+		_morreu_alguem = false
+		respiro_pos_batalha()
 
 	# Durante cutscene o relogio nem anda: um zumbi brotando no meio de um
 	# dialogo estraga a cena, e o jogador nao tem como reagir.
@@ -678,6 +698,9 @@ func _limpa_e_recolhe(ppos: Vector3, cam: Camera3D) -> void:
 		# Quem esta morrendo fica: cortar a animacao de morte no meio, ainda por
 		# cima logo depois do jogador matar o bicho, e pior que manter o corpo.
 		if "dead" in corpo and corpo.dead:
+			if reg.get("tipo") != "lekroso" and not reg.get("morte_contada", false):
+				reg["morte_contada"] = true
+				_morreu_alguem = true
 			continue
 
 		var d := ppos.distance_to(corpo.global_position)
@@ -977,6 +1000,24 @@ func _acha_player() -> Node3D:
 ## Quantos inimigos deste spawner estao vivos agora.
 func active_count() -> int:
 	return _vivos()
+
+
+## A briga acabou (ver `RESPIRO_POS_BATALHA`). Chamado sozinho quando o
+## ultimo inimigo da rua morre e, pelo grupo, na volta da arena
+## (`player_amulet.play_return_from_arena_effect`).
+func respiro_pos_batalha() -> void:
+	var espera := _rng.randf_range(RESPIRO_POS_BATALHA.x, RESPIRO_POS_BATALHA.y) * _ritmo
+	for tipo in _tipos:
+		if tipo["nome"] == "lekroso":
+			tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(RESPIRO_LEKROSO.x, RESPIRO_LEKROSO.y) * _ritmo)
+		else:
+			tipo["cooldown"] = maxf(float(tipo["cooldown"]), espera * _rng.randf_range(1.0, 1.25))
+	# a seca só começa a contar depois do respiro (senão ela forçava o próximo
+	# raio antes da hora)
+	_seca = -espera
+	_seca_limite = -1.0
+	if debug_log:
+		print("EnemySpawner: respiro pos-batalha de ", int(espera), " s.")
 
 
 ## Apaga todos os que ainda estao aqui e segura os proximos por `pausa`

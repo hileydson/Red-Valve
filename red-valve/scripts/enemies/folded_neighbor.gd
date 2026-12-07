@@ -95,6 +95,7 @@ const FX := preload("res://scripts/effects/seraph_fx.gd")
 const NFX := preload("res://scripts/effects/neighbor_fx.gd")
 const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
+const FocoNoPlayer := preload("res://scripts/enemies/foco_no_player.gd")
 
 const Coro := preload("res://scripts/effects/neighbor_choir.gd")
 const Semente := preload("res://scripts/effects/neighbor_stalk.gd")
@@ -1608,6 +1609,17 @@ func _pensa(delta: float) -> void:
 	# rosto no jogador só vale parado — os dois juntos davam ~20° de lado
 	if Vector2(velocity.x, velocity.z).length() < 0.6:
 		_encara(_ponto_de_mira(), delta)
+
+	# um de cada vez (`foco_no_player.gd`): sem a vez, nem dobra nem poder —
+	# ronda o Maycow
+	if not FocoNoPlayer.tem_vez(self, player):
+		var rumo := FocoNoPlayer.rumo_de_ronda(self, player, delta)
+		if rumo.length() < 0.1:
+			velocity.x = move_toward(velocity.x, 0.0, _velocidade_atual() * 2.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, _velocidade_atual() * 2.0 * delta)
+		else:
+			_caminha(rumo.normalized(), _velocidade_atual() * 0.6 * rumo.length(), delta)
+		return
 
 	# A dobra de reposicionamento: de tempos em tempos ele simplesmente NAO
 	# esta mais onde estava. Vem antes dos poderes porque o reposicionamento e'

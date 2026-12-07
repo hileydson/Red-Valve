@@ -92,7 +92,7 @@ static func comprar(id: String) -> bool:
 	if c <= 0 or not SaveManager.gastar_iron_rusks(c):
 		return false
 	SaveManager.habilidades[id] = nivel(id) + 1
-	SaveManager.save_game()
+	SaveManager.gravar_ajuste()
 	return true
 
 

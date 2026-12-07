@@ -932,7 +932,7 @@ func execute_action() -> void:
 			# a seringa com o sangue cheio: nada a fazer, nada se gasta
 			GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/negacao.mp3")
 			return
-		SaveManager.save_game()
+		SaveManager.gravar_ajuste()
 		close_action_menu()
 		
 	# Equipar [1]
@@ -944,7 +944,7 @@ func execute_action() -> void:
 				SaveManager.unequip_item(item_id)
 			else:
 				SaveManager.equip_item(item_id)
-			SaveManager.save_game()
+			SaveManager.gravar_ajuste()
 			get_tree().call_group("player", "update_ammo_ui")
 			get_tree().call_group("player", "update_equipment_visuals")
 		close_action_menu()

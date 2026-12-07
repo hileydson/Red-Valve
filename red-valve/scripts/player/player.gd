@@ -3034,7 +3034,8 @@ func head_bob(delta: float):
 
 ## O BALANÇO DA CORRIDA (2026-12-06): correndo, o Maycow normal leva a câmera
 ## num balanço leve — inclina pros lados a cada passada e cabeceia no passo.
-## Entra e sai suave, e o menu (Gameplay) desliga (`config.balanco_corrida`).
+## Entra e sai suave, e o menu (Gameplay) desliga (`config.balanco_corrida`)
+## e dosa (`config.balanco_intensidade`, 1 = o máximo, o balanço de antes).
 ## É somado por DIFERENÇA ao giro da câmera (o que se pôs no quadro anterior
 ## sai antes de entrar o novo): quem mexe no giro dela continua mandando.
 const BALANCO_ROLAGEM := 0.014
@@ -3058,7 +3059,8 @@ func _balanco_da_corrida(delta: float, cam_atual: Camera3D) -> void:
 	var novo := Vector2.ZERO
 	if _balanco_peso > 0.0:
 		var fase: float = float(t_bob) * float(bob_freq)
-		novo = Vector2(sin(fase * 0.5) * BALANCO_ROLAGEM, -absf(sin(fase)) * BALANCO_CABECEIO) * _balanco_peso
+		var dose := clampf(float(SaveManager.config.get("balanco_intensidade", 1.0)), 0.0, 1.0)
+		novo = Vector2(sin(fase * 0.5) * BALANCO_ROLAGEM, -absf(sin(fase)) * BALANCO_CABECEIO) * _balanco_peso * dose
 	cam_atual.rotation.z += novo.x - _balanco_aplicado.x
 	cam_atual.rotation.x += novo.y - _balanco_aplicado.y
 	_balanco_aplicado = novo

@@ -23,6 +23,7 @@ extends CharacterBody3D
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
 const GrabDoPlayer := preload("res://scripts/player/player_grab.gd")
+const FocoNoPlayer := preload("res://scripts/enemies/foco_no_player.gd")
 
 @onready var player = get_tree().get_first_node_in_group("player")
 
@@ -324,7 +325,10 @@ func _physics_process(delta: float) -> void:
 		# andando direto para o jogador até encostar de verdade (distancia <= 0.6).
 		var em_alcance_perseguicao: bool = distancia_to_player < distance_to_aproach
 		var precisa_andar: bool = distancia_to_player > 0.6
-		if em_alcance_perseguicao and precisa_andar:
+		# um de cada vez (`foco_no_player.gd`): sem a vez, ronda o Maycow
+		if em_alcance_perseguicao and not FocoNoPlayer.tem_vez(self, player):
+			_rondar_o_foco(delta)
+		elif em_alcance_perseguicao and precisa_andar:
 			
 			# O poder de defesa tem prioridade: quando o tempo dele vence, o
 			# inimigo levanta a esfera em vez de atacar naquele momento.
@@ -401,6 +405,26 @@ func _physics_process(delta: float) -> void:
 	# 5. Move o corpo físico
 	_trava_no_lugar_se_preso()
 	move_and_slide()
+
+
+## Esperando a vez (`foco_no_player.gd`): anda na roda em volta do Maycow, de
+## frente pra onde vai; parado, olha pra ele. Sem golpe nenhum.
+func _rondar_o_foco(delta: float) -> void:
+	var rumo := FocoNoPlayer.rumo_de_ronda(self, player, delta)
+	velocity.x = lerp(velocity.x, rumo.x * SPEED, delta * ACCEL)
+	velocity.z = lerp(velocity.z, rumo.z * SPEED, delta * ACCEL)
+	var olhar: Vector3 = player.global_position
+	if rumo.length() >= 0.25:
+		olhar = global_position + rumo
+	olhar.y = global_position.y
+	if global_position.distance_to(olhar) > 0.2:
+		global_rotation.y = lerp_angle(global_rotation.y, atan2(-(olhar.x - global_position.x), -(olhar.z - global_position.z)), clampf(delta * 6.0, 0.0, 1.0))
+	if rumo.length() < 0.25 or preso_no_lugar:
+		steps.stop()
+		_travel("idle")
+	elif steps.playing == false and !dead:
+		steps.play()
+		_travel("walk")
 
 
 ## Passeio de quem não enxerga o Maycow: vai até um ponto de rua sorteado

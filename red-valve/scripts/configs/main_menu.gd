@@ -80,7 +80,7 @@ func _on_config_pressed() -> void:
 		# Sobrescreve o comportamento de voltar dinamicamente para o Main Menu
 		config_menu.back_btn.pressed.disconnect(config_menu._on_back_pressed)
 		config_menu.back_btn.pressed.connect(func():
-			SaveManager.save_game()
+			SaveManager.gravar_ajuste()
 			$Control.visible = true
 			$Control/VBoxContainer/config.grab_focus()
 			config_menu.queue_free()

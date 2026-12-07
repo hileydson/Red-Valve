@@ -132,6 +132,14 @@ const MUNICAO_DA_MATA := [
 	["floresta_municao_3", Vector2(0.5, -0.8), 5, "municao"],
 	["floresta_mk3_municao_4", Vector2(0.69, 0.8), 18, "mk3_municao"],
 	["floresta_municao_5", Vector2(0.9, 0.8), 5, "municao"],
+	# (2026-12-06: "umas 6 balas pra shotgun, além das que já tem, espalhe")
+	# seis pacotes de cartucho, alternando o lado, do começo ao fim da mata
+	["floresta_shotgun_municao_1", Vector2(0.05, 0.8), 2, "shotgun_municao"],
+	["floresta_shotgun_municao_2", Vector2(0.22, -0.8), 2, "shotgun_municao"],
+	["floresta_shotgun_municao_3", Vector2(0.42, 0.8), 2, "shotgun_municao"],
+	["floresta_shotgun_municao_4", Vector2(0.6, -0.8), 2, "shotgun_municao"],
+	["floresta_shotgun_municao_5", Vector2(0.78, -0.8), 2, "shotgun_municao"],
+	["floresta_shotgun_municao_6", Vector2(0.96, 0.8), 2, "shotgun_municao"],
 ]
 ## O chão da mata é o Terrain3D, e a colisão dele só existe perto da câmera:
 ## um lekroso posto a 300 m caía pelo mundo. Cada um nasce quando o Maycow

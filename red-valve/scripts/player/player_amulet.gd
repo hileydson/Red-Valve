@@ -1221,6 +1221,8 @@ func play_return_from_arena_effect() -> void:
 
 	player.is_playing_return_effect = true
 	_carencia_apos_voltar()
+	# a briga acabou: a rua respira antes do próximo inimigo (2026-12-06)
+	get_tree().call_group("enemy_spawner", "respiro_pos_batalha")
 	GlobalUtils.vibrate_controller(null, 0.8, 0.8, 1.0)
 	# Sem tremor de camera aqui: a volta da arena e o flash + camera lenta +
 	# motion blur, e o shake (que mexe em h_offset/v_offset da camera do player,
@@ -1262,7 +1264,8 @@ func play_return_from_arena_effect() -> void:
 
 	await _play_iron_rusks_tally()
 
-	SaveManager.save_game()
+	# a volta da arena atualiza o save, sem virar ponto novo do historico
+	SaveManager.save_game("", false)
 
 ## Liga a carência de dano da volta e a desliga sozinha depois.
 ##
@@ -1288,11 +1291,18 @@ var contando_rusks := false
 
 func _play_iron_rusks_tally() -> void:
 	var earned = SaveManager.iron_rusks_pending
-	if earned <= 0: return
+	if earned <= 0 and SaveManager.drops_para_mostrar.is_empty(): return
 	if not is_instance_valid(player.iron_rusks_value_label): return
 
 	var target_layer = player.iron_rusks_value_label.get_parent()
 	if not target_layer: return
+
+	# o que os inimigos da arena deixaram (`drops_da_arena.gd`): embaixo da
+	# contagem, ícone e quantidade de cada coisa
+	if not SaveManager.drops_para_mostrar.is_empty():
+		_mostra_drops(target_layer, SaveManager.drops_para_mostrar)
+		SaveManager.drops_para_mostrar = {}
+	if earned <= 0: return
 
 	contando_rusks = true
 	# veio de finalização: o número sai maior e vermelho (2026-12-06)
@@ -1336,6 +1346,56 @@ func _play_iron_rusks_tally() -> void:
 	var pop_tween = create_tween().set_ignore_time_scale(true)
 	pop_tween.tween_property(player.iron_rusks_value_label, "scale", Vector2(1.4, 1.4), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pop_tween.tween_property(player.iron_rusks_value_label, "scale", Vector2(1.0, 1.0), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+
+
+## A fileira do que entrou no inventário, no meio da tela, logo abaixo da
+## contagem dos rusks: ícone do item e a quantidade. Aparece com a contagem,
+## fica um pouco e some sozinha (tempo real: a volta da arena é câmera lenta).
+const DROPS_NA_TELA := 3.4
+
+func _mostra_drops(camada: Node, drops: Dictionary) -> void:
+	var linha := HBoxContainer.new()
+	linha.name = "DropsDaArena"
+	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.add_theme_constant_override("separation", 42)
+	linha.anchor_left = 0.0
+	linha.anchor_right = 1.0
+	linha.anchor_top = 0.5
+	linha.anchor_bottom = 0.5
+	linha.offset_top = 118.0
+	linha.offset_bottom = 198.0
+	for id in drops:
+		var info: Dictionary = SaveManager.item_db.get(String(id), {})
+		var par := HBoxContainer.new()
+		par.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		par.alignment = BoxContainer.ALIGNMENT_CENTER
+		par.add_theme_constant_override("separation", 10)
+		var icone := TextureRect.new()
+		icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icone.custom_minimum_size = Vector2(76, 76)
+		icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var caminho := String(info.get("icon_path", ""))
+		if caminho != "" and ResourceLoader.exists(caminho):
+			icone.texture = load(caminho)
+		par.add_child(icone)
+		var qtd := Label.new()
+		qtd.text = "x%d" % int(drops[id])
+		qtd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		qtd.add_theme_font_size_override("font_size", 46)
+		qtd.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75, 1.0))
+		qtd.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+		qtd.add_theme_constant_override("outline_size", 9)
+		par.add_child(qtd)
+		linha.add_child(par)
+	linha.modulate.a = 0.0
+	camada.add_child(linha)
+	var tw := linha.create_tween().set_ignore_time_scale(true)
+	tw.tween_property(linha, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(DROPS_NA_TELA)
+	tw.tween_property(linha, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(linha.queue_free)
 
 
 func _create_warp_overlay() -> ColorRect:

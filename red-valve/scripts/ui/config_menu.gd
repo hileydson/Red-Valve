@@ -314,6 +314,8 @@ var aim_assist_label: Label
 var aim_assist_check: Interruptor
 var balanco_check: Interruptor
 var balanco_label: Label
+var balanco_intensidade_slider: HSlider
+var balanco_intensidade_label: Label
 var aim_strength_label: Label
 var aim_strength_slider: HSlider
 
@@ -1041,8 +1043,20 @@ func _build_gameplay_tab():
 
 	# Balanço da câmera na corrida (Maycow normal)
 	balanco_check = _interruptor(SaveManager.config.get("balanco_corrida", true))
-	balanco_check.toggled.connect(func(ligado: bool) -> void: SaveManager.config["balanco_corrida"] = ligado)
+	balanco_check.toggled.connect(func(ligado: bool) -> void:
+		SaveManager.config["balanco_corrida"] = ligado
+		_update_balanco_ui())
 	balanco_label = _linha(vbox, tr("CONFIG_BALANCO_CORRIDA"), balanco_check)
+
+	# Intensidade do balanço (só faz efeito com ele ligado). 100% é o balanço
+	# de antes, o máximo (2026-12-06).
+	balanco_intensidade_slider = _slider(5, 100, 5, round(float(SaveManager.config.get("balanco_intensidade", 1.0)) * 100.0))
+	var valor_balanco := _valor("%d%%" % int(balanco_intensidade_slider.value))
+	balanco_intensidade_slider.value_changed.connect(func(v: float) -> void:
+		SaveManager.config["balanco_intensidade"] = v / 100.0
+		_pipocar_valor(valor_balanco, "%d%%" % int(v)))
+	balanco_intensidade_label = _linha(vbox, tr("CONFIG_BALANCO_INTENSIDADE"), balanco_intensidade_slider, valor_balanco)
+	_update_balanco_ui()
 
 	# Assistente de mira
 	aim_assist_check = _interruptor(SaveManager.config.get("aim_assist", true))
@@ -1068,6 +1082,15 @@ func _on_aim_strength_changed(value: float) -> void:
 	# O slider trabalha em 10-200% pra ficar legível; o componente usa 0.1-2.0.
 	SaveManager.config["aim_assist_strength"] = value / 100.0
 	_update_aim_assist_ui()
+
+func _update_balanco_ui() -> void:
+	if not is_instance_valid(balanco_intensidade_slider): return
+	var on: bool = SaveManager.config.get("balanco_corrida", true)
+	balanco_intensidade_slider.editable = on
+	balanco_intensidade_slider.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_NONE
+	if is_instance_valid(balanco_intensidade_label):
+		balanco_intensidade_label.text = tr("CONFIG_BALANCO_INTENSIDADE")
+		_apagar_linha(balanco_intensidade_label, not on)
 
 func _update_aim_assist_ui() -> void:
 	if not is_instance_valid(aim_strength_slider): return
@@ -1763,6 +1786,7 @@ func _on_lang_selected(index: int) -> void:
 
 	if is_instance_valid(aim_assist_label): aim_assist_label.text = tr("CONFIG_AIM_ASSIST")
 	if is_instance_valid(balanco_label): balanco_label.text = tr("CONFIG_BALANCO_CORRIDA")
+	if is_instance_valid(balanco_intensidade_label): balanco_intensidade_label.text = tr("CONFIG_BALANCO_INTENSIDADE")
 	for chave in [aim_assist_check, balanco_check, cel_check]:
 		var i := chave as Interruptor
 		if is_instance_valid(i):
@@ -1797,7 +1821,7 @@ func _on_run_selected(index: int) -> void:
 	else: SaveManager.config["run_mode"] = "toggle"
 
 func _on_back_pressed() -> void:
-	SaveManager.save_game()
+	SaveManager.gravar_ajuste()
 	
 	var pause_node = get_parent().get_node_or_null("Pause")
 	if pause_node:

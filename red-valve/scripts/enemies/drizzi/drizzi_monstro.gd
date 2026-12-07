@@ -64,7 +64,8 @@ const ROLAR_VEL := 7.5
 const ROLAR_RAIO := 0.42
 const ROLAR_PASSADAS := 2
 const DANO_ROLAR := 14
-const DANO_BOTE := 11
+## (2026-12-06: "o dash de bem longe tira muito pouco sangue" — era 11)
+const DANO_BOTE := 3
 ## A voz solta (ela resmunga, geme e guincha flutuando).
 const INTERVALO_VOZ := Vector2(2.5, 5.0)
 ## Quanto dura cada jeito ("roda" em volta dele ou "longe").

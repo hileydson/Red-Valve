@@ -40,6 +40,7 @@ class_name ShadowRock
 
 const ShadowRoads := preload("res://scripts/npcs/shadow_roads.gd")
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
+const FocoNoPlayer := preload("res://scripts/enemies/foco_no_player.gd")
 const FX := preload("res://scripts/effects/seraph_fx.gd")
 const RockFX := preload("res://scripts/effects/rock_fx.gd")
 const Pedregulho := preload("res://scripts/effects/rock_boulder.gd")
@@ -864,6 +865,16 @@ func _pensa(delta: float) -> void:
 		return
 
 	_encara(player.global_position, delta)
+
+	# um de cada vez (`foco_no_player.gd`): sem a vez, nada de poder — ronda
+	if not FocoNoPlayer.tem_vez(self, player):
+		var rumo := FocoNoPlayer.rumo_de_ronda(self, player, delta)
+		if rumo.length() < 0.1:
+			velocity.x = move_toward(velocity.x, 0.0, chase_speed * 2.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, chase_speed * 2.0 * delta)
+		else:
+			_caminha(rumo.normalized(), chase_speed * 0.5 * rumo.length(), delta)
+		return
 
 	if _respiro <= 0.0:
 		var escolha: int = _escolhe_poder(d)

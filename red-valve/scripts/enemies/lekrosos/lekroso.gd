@@ -1105,7 +1105,9 @@ func die() -> void:
 	# over carregar o save, nao pode ressuscitar este aqui)
 	if id_save != "":
 		_lembrar()
-		SaveManager.save_game()
+		# (2026-12-06) em briga o save espera ela acabar: morrer antes
+		# volta tudo pro estado de quando a briga começou, este junto
+		SaveManager.gravar_ajuste()
 	died.emit()
 	SaveManager.add_iron_rusks(iron_rusks_value)
 	som_passos.stop()

@@ -4,6 +4,7 @@ BTN_START,Start,Iniciar,Comenzar,开始,スタート,Inizia
 BTN_EXIT,Exit,Sair,Salir,退出,終了,Esci
 BTN_RESUME,Resume,Continuar,Continuar,继续,再開,Riprendi
 BTN_SAVE,Save,Salvar,Guardar,保存,セーブ,Salva
+BTN_LOAD,Load,Carregar,Cargar,读取,ロード,Carica
 TXT_GAME_SAVED,Game saved!,Jogo salvo!,¡Partida guardada!,游戏已保存！,セーブしました！,Partita salvata!
 TXT_HOUSE_TV,I left the TV on...,Esqueci a televisão ligada...,Dejé la tele encendida...,我把电视开着没关……,テレビをつけっぱなしにしてた…,Ho lasciato la TV accesa...
 PROMPT_ANSWER_PHONE,Answer phone?,Atender telefone?,¿Contestar el teléfono?,接电话？,電話に出ますか？,Rispondere al telefono?
@@ -714,6 +715,10 @@ SAVE_LOCAL_INFERNO_3,Hell 3,Inferno 3,Infierno 3,地狱 3,地獄3,Inferno 3
 SAVE_LOCAL_INFERNO_4,Hell 4,Inferno 4,Infierno 4,地狱 4,地獄4,Inferno 4
 SAVE_LOCAL_ARENA,Arena,Arena,Arena,竞技场,アリーナ,Arena
 SAVE_IRON_RUSKS,Iron Rusks: %d,Iron Rusks: %d,Iron Rusks: %d,Iron Rusk：%d,Iron Rusk：%d,Iron Rusk: %d
+PAUSE_LOAD_TITLE,Latest Saves,Últimos Saves,Últimas partidas guardadas,最近的存档,最近のセーブ,Ultimi salvataggi
+PAUSE_LOAD_EMPTY,No saves yet.,Nenhum save ainda.,Aún no hay partidas guardadas.,还没有存档。,セーブデータがまだありません。,Ancora nessun salvataggio.
+PAUSE_LOAD_RECENTE,most recent,mais recente,más reciente,最新,最新,più recente
+PAUSE_LOAD_CONFIRM,Load this save? Progress made since then will be lost.,Carregar este save? O progresso feito desde então será perdido.,¿Cargar esta partida? Se perderá el progreso hecho desde entonces.,读取这个存档？之后取得的进度将会丢失。,このセーブをロードしますか？それ以降の進行は失われます。,Caricare questo salvataggio? I progressi fatti da allora andranno persi.
 PROMPT_ABRIR_GAVETA,Open the drawer?,Abrir a gaveta?,¿Abrir el cajón?,打开抽屉？,引き出しを開けますか？,Aprire il cassetto?
 PICKUP_PISTOL_JIMMY,"You found Jimmy's pistol, The Negotiator. Equip it in the menu to carry it in your hand.","Você achou a pistola do Jimmy, a The Negotiator. Equipe ela no menu para levá-la na mão.","Encontraste la pistola de Jimmy, The Negotiator. Equípala en el menú para llevarla en la mano.",你找到了吉米的手枪 The Negotiator。在菜单中装备它，就能拿在手上。,ジミーのピストル、The Negotiator を見つけた。メニューで装備すると手に持てる。,"Hai trovato la pistola di Jimmy, The Negotiator. Equipaggiala nel menu per tenerla in mano."
 DEBUG_EVENT_PICKUP_JIMMY_AMMO,Pickup: Ammo in Jimmy's Drawer,Pickup: Munição na Gaveta do Jimmy,Objeto: munición en el cajón de Jimmy,拾取：吉米抽屉里的弹药,入手：ジミーの引き出しの弾薬,Raccolta: munizioni nel cassetto di Jimmy
@@ -1062,4 +1067,5 @@ TUTORIAL_RODA_3,A quick press still opens the inventory.,Um toque rápido contin
 DICA_CORRER_PAD,Hold RB to run,Segure RB para correr,Mantén RB para correr,按住 RB 奔跑,RBを長押しで走る,Tieni premuto RB per correre
 DICA_CORRER_KEY,Hold Shift to run,Segure Shift para correr,Mantén Shift para correr,按住 Shift 奔跑,Shiftを長押しで走る,Tieni premuto Shift per correre
 CONFIG_BALANCO_CORRIDA,Camera Sway While Running,Balanço da Câmera ao Correr,Balanceo de cámara al correr,奔跑时镜头晃动,走行時のカメラの揺れ,Oscillazione della visuale in corsa
+CONFIG_BALANCO_INTENSIDADE,Running Sway Intensity,Intensidade do Balanço,Intensidad del balanceo,晃动强度,揺れの強さ,Intensità dell'oscillazione
 MAP_SAIDA_CURTA,EXIT,SAÍDA,SALIDA,出口,出口,USCITA

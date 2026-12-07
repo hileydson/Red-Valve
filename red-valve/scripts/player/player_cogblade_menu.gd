@@ -126,7 +126,7 @@ func _empunhar_cogblade() -> void:
 	if player.is_reloading:
 		return
 	SaveManager.equip_item("cogblade")
-	SaveManager.save_game()
+	SaveManager.gravar_ajuste()
 	player.update_ammo_ui()
 	player.update_equipment_visuals()
 	_tocar_som(SOM_EMPUNHAR, randf_range(1.1, 1.2), -5.0)
