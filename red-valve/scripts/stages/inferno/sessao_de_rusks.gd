@@ -10,7 +10,8 @@ extends Node3D
 ##
 ##   - Capítulo 4 (Maycow normal): o amuleto VALE aqui enquanto a sessão
 ##     estiver ligada (`SaveManager.juntando_rusks`) — marca o inimigo, leva pra
-##     arena, volta com os rusks;
+##     arena, volta com os rusks. Menos nos infernos 3 e 4 (2026-12-07): lá o
+##     amuleto não leva ninguém, e os rusks saem das mortes como no Cap. 5;
 ##   - Capítulo 5 (parasita): matar já paga os rusks (ver `rusks_ao_morrer`
 ##     em `inimigo_paga_rusks.gd`).
 ##
@@ -91,7 +92,7 @@ func _ligar(sim: bool) -> void:
 
 func _avisar() -> void:
 	var chave := "AVISO_RUSKS_ARENA_PAD" if GlobalEvents.usando_controle else "AVISO_RUSKS_ARENA_KEY"
-	if not GlobalEvents.is_maycow_normal:
+	if not GlobalEvents.is_maycow_normal or not SaveManager.amuleto_disponivel():
 		chave = "AVISO_RUSKS_DERROTAR"
 	GlobalUtils.show_center_message("sessao_rusks", tr(chave), 18, 6.0)
 

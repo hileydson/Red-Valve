@@ -2505,6 +2505,10 @@ func _physics_process(delta: float) -> void:
 			# na rua, com ele fora do pescoço, o aviso é outro: falta pôr (R3 / H)
 			elif Eventos.levando_jimmy():
 				GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_CAP5_AMULETO"))
+			# nos infernos 3 e 4 ele não leva ninguém pra arena (pôr no pescoço
+			# não muda nada, então nada de "aperte R3")
+			elif SaveManager.nos_infernos_3_e_4():
+				GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_AMULETO_NOS_INFERNOS"))
 			else:
 				GlobalUtils.mostrar_aviso_no_mapa(tr("AVISO_AMULETO_GUARDADO" if SaveManager.realidade_normal() \
 					else "AVISO_AMULETO_INDISPONIVEL"))

@@ -253,6 +253,7 @@ static func povoar(cena: Node3D) -> void:
 		else:
 			Municao.espalhar(cena, tudo[0], false, true)
 	_fartura_do_capitulo_5(cena)
+	_reforco_dos_infernos_3_e_4(cena)
 	if not tudo[1].is_empty():
 		LekrososPostos.espalhar(cena, tudo[1])
 	var usados := {}
@@ -308,6 +309,56 @@ static func _fartura_do_capitulo_5(cena: Node3D) -> void:
 			itens.append([id, p + Vector3(1.6 * lado, 2.0, 0.9 * lado), int(tipo[1]), String(tipo[0])])
 			k += 1
 	Municao.espalhar(cena, itens, false, true)
+
+
+## O REFORÇO DOS INFERNOS 3 E 4 (2026-12-07: "não deixe usar o amuleto pra
+## levar inimigos pra arena, mas espalhe balas e seringas de sangue pelo
+## cenário, pois tem poucas pros inimigos que estão ali"): um item junto de
+## CADA marcador de inimigo do caminho, girando entre a munição das armas que
+## ele tem (a Granola fica de fora: é rara) e, a cada `REFORCO_SERINGA_A_CADA`,
+## uma seringa de sangue. O id leva o capítulo: pegou, não volta naquele
+## capítulo, mas a visita do capítulo seguinte acha o caminho abastecido.
+const CENAS_DO_REFORCO := {
+	"res://scenes/stages/inferno_3/inferno_3.tscn": "reforco_inf3",
+	"res://scenes/stages/inferno_4/inferno_4.tscn": "reforco_inf4",
+}
+const REFORCO_SERINGA_A_CADA := 4
+
+static func _reforco_dos_infernos_3_e_4(cena: Node3D) -> void:
+	if not CENAS_DO_REFORCO.has(cena.scene_file_path):
+		return
+	var raiz := cena.get_node_or_null("enemies")
+	if raiz == null:
+		return
+	var tipos: Array = []
+	for m in MUNICAO_DE_CADA_ARMA:
+		if String(m[0]) != "granola" and SaveManager.tem_item(String(m[0])):
+			tipos.append([String(m[1]), int(m[2])])
+	if tipos.is_empty():
+		tipos.append(["municao", 5])
+	var prefixo := "%s_c%d" % [String(CENAS_DO_REFORCO[cena.scene_file_path]), Eventos.capitulo_atual()]
+	var marcas: Array = []
+	for marca in raiz.get_children():
+		if marca is Marker3D:
+			marcas.append(marca)
+	marcas.sort_custom(func(a: Node, b: Node) -> bool: return String(a.name).naturalnocasecmp_to(String(b.name)) < 0)
+	var itens: Array = []
+	var k := 0
+	for marca in marcas:
+		var p := (marca as Marker3D).global_position
+		var lado := -1.0 if k % 2 == 0 else 1.0
+		var tipo: Array
+		if k % REFORCO_SERINGA_A_CADA == REFORCO_SERINGA_A_CADA - 1:
+			tipo = ["seringa", 1]
+		else:
+			tipo = tipos[k % tipos.size()]
+		var id := "%s_%s" % [prefixo, String(marca.name)]
+		itens.append([id, p + Vector3(1.4 * lado, 2.0, 0.8 * lado), int(tipo[1]), String(tipo[0])])
+		k += 1
+	if CENAS_ITENS_ACESOS.has(cena.scene_file_path):
+		_espalhar_acesos(cena, itens)
+	else:
+		Municao.espalhar(cena, itens, false, true)
 
 
 ## Os marcadores que sobraram, um a cada `CAP5_A_CADA`, com os tipos girando.

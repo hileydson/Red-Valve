@@ -1561,7 +1561,7 @@ func _mostra_drops(camada: Node, drops: Dictionary) -> void:
 			icone.texture = load(caminho)
 		par.add_child(icone)
 		var qtd := Label.new()
-		qtd.text = "x0"
+		qtd.text = "0"
 		qtd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		qtd.add_theme_font_size_override("font_size", 46)
 		qtd.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75, 1.0))
@@ -1574,7 +1574,7 @@ func _mostra_drops(camada: Node, drops: Dictionary) -> void:
 		linha.add_child(par)
 		var total := int(drops[id])
 		tw.tween_property(par, "modulate:a", 1.0, DROP_ENTRA)
-		tw.tween_method(func(v: float) -> void: qtd.text = "x%d" % int(round(v)),
+		tw.tween_method(func(v: float) -> void: qtd.text = str(int(round(v))),
 			0.0, float(total), DROP_CONTA if total > 1 else 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_callback(_pulo_do_drop.bind(qtd))
 	tw.tween_interval(DROPS_NA_TELA)

@@ -1523,10 +1523,15 @@ func amuleto_disponivel() -> bool:
 	# levando o Jimmy ao hospital (fim do Capitulo 5) o amuleto nao responde mais
 	if Eventos.levando_jimmy():
 		return false
-	# fora do pescoço (R3) ele só apaga onde o R3 o põe de volta (a cidade, o
-	# inferno 3): no inferno 4 e no cemitério não há como pô-lo, e tirado na
-	# cidade ele chegava lá morto (2026-12-07: "no inferno não consigo
-	# selecionar inimigos pra levar pra arena")
+	# nos infernos 3 e 4 o amuleto não leva ninguém pra arena (2026-12-07): ali
+	# é briga no chão, com a munição e as seringas espalhadas pelo cenário — e
+	# os iron rusks do portal selado saem das mortes (`sessao_de_rusks.gd`)
+	if nos_infernos_3_e_4():
+		return false
+	# fora do pescoço (R3) ele só apaga onde o R3 o põe de volta (a cidade): no
+	# cemitério não há como pô-lo, e tirado na cidade ele chegava lá morto
+	# (2026-12-07: "no inferno não consigo selecionar inimigos pra levar pra
+	# arena")
 	if not amuleto_equipado and _capitulo_1() and pode_alternar_realidade():
 		return false
 	# derrubado pela Drizzi: está no chão do cemitério até ele ir buscar
@@ -1535,7 +1540,7 @@ func amuleto_disponivel() -> bool:
 	# contra a Drizzi o amuleto NÃO vale mais (2026-12-04): tentar faz ela
 	# investir e derrubá-lo (ver `drizzi_monstro.tentou_o_amuleto`)
 	return na_cidade() or _na_quadra_contra_o_grizzolito() or _na_sala_de_teste() or juntando_rusks \
-		or _nos_infernos_3_e_4() or _no_cemiterio_depois_da_drizzi()
+		or _no_cemiterio_depois_da_drizzi()
 
 
 ## Depois da luta com a Drizzi (2026-12-07) o cemitério é a céu aberto como a
@@ -1546,12 +1551,13 @@ func _no_cemiterio_depois_da_drizzi() -> bool:
 		and Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA)
 
 
-## Os infernos 3 e 4 são a cidade escura, a céu aberto (2026-12-05): lá o
-## amuleto leva inimigos pra arena como na cidade.
+## Os infernos 3 e 4 são a cidade escura, a céu aberto. De 2026-12-05 a
+## 2026-12-07 o amuleto levava inimigos de lá pra arena; agora é o contrário:
+## nesses dois o amuleto NÃO vale (ver `amuleto_disponivel`).
 const CENAS_AMULETO_NOS_INFERNOS := ["res://scenes/stages/inferno_3/inferno_3.tscn",
 	"res://scenes/stages/inferno_4/inferno_4.tscn"]
 
-func _nos_infernos_3_e_4() -> bool:
+func nos_infernos_3_e_4() -> bool:
 	var cena := get_tree().current_scene if is_inside_tree() else null
 	return cena != null and CENAS_AMULETO_NOS_INFERNOS.has(cena.scene_file_path)
 
