@@ -152,6 +152,8 @@ var _em_arena := false
 var frente_no_menos_z := true
 ## Fração do dano normal da mordida do agarrão (1 = o de sempre).
 var dano_agarrao := 1.0
+## Lugar fechado: sem golpe que pula (ver `modo_cauteloso`).
+var sem_pulo: bool = false
 var _rosnado: AudioStreamPlayer3D
 var _timer_proximidade: Timer
 ## Golpes de perto seguidos: depois de dois, cada criatura muda de jogo
@@ -709,7 +711,24 @@ func _interromper() -> void:
 
 
 func _pode(acao: String) -> bool:
+	# lugar fechado (o inferno 5): golpe que pula não existe (`modo_cauteloso`)
+	if sem_pulo and acao in _c("pulos", []):
+		return false
 	return _agora() >= float(_espera.get(acao, 0.0))
+
+
+## O MODO CAUTELOSO (2026-12-07, só no inferno 5 — mapa fechado de
+## corredores): anda e corre mais devagar (`lento`), espera mais entre um
+## golpe e outro (`cautela` multiplica o ritmo e alonga o respiro em que ela
+## ronda o Maycow) e não dá golpe que PULA (as ações em "pulos" no `_cfg`).
+## Quem chama é o `inferno_5.gd`, logo depois de pôr a criatura na cena.
+func modo_cauteloso(lento: float, cautela: float) -> void:
+	sem_pulo = true
+	_cfg_cache["andar"] = float(_c("andar", 1.4)) * lento
+	_cfg_cache["correr"] = float(_c("correr", 3.5)) * lento
+	_cfg_cache["ritmo"] = float(_c("ritmo", 1.0)) * cautela
+	var r: Vector2 = _c("respiro", Vector2.ZERO)
+	_cfg_cache["respiro"] = Vector2(r.x + 1.5, r.y + 3.0) * cautela
 
 
 ## Recarga da ação. Fora da arena tudo demora mais: na rua o encontro se
@@ -823,6 +842,8 @@ func _tremer(forca: float) -> void:
 
 ## Salto balístico até `ate` (no chão). Corrotina; false = interrompido.
 func _saltar(ate: Vector3, duracao: float, pico: float) -> bool:
+	if sem_pulo:
+		return false
 	var de := global_position
 	# dentro de prédio o pulo não atravessa o teto
 	var meio := (de + ate) * 0.5 + Vector3.UP * 0.5

@@ -30,6 +30,8 @@ const INFERNOS := [
 const ARENA_3 := "res://scenes/stages/battlefield/battlefield_3.tscn"
 ## Só as fases contam (o menu, o trailer e os harness ficam de fora).
 const FASES := "res://scenes/stages/"
+const COM_MUSICA_PROPRIA := ["res://scenes/stages/capela/capela.tscn",
+	"res://scenes/stages/inferno_5/inferno_5.tscn"]
 
 
 func _ready() -> void:
@@ -55,6 +57,9 @@ static func faixa_da_cena(cena: Node) -> String:
 	if Eventos.capitulo_atual() != Eventos.CAPITULO_5 or not Eventos.caminho_do_jimmy():
 		return ""
 	var caminho := cena.scene_file_path
+	# a capela dos ossos e o inferno 5 tocam o órgão deles (2026-12-07)
+	if caminho in COM_MUSICA_PROPRIA:
+		return ""
 	if caminho == ARENA_3:
 		return "" if cena.get("_luta_acabou") == true else METAL_LENTO
 	if not Eventos.feito(Eventos.CAP5_AMALDICOADO):

@@ -30,3 +30,9 @@ batalha_leo_metal_2.ogg   — "Boss Battle 7 Metal", de nene
 
 Os quatro primeiros arquivos sao os .ogg originais, sem edicao: todos vem prontos pra
 laco (os Heavy em 90 e 60 compassos exatos).
+
+orgao_gotico.ogg          — original do projeto (2026-12-07), sintetizado por
+    script (numpy + ffmpeg): orgao de tubos em re menor sobre um baixo em
+    lamento, coro por formantes, sino de bronze e cauda de catedral. Toca na
+    capela dos ossos (baixo) e no inferno 5. Laco sem emenda (a cauda da
+    reverberacao volta pro comeco).

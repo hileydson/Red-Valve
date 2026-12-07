@@ -34,6 +34,16 @@ const CAPITULO_3 := preload("res://scripts/stages/cemiterio/capitulo_3_cemiterio
 ## Os três foguetes da Granola espalhados pelo campo (`povoamento_cenarios.gd`).
 const Povoamento := preload("res://scripts/stages/povoamento_cenarios.gd")
 
+## A CAPELA DOS OSSOS (2026-12-07): depois da Drizzi a porta da fachada abre
+## pra capela por dentro (`scenes/stages/capela/capela.tscn`). A fachada fica
+## em z -46 e a escadaria vai até z -42,4; quem sai de lá volta na escadaria,
+## de costas pra porta.
+const CENA_CAPELA := "res://scenes/stages/capela/capela.tscn"
+const CHEGADA_DA_CAPELA := "porta_da_capela"
+const PORTA_DA_CAPELA := Vector3(0.0, 1.5, -44.2)
+const PORTA_DA_CAPELA_AREA := Vector3(6.0, 3.0, 3.6)
+const VOLTA_DA_CAPELA := Vector3(0.0, 0.6, -40.4)
+
 ## Meio-tamanho do terreno útil (o muro invisível está um pouco antes).
 const MEIO_X := 55.0
 const MEIO_Z := 59.0
@@ -45,6 +55,8 @@ var _sino: AudioStreamPlayer3D
 var _sino_prazo: float = 0.0
 var _sussurro: AudioStreamPlayer3D
 var _sussurro_prazo: float = 0.0
+var _na_porta_da_capela := false
+var _entrando_na_capela := false
 
 
 func _preparar() -> void:
@@ -65,6 +77,9 @@ func _preparar() -> void:
 	Povoamento.lekrosos_pos_chefe(self)
 	if not Eventos.mudou.is_connected(_ao_mudar_evento):
 		Eventos.mudou.connect(_ao_mudar_evento)
+	_montar_porta_da_capela()
+	if ViagemPortal.pegar_chegada(scene_file_path) == CHEGADA_DA_CAPELA:
+		_voltar_da_capela.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -78,6 +93,10 @@ func _ao_mudar_evento(id: String, feito: bool) -> void:
 
 
 func _passo(delta: float) -> void:
+	if _na_porta_da_capela and not _entrando_na_capela and not get_tree().paused \
+			and Input.is_action_just_pressed("ui_accept"):
+		if _capela_aberta():
+			_entrar_na_capela()
 	if olhos_ativos and _modelo_olhos:
 		_olhos_prazo -= delta
 		if _olhos_prazo <= 0.0:
@@ -198,3 +217,67 @@ func _sussurrar() -> void:
 	var t := create_tween()
 	t.tween_property(_sussurro, "global_position",
 		player.global_position + Vector3(cos(b) * 9.0, 1.6, sin(b) * 9.0), 6.0)
+
+
+# ==============================================================================
+# A PORTA DA CAPELA
+# ==============================================================================
+## Só depois da Drizzi: antes disso ela está parada nessa porta, e durante a
+## luta ninguém foge pra dentro.
+func _capela_aberta() -> bool:
+	return Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA) and not GlobalEvents.in_cutscene
+
+
+func _montar_porta_da_capela() -> void:
+	var area := Area3D.new()
+	area.name = "porta_da_capela"
+	area.collision_layer = 0
+	area.monitorable = false
+	var forma := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = PORTA_DA_CAPELA_AREA
+	forma.shape = caixa
+	area.add_child(forma)
+	add_child(area)
+	area.global_position = PORTA_DA_CAPELA
+	area.body_entered.connect(func(corpo: Node3D) -> void:
+		if not (corpo.is_in_group("player") or corpo.name.to_lower() == "player"):
+			return
+		_na_porta_da_capela = true
+		if _capela_aberta():
+			GlobalUtils.show_center_message("cemiterio_capela", tr("PROMPT_ENTRAR_CAPELA"), 16))
+	area.body_exited.connect(func(corpo: Node3D) -> void:
+		if not (corpo.is_in_group("player") or corpo.name.to_lower() == "player"):
+			return
+		_na_porta_da_capela = false
+		GlobalUtils.hide_center_message("cemiterio_capela"))
+
+
+func _entrar_na_capela() -> void:
+	_entrando_na_capela = true
+	_na_porta_da_capela = false
+	GlobalUtils.hide_center_message("cemiterio_capela")
+	GlobalUtils.esconder_objetivo()
+	GlobalEvents.in_cutscene = true
+	var player := get_node_or_null("Player") as CharacterBody3D
+	if player:
+		player.velocity = Vector3.ZERO
+	var fade := get_node_or_null("fade")
+	if fade and fade.has_method("fade_out"):
+		fade.fade_out()
+		await get_tree().create_timer(2.0).timeout
+	LoadingScreen.load_scene(CENA_CAPELA)
+
+
+## Saiu da capela: na escadaria, de costas pra porta (de frente pra praça).
+func _voltar_da_capela() -> void:
+	var player := get_node_or_null("Player") as CharacterBody3D
+	if player == null:
+		return
+	await get_tree().physics_frame
+	var p := VOLTA_DA_CAPELA
+	p.y = _chao(p) + 0.1
+	player.global_position = p
+	player.global_rotation.y = PI
+	player.velocity = Vector3.ZERO
+

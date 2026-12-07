@@ -1,0 +1,945 @@
+{
+ "nota": "gerado por tools/godot/inferno_5/gerar_cena_inferno_5.py \u2014 nao editar",
+ "salas": {
+  "vestibulo": {
+   "x0": 56.0,
+   "z0": 112.0,
+   "x1": 74.0,
+   "z1": 126.0,
+   "teto": 6.0
+  },
+  "sacristia": {
+   "x0": 72.0,
+   "z0": 99.0,
+   "x1": 80.0,
+   "z1": 108.0,
+   "teto": 4.5
+  },
+  "antecamara": {
+   "x0": 52.0,
+   "z0": 86.0,
+   "x1": 78.0,
+   "z1": 98.0,
+   "teto": 7.0
+  },
+  "nave": {
+   "x0": 44.0,
+   "z0": 46.0,
+   "x1": 86.0,
+   "z1": 80.0,
+   "teto": 12.0
+  },
+  "ossuario": {
+   "x0": 14.0,
+   "z0": 78.0,
+   "x1": 34.0,
+   "z1": 100.0,
+   "teto": 6.5
+  },
+  "cela_1": {
+   "x0": 13.0,
+   "z0": 52.0,
+   "x1": 20.0,
+   "z1": 57.0,
+   "teto": 3.6
+  },
+  "cela_2": {
+   "x0": 13.0,
+   "z0": 64.0,
+   "x1": 20.0,
+   "z1": 69.0,
+   "teto": 3.6
+  },
+  "cisterna": {
+   "x0": 6.0,
+   "z0": 14.0,
+   "x1": 38.0,
+   "z1": 42.0,
+   "teto": 8.0
+  },
+  "coro": {
+   "x0": 52.0,
+   "z0": -22.0,
+   "x1": 78.0,
+   "z1": 2.0,
+   "teto": 14.0
+  },
+  "relicario": {
+   "x0": 86.0,
+   "z0": -6.0,
+   "x1": 94.0,
+   "z1": 2.0,
+   "teto": 4.5
+  },
+  "galeria": {
+   "x0": 92.0,
+   "z0": 14.0,
+   "x1": 124.0,
+   "z1": 42.0,
+   "teto": 9.0
+  },
+  "deposito": {
+   "x0": 110.0,
+   "z0": 50.0,
+   "x1": 118.0,
+   "z1": 58.0,
+   "teto": 4.0
+  },
+  "fornalha": {
+   "x0": 96.0,
+   "z0": 66.0,
+   "x1": 122.0,
+   "z1": 100.0,
+   "teto": 9.0
+  },
+  "santuario": {
+   "x0": 50.0,
+   "z0": 12.0,
+   "x1": 80.0,
+   "z1": 36.0,
+   "teto": 10.0
+  }
+ },
+ "selos": [
+  {
+   "id": "selo_cisterna",
+   "x": 10.5,
+   "z": 28.0,
+   "sala": "cisterna",
+   "olha": [
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "selo_fornalha",
+   "x": 118.0,
+   "z": 83.0,
+   "sala": "fornalha",
+   "olha": [
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "selo_coro",
+   "x": 65.0,
+   "z": -15.0,
+   "sala": "coro",
+   "olha": [
+    0.0,
+    1.0
+   ]
+  }
+ ],
+ "grades": {
+  "cisterna": [
+   [
+    "x",
+    43.0,
+    20.0,
+    24.0
+   ],
+   [
+    "x",
+    13.0,
+    30.0,
+    34.0
+   ]
+  ],
+  "fornalha": [
+   [
+    "x",
+    65.0,
+    106.0,
+    110.0
+   ],
+   [
+    "z",
+    95.0,
+    90.0,
+    94.0
+   ]
+  ],
+  "coro": [
+   [
+    "x",
+    2.6,
+    63.0,
+    67.0
+   ]
+  ]
+ },
+ "emboscada_ondas": {
+  "cisterna": 2,
+  "fornalha": 2,
+  "coro": 3
+ },
+ "emboscada_pontos": {
+  "cisterna": [
+   [
+    20.43,
+    25.06
+   ],
+   [
+    29.94,
+    29.78
+   ],
+   [
+    10.17,
+    37.41
+   ],
+   [
+    19.49,
+    37.78
+   ],
+   [
+    15.58,
+    23.09
+   ],
+   [
+    15.4,
+    30.97
+   ],
+   [
+    34.14,
+    33.36
+   ],
+   [
+    30.68,
+    21.18
+   ]
+  ],
+  "fornalha": [
+   [
+    101.7,
+    75.81
+   ],
+   [
+    117.74,
+    91.69
+   ],
+   [
+    101.73,
+    96.23
+   ],
+   [
+    107.58,
+    77.53
+   ],
+   [
+    111.96,
+    89.38
+   ],
+   [
+    110.99,
+    94.22
+   ],
+   [
+    106.88,
+    87.32
+   ],
+   [
+    101.09,
+    71.34
+   ]
+  ],
+  "coro": [
+   [
+    63.43,
+    -6.7
+   ],
+   [
+    70.71,
+    -17.7
+   ],
+   [
+    59.08,
+    -14.35
+   ],
+   [
+    65.05,
+    -11.53
+   ],
+   [
+    67.52,
+    -4.04
+   ],
+   [
+    56.26,
+    -17.63
+   ],
+   [
+    74.01,
+    -5.93
+   ],
+   [
+    61.2,
+    -2.64
+   ]
+  ]
+ },
+ "portao": [
+  "x",
+  45.0,
+  62.0,
+  68.0
+ ],
+ "inimigos": [
+  {
+   "sala": "antecamara",
+   "x": 58.0,
+   "z": 90.0
+  },
+  {
+   "sala": "nave",
+   "x": 56.0,
+   "z": 58.0
+  },
+  {
+   "sala": "nave",
+   "x": 74.0,
+   "z": 68.0
+  },
+  {
+   "sala": "nave",
+   "x": 65.0,
+   "z": 52.0
+  },
+  {
+   "sala": "ossuario",
+   "x": 24.0,
+   "z": 82.0
+  },
+  {
+   "sala": "c_celas",
+   "x": 22.0,
+   "z": 50.0
+  },
+  {
+   "sala": "galeria",
+   "x": 108.0,
+   "z": 20.0
+  },
+  {
+   "sala": "galeria",
+   "x": 108.0,
+   "z": 38.0
+  },
+  {
+   "sala": "galeria",
+   "x": 120.0,
+   "z": 30.0
+  },
+  {
+   "sala": "c_norte",
+   "x": 48.0,
+   "z": 6.0
+  },
+  {
+   "sala": "c_norte",
+   "x": 84.0,
+   "z": 6.0
+  },
+  {
+   "sala": "deposito",
+   "x": 114.0,
+   "z": 54.0
+  },
+  {
+   "sala": "c_nave_leste",
+   "x": 96.0,
+   "z": 62.0
+  },
+  {
+   "sala": "c_oeste",
+   "x": 42.0,
+   "z": 92.0
+  }
+ ],
+ "lekrosos": [
+  {
+   "id": "i5_lek_1",
+   "x": 65.0,
+   "z": 104.0,
+   "ronda": [
+    [
+     65.0,
+     99.0
+    ],
+    [
+     65.0,
+     110.0
+    ]
+   ]
+  },
+  {
+   "id": "i5_lek_2",
+   "x": 18.0,
+   "z": 96.0,
+   "ronda": [
+    [
+     18.0,
+     82.0
+    ],
+    [
+     30.0,
+     96.0
+    ]
+   ]
+  },
+  {
+   "id": "i5_lek_3",
+   "x": 16.0,
+   "z": 54.5,
+   "ronda": []
+  },
+  {
+   "id": "i5_lek_4",
+   "x": 16.0,
+   "z": 66.5,
+   "ronda": []
+  },
+  {
+   "id": "i5_lek_5",
+   "x": 38.0,
+   "z": 62.0,
+   "ronda": [
+    [
+     26.0,
+     62.0
+    ],
+    [
+     42.0,
+     62.0
+    ]
+   ]
+  },
+  {
+   "id": "i5_lek_6",
+   "x": 108.0,
+   "z": 52.0,
+   "ronda": [
+    [
+     108.0,
+     44.0
+    ],
+    [
+     108.0,
+     64.0
+    ]
+   ]
+  },
+  {
+   "id": "i5_lek_7",
+   "x": 90.0,
+   "z": -2.0,
+   "ronda": []
+  },
+  {
+   "id": "i5_lek_8",
+   "x": 76.0,
+   "z": 6.0,
+   "ronda": [
+    [
+     40.0,
+     6.0
+    ],
+    [
+     92.0,
+     6.0
+    ]
+   ]
+  },
+  {
+   "id": "i5_lek_9",
+   "x": 86.0,
+   "z": 92.0,
+   "ronda": [
+    [
+     80.0,
+     92.0
+    ],
+    [
+     94.0,
+     92.0
+    ]
+   ]
+  },
+  {
+   "id": "i5_lek_10",
+   "x": 76.0,
+   "z": 92.0,
+   "ronda": []
+  }
+ ],
+ "itens": [
+  {
+   "sala": "vestibulo",
+   "x": 70.0,
+   "z": 122.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "c_sul",
+   "x": 64.2,
+   "z": 100.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "sacristia",
+   "x": 74.5,
+   "z": 101.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "sacristia",
+   "x": 78.0,
+   "z": 101.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "sacristia",
+   "x": 78.0,
+   "z": 106.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "sacristia",
+   "x": 74.5,
+   "z": 106.0,
+   "tipo": "seringa_magia"
+  },
+  {
+   "sala": "antecamara",
+   "x": 54.5,
+   "z": 88.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "antecamara",
+   "x": 75.5,
+   "z": 95.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "c_oeste",
+   "x": 36.0,
+   "z": 91.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "ossuario",
+   "x": 16.5,
+   "z": 98.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "ossuario",
+   "x": 31.5,
+   "z": 80.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "ossuario",
+   "x": 24.0,
+   "z": 98.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "cela_1",
+   "x": 14.5,
+   "z": 53.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "cela_1",
+   "x": 14.5,
+   "z": 55.5,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "cela_2",
+   "x": 14.5,
+   "z": 65.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "cela_2",
+   "x": 14.5,
+   "z": 67.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "c_nave_oeste",
+   "x": 32.0,
+   "z": 61.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "cisterna",
+   "x": 12.0,
+   "z": 18.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "cisterna",
+   "x": 34.0,
+   "z": 38.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "cisterna",
+   "x": 34.0,
+   "z": 18.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "c_norte",
+   "x": 40.0,
+   "z": 5.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "c_norte",
+   "x": 58.0,
+   "z": 7.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "relicario",
+   "x": 87.5,
+   "z": -4.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "relicario",
+   "x": 92.5,
+   "z": -4.5,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "relicario",
+   "x": 92.5,
+   "z": 0.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "relicario",
+   "x": 87.5,
+   "z": 0.5,
+   "tipo": "seringa_magia"
+  },
+  {
+   "sala": "coro",
+   "x": 55.0,
+   "z": -19.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "coro",
+   "x": 75.0,
+   "z": -19.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "galeria",
+   "x": 95.0,
+   "z": 17.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "galeria",
+   "x": 121.0,
+   "z": 39.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "galeria",
+   "x": 121.0,
+   "z": 17.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "c_fornalha",
+   "x": 107.0,
+   "z": 46.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "deposito",
+   "x": 111.5,
+   "z": 51.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "deposito",
+   "x": 116.5,
+   "z": 51.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "deposito",
+   "x": 116.5,
+   "z": 56.5,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "deposito",
+   "x": 111.5,
+   "z": 56.5,
+   "tipo": "municao"
+  },
+  {
+   "sala": "fornalha",
+   "x": 99.0,
+   "z": 69.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "fornalha",
+   "x": 119.0,
+   "z": 97.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "fornalha",
+   "x": 99.0,
+   "z": 97.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "c_leste",
+   "x": 90.0,
+   "z": 93.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "nave",
+   "x": 50.0,
+   "z": 54.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "nave",
+   "x": 80.0,
+   "z": 72.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "nave",
+   "x": 80.0,
+   "z": 54.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "nave",
+   "x": 50.0,
+   "z": 72.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "c_nave_leste",
+   "x": 88.0,
+   "z": 63.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "santuario",
+   "x": 56.0,
+   "z": 15.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "santuario",
+   "x": 74.0,
+   "z": 15.0,
+   "tipo": "seringa"
+  },
+  {
+   "sala": "santuario",
+   "x": 56.0,
+   "z": 33.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "santuario",
+   "x": 74.0,
+   "z": 33.0,
+   "tipo": "municao"
+  },
+  {
+   "sala": "santuario",
+   "x": 65.0,
+   "z": 26.0,
+   "tipo": "seringa_magia"
+  }
+ ],
+ "olhos": [
+  [
+   65.0,
+   98.0
+  ],
+  [
+   22.0,
+   44.0
+  ],
+  [
+   34.0,
+   6.0
+  ],
+  [
+   96.0,
+   6.0
+  ],
+  [
+   108.0,
+   44.0
+  ],
+  [
+   24.0,
+   62.0
+  ],
+  [
+   106.0,
+   62.0
+  ],
+  [
+   42.0,
+   92.0
+  ],
+  [
+   88.0,
+   92.0
+  ]
+ ],
+ "luzes_por_sala": {
+  "vestibulo": [
+   "vest_velas_59",
+   "vest_velas_70",
+   "vest_braseiro",
+   "vest_valve"
+  ],
+  "sacristia": [
+   "sacristia_velas"
+  ],
+  "antecamara": [
+   "ante_braseiro_56",
+   "ante_braseiro_74"
+  ],
+  "nave": [
+   "nave_lustre",
+   "nave_braseiro_47_50",
+   "nave_braseiro_82_50",
+   "nave_braseiro_47_76",
+   "nave_braseiro_82_76"
+  ],
+  "ossuario": [
+   "ossuario_pira",
+   "ossuario_velas_16",
+   "ossuario_velas_32"
+  ],
+  "c_celas": [
+   "celas_luz",
+   "c_celas_aran_10",
+   "c_celas_aran_11",
+   "c_celas_aran_12",
+   "c_celas_aran_13",
+   "c_celas_aran_14"
+  ],
+  "cisterna": [
+   "cisterna_braseiro_14_20",
+   "cisterna_braseiro_14_36",
+   "cisterna_braseiro_32_28"
+  ],
+  "coro": [
+   "coro_braseiro_54",
+   "coro_braseiro_75",
+   "coro_orgao"
+  ],
+  "relicario": [
+   "relicario_velas"
+  ],
+  "galeria": [
+   "galeria_lamp_100_29",
+   "galeria_lamp_116_29",
+   "galeria_lamp_108_18",
+   "galeria_lamp_108_38"
+  ],
+  "deposito": [
+   "deposito_lamp"
+  ],
+  "fornalha": [
+   "fornalha_boca",
+   "fornalha_calha_102_66",
+   "fornalha_calha_110_66",
+   "fornalha_calha_118_66",
+   "fornalha_calha_102_98",
+   "fornalha_calha_110_98",
+   "fornalha_calha_118_98"
+  ],
+  "santuario": [
+   "santuario_coracao",
+   "santuario_velas_53_14",
+   "santuario_velas_77_14",
+   "santuario_velas_53_34",
+   "santuario_velas_77_34",
+   "santuario_valve"
+  ],
+  "c_sul": [
+   "c_sul_aran_0",
+   "c_sul_aran_1"
+  ],
+  "c_sacristia": [
+   "c_sacristia_aran_2"
+  ],
+  "c_nave": [
+   "c_nave_aran_3"
+  ],
+  "c_oeste": [
+   "c_oeste_aran_4",
+   "c_oeste_aran_5",
+   "c_oeste_aran_6"
+  ],
+  "c_leste": [
+   "c_leste_lamp_7",
+   "c_leste_lamp_8",
+   "c_leste_lamp_9"
+  ],
+  "c_nave_oeste": [
+   "c_nave_oeste_aran_15",
+   "c_nave_oeste_aran_16",
+   "c_nave_oeste_aran_17"
+  ],
+  "c_nave_leste": [
+   "c_nave_leste_lamp_18",
+   "c_nave_leste_lamp_19",
+   "c_nave_leste_lamp_20"
+  ],
+  "c_fornalha": [
+   "c_fornalha_lamp_21",
+   "c_fornalha_lamp_23"
+  ],
+  "c_portao": [
+   "c_portao_aran_24",
+   "c_portao_aran_25"
+  ],
+  "c_norte": [
+   "c_norte_aran_27",
+   "c_norte_aran_28",
+   "c_norte_aran_29",
+   "c_norte_aran_31",
+   "c_norte_aran_32",
+   "c_norte_aran_33"
+  ],
+  "c_norte_oeste": [
+   "c_norte_oeste_aran_35"
+  ],
+  "c_coro": [
+   "c_coro_aran_37"
+  ],
+  "c_relicario": [
+   "c_relicario_aran_38"
+  ]
+ }
+}

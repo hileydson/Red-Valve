@@ -1,0 +1,1004 @@
+[gd_scene load_steps=52 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="e0"]
+[ext_resource type="PackedScene" path="res://scenes/configs/pause.tscn" id="e1"]
+[ext_resource type="PackedScene" path="res://scenes/configs/fade.tscn" id="e2"]
+[ext_resource type="Script" path="res://scripts/stages/capela/capela.gd" id="e3"]
+[ext_resource type="PackedScene" path="res://assets/3d_model/stages/capela/capela_estrutura.gltf" id="e4"]
+[ext_resource type="PackedScene" path="res://scenes/effects/porta_red_valve.tscn" id="e5"]
+[ext_resource type="AudioStream" path="res://assets/sounds/cenarios/vento_frio.ogg" id="e6"]
+[ext_resource type="AudioStream" path="res://assets/sounds/igreja/sussurro_culto.ogg" id="e7"]
+
+[sub_resource type="Environment" id="ambiente"]
+background_mode = 1
+background_color = Color(0.01, 0.01, 0.012, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.30, 0.26, 0.26, 1)
+ambient_light_energy = 0.55
+reflected_light_source = 0
+tonemap_mode = 3
+tonemap_exposure = 1.6
+tonemap_white = 6.0
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.15
+glow_blend_mode = 1
+glow_hdr_threshold = 0.9
+fog_enabled = true
+fog_mode = 0
+fog_light_color = Color(0.10, 0.09, 0.10, 1)
+fog_light_energy = 0.7
+fog_density = 0.03
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.12
+adjustment_saturation = 0.75
+
+[sub_resource type="NavigationMesh" id="navmesh"]
+vertices = PackedVector3Array(-11.00, 0.06, -6.00, -10.00, 0.06, -6.00, -10.00, 0.06, -5.00, -11.00, 0.06, -5.00, -10.00, 0.06, -4.00, -11.00, 0.06, -4.00, -10.00, 0.06, -3.00, -11.00, 0.06, -3.00, -10.00, 0.06, -2.00, -11.00, 0.06, -2.00, -11.00, 0.06, 3.00, -10.00, 0.06, 3.00, -10.00, 0.06, 4.00, -11.00, 0.06, 4.00, -10.00, 0.06, 5.00, -11.00, 0.06, 5.00, -10.00, 0.06, 6.00, -11.00, 0.06, 6.00, -10.00, 0.06, 7.00, -11.00, 0.06, 7.00, -9.00, 0.06, -6.00, -9.00, 0.06, -5.00, -9.00, 0.06, -4.00, -9.00, 0.06, -3.00, -9.00, 0.06, -2.00, -9.00, 0.06, 3.00, -9.00, 0.06, 4.00, -9.00, 0.06, 5.00, -9.00, 0.06, 6.00, -9.00, 0.06, 7.00, -8.00, 0.06, -6.00, -8.00, 0.06, -5.00, -8.00, 0.06, -4.00, -8.00, 0.06, -3.00, -8.00, 0.06, -2.00, -8.00, 0.06, 3.00, -8.00, 0.06, 4.00, -8.00, 0.06, 5.00, -8.00, 0.06, 6.00, -8.00, 0.06, 7.00, -8.00, 0.06, -7.00, -7.00, 0.06, -7.00, -7.00, 0.06, -6.00, -7.00, 0.06, -5.00, -7.00, 0.06, -4.00, -7.00, 0.06, -3.00, -7.00, 0.06, -2.00, -7.00, 0.06, -1.00, -8.00, 0.06, -1.00, -8.00, 0.06, 2.00, -7.00, 0.06, 2.00, -7.00, 0.06, 3.00, -7.00, 0.06, 4.00, -7.00, 0.06, 5.00, -7.00, 0.06, 6.00, -7.00, 0.06, 7.00, -6.00, 0.06, -7.00, -6.00, 0.06, -6.00, -6.00, 0.06, -4.00, -6.00, 0.06, -3.00, -6.00, 0.06, -2.00, -6.00, 0.06, -1.00, -7.00, 0.06, 1.00, -6.00, 0.06, 1.00, -6.00, 0.06, 2.00, -6.00, 0.06, 3.00, -6.00, 0.06, 4.00, -6.00, 0.06, 6.00, -6.00, 0.06, 7.00, -6.00, 0.06, -8.00, -5.00, 0.06, -8.00, -5.00, 0.06, -7.00, -5.00, 0.06, -6.00, -5.00, 0.06, -4.00, -5.00, 0.06, -3.00, -5.00, 0.06, -2.00, -5.00, 0.06, -1.00, -5.00, 0.06, 1.00, -5.00, 0.06, 2.00, -5.00, 0.06, 3.00, -5.00, 0.06, 4.00, -5.00, 0.06, 6.00, -5.00, 0.06, 7.00, -5.00, 0.06, -13.00, -4.00, 0.06, -13.00, -4.00, 0.06, -12.00, -5.00, 0.06, -12.00, -4.00, 0.06, -11.00, -5.00, 0.06, -11.00, -4.00, 0.06, -10.00, -5.00, 0.06, -10.00, -4.00, 0.06, -9.00, -5.00, 0.06, -9.00, -4.00, 0.06, -8.00, -4.00, 0.06, -7.00, -4.00, 0.06, -6.00, -4.00, 0.06, -4.00, -4.00, 0.06, -3.00, -4.00, 0.06, 3.00, -4.00, 0.06, 4.00, -4.00, 0.06, 6.00, -4.00, 0.06, 7.00, -3.00, 0.06, -13.00, -3.00, 0.06, -12.00, -3.00, 0.06, -11.00, -3.00, 0.06, -10.00, -3.00, 0.06, -9.00, -3.00, 0.06, -8.00, -3.00, 0.06, -7.00, -3.00, 0.06, -6.00, -4.00, 0.06, -5.00, -3.00, 0.06, -5.00, -3.00, 0.06, -4.00, -3.00, 0.06, -3.00, -3.00, 0.06, 3.00, -3.00, 0.06, 4.00, -3.00, 0.06, 6.00, -3.00, 0.06, 7.00, -2.00, 0.06, -13.00, -2.00, 0.06, -12.00, -2.00, 0.06, -9.00, -2.00, 0.06, -8.00, -2.00, 0.06, -7.00, -2.00, 0.06, -6.00, -2.00, 0.06, -5.00, -2.00, 0.06, -4.00, -2.00, 0.06, -3.00, -2.00, 0.06, 3.00, -2.00, 0.06, 4.00, -2.00, 0.06, 6.00, -2.00, 0.06, 7.00, -2.00, 0.06, 8.00, -3.00, 0.06, 8.00, -1.00, 0.06, -13.00, -1.00, 0.06, -12.00, -1.00, 0.06, -9.00, -1.00, 0.06, -8.00, -1.00, 0.06, -7.00, -1.00, 0.06, -6.00, -1.00, 0.06, -5.00, -1.00, 0.06, -4.00, -1.00, 0.06, -3.00, -1.00, 0.06, 3.00, -1.00, 0.06, 4.00, -1.00, 0.06, 6.00, -1.00, 0.06, 7.00, -1.00, 0.06, 8.00, -1.00, 0.06, 9.00, -2.00, 0.06, 9.00, -1.00, 0.06, 10.00, -2.00, 0.06, 10.00, 0.00, 0.06, -13.00, 0.00, 0.06, -12.00, 0.00, 0.06, -9.00, 0.00, 0.06, -8.00, 0.00, 0.06, -7.00, 0.00, 0.06, -6.00, 0.00, 0.06, -5.00, 0.00, 0.06, -4.00, 0.00, 0.06, -3.00, 0.00, 0.06, -2.00, -1.00, 0.06, -2.00, 0.00, 0.06, -1.00, -1.00, 0.06, -1.00, 0.00, 0.06, 0.00, -1.00, 0.06, 0.00, 0.00, 0.06, 1.00, -1.00, 0.06, 1.00, 0.00, 0.06, 2.00, -1.00, 0.06, 2.00, 0.00, 0.06, 3.00, 0.00, 0.06, 4.00, 0.00, 0.06, 5.00, -1.00, 0.06, 5.00, 0.00, 0.06, 6.00, 0.00, 0.06, 7.00, 0.00, 0.06, 8.00, 0.00, 0.06, 9.00, 0.00, 0.06, 10.00, 1.00, 0.06, -13.00, 1.00, 0.06, -12.00, 1.00, 0.06, -9.00, 1.00, 0.06, -8.00, 1.00, 0.06, -7.00, 1.00, 0.06, -6.00, 1.00, 0.06, -5.00, 1.00, 0.06, -4.00, 1.00, 0.06, -3.00, 1.00, 0.06, -2.00, 1.00, 0.06, -1.00, 1.00, 0.06, 0.00, 1.00, 0.06, 1.00, 1.00, 0.06, 2.00, 1.00, 0.06, 3.00, 1.00, 0.06, 4.00, 1.00, 0.06, 5.00, 1.00, 0.06, 6.00, 1.00, 0.06, 7.00, 1.00, 0.06, 8.00, 1.00, 0.06, 9.00, 1.00, 0.06, 10.00, 2.00, 0.06, -13.00, 2.00, 0.06, -12.00, 2.00, 0.06, -9.00, 2.00, 0.06, -8.00, 2.00, 0.06, -7.00, 2.00, 0.06, -6.00, 2.00, 0.06, 6.00, 2.00, 0.06, 7.00, 2.00, 0.06, 8.00, 2.00, 0.06, 9.00, 2.00, 0.06, 10.00, 3.00, 0.06, -13.00, 3.00, 0.06, -12.00, 3.00, 0.06, -9.00, 3.00, 0.06, -8.00, 3.00, 0.06, -7.00, 3.00, 0.06, -6.00, 3.00, 0.06, 6.00, 3.00, 0.06, 7.00, 3.00, 0.06, 8.00, 4.00, 0.06, -13.00, 4.00, 0.06, -12.00, 4.00, 0.06, -11.00, 3.00, 0.06, -11.00, 4.00, 0.06, -10.00, 3.00, 0.06, -10.00, 4.00, 0.06, -9.00, 4.00, 0.06, -8.00, 4.00, 0.06, -7.00, 4.00, 0.06, -6.00, 4.00, 0.06, 6.00, 4.00, 0.06, 7.00, 5.00, 0.06, -13.00, 5.00, 0.06, -12.00, 5.00, 0.06, -11.00, 5.00, 0.06, -10.00, 5.00, 0.06, -9.00, 5.00, 0.06, -8.00, 5.00, 0.06, -7.00, 5.00, 0.06, -6.00, 5.00, 0.06, 6.00, 5.00, 0.06, 7.00, 6.00, 0.06, -8.00, 6.00, 0.06, -7.00, 6.00, 0.06, -6.00, 5.00, 0.06, -4.00, 6.00, 0.06, -4.00, 6.00, 0.06, -3.00, 5.00, 0.06, -3.00, 6.00, 0.06, -2.00, 5.00, 0.06, -2.00, 6.00, 0.06, -1.00, 5.00, 0.06, -1.00, 5.00, 0.06, 1.00, 6.00, 0.06, 1.00, 6.00, 0.06, 2.00, 5.00, 0.06, 2.00, 6.00, 0.06, 3.00, 5.00, 0.06, 3.00, 6.00, 0.06, 4.00, 5.00, 0.06, 4.00, 6.00, 0.06, 6.00, 6.00, 0.06, 7.00, 7.00, 0.06, -7.00, 7.00, 0.06, -6.00, 7.00, 0.06, -4.00, 7.00, 0.06, -3.00, 7.00, 0.06, -2.00, 7.00, 0.06, -1.00, 7.00, 0.06, 1.00, 7.00, 0.06, 2.00, 7.00, 0.06, 3.00, 7.00, 0.06, 4.00, 7.00, 0.06, 6.00, 7.00, 0.06, 7.00, 8.00, 0.06, -7.00, 8.00, 0.06, -6.00, 8.00, 0.06, -5.00, 7.00, 0.06, -5.00, 8.00, 0.06, -4.00, 8.00, 0.06, -3.00, 8.00, 0.06, -2.00, 8.00, 0.06, -1.00, 8.00, 0.06, 2.00, 8.00, 0.06, 3.00, 8.00, 0.06, 4.00, 8.00, 0.06, 5.00, 7.00, 0.06, 5.00, 8.00, 0.06, 6.00, 8.00, 0.06, 7.00, 9.00, 0.06, -6.00, 9.00, 0.06, -5.00, 9.00, 0.06, -4.00, 9.00, 0.06, -3.00, 9.00, 0.06, -2.00, 9.00, 0.06, 3.00, 9.00, 0.06, 4.00, 9.00, 0.06, 5.00, 9.00, 0.06, 6.00, 9.00, 0.06, 7.00, 10.00, 0.06, -6.00, 10.00, 0.06, -5.00, 10.00, 0.06, -4.00, 10.00, 0.06, -3.00, 10.00, 0.06, -2.00, 10.00, 0.06, 3.00, 10.00, 0.06, 4.00, 10.00, 0.06, 5.00, 10.00, 0.06, 6.00, 10.00, 0.06, 7.00, 11.00, 0.06, -6.00, 11.00, 0.06, -5.00, 11.00, 0.06, -4.00, 11.00, 0.06, -3.00, 11.00, 0.06, -2.00, 11.00, 0.06, 3.00, 11.00, 0.06, 4.00, 11.00, 0.06, 5.00, 11.00, 0.06, 6.00, 11.00, 0.06, 7.00)
+polygons = [PackedInt32Array(0, 1, 2, 3), PackedInt32Array(3, 2, 4, 5), PackedInt32Array(5, 4, 6, 7), PackedInt32Array(7, 6, 8, 9), PackedInt32Array(10, 11, 12, 13), PackedInt32Array(13, 12, 14, 15), PackedInt32Array(15, 14, 16, 17), PackedInt32Array(17, 16, 18, 19), PackedInt32Array(1, 20, 21, 2), PackedInt32Array(2, 21, 22, 4), PackedInt32Array(4, 22, 23, 6), PackedInt32Array(6, 23, 24, 8), PackedInt32Array(11, 25, 26, 12), PackedInt32Array(12, 26, 27, 14), PackedInt32Array(14, 27, 28, 16), PackedInt32Array(16, 28, 29, 18), PackedInt32Array(20, 30, 31, 21), PackedInt32Array(21, 31, 32, 22), PackedInt32Array(22, 32, 33, 23), PackedInt32Array(23, 33, 34, 24), PackedInt32Array(25, 35, 36, 26), PackedInt32Array(26, 36, 37, 27), PackedInt32Array(27, 37, 38, 28), PackedInt32Array(28, 38, 39, 29), PackedInt32Array(40, 41, 42, 30), PackedInt32Array(30, 42, 43, 31), PackedInt32Array(31, 43, 44, 32), PackedInt32Array(32, 44, 45, 33), PackedInt32Array(33, 45, 46, 34), PackedInt32Array(34, 46, 47, 48), PackedInt32Array(49, 50, 51, 35), PackedInt32Array(35, 51, 52, 36), PackedInt32Array(36, 52, 53, 37), PackedInt32Array(37, 53, 54, 38), PackedInt32Array(38, 54, 55, 39), PackedInt32Array(41, 56, 57, 42), PackedInt32Array(44, 58, 59, 45), PackedInt32Array(45, 59, 60, 46), PackedInt32Array(46, 60, 61, 47), PackedInt32Array(62, 63, 64, 50), PackedInt32Array(50, 64, 65, 51), PackedInt32Array(51, 65, 66, 52), PackedInt32Array(54, 67, 68, 55), PackedInt32Array(69, 70, 71, 56), PackedInt32Array(56, 71, 72, 57), PackedInt32Array(58, 73, 74, 59), PackedInt32Array(59, 74, 75, 60), PackedInt32Array(60, 75, 76, 61), PackedInt32Array(63, 77, 78, 64), PackedInt32Array(64, 78, 79, 65), PackedInt32Array(65, 79, 80, 66), PackedInt32Array(67, 81, 82, 68), PackedInt32Array(83, 84, 85, 86), PackedInt32Array(86, 85, 87, 88), PackedInt32Array(88, 87, 89, 90), PackedInt32Array(90, 89, 91, 92), PackedInt32Array(92, 91, 93, 70), PackedInt32Array(70, 93, 94, 71), PackedInt32Array(71, 94, 95, 72), PackedInt32Array(73, 96, 97, 74), PackedInt32Array(79, 98, 99, 80), PackedInt32Array(81, 100, 101, 82), PackedInt32Array(84, 102, 103, 85), PackedInt32Array(85, 103, 104, 87), PackedInt32Array(87, 104, 105, 89), PackedInt32Array(89, 105, 106, 91), PackedInt32Array(91, 106, 107, 93), PackedInt32Array(93, 107, 108, 94), PackedInt32Array(94, 108, 109, 95), PackedInt32Array(110, 111, 112, 96), PackedInt32Array(96, 112, 113, 97), PackedInt32Array(98, 114, 115, 99), PackedInt32Array(100, 116, 117, 101), PackedInt32Array(102, 118, 119, 103), PackedInt32Array(106, 120, 121, 107), PackedInt32Array(107, 121, 122, 108), PackedInt32Array(108, 122, 123, 109), PackedInt32Array(111, 124, 125, 112), PackedInt32Array(112, 125, 126, 113), PackedInt32Array(114, 127, 128, 115), PackedInt32Array(116, 129, 130, 117), PackedInt32Array(117, 130, 131, 132), PackedInt32Array(118, 133, 134, 119), PackedInt32Array(120, 135, 136, 121), PackedInt32Array(121, 136, 137, 122), PackedInt32Array(122, 137, 138, 123), PackedInt32Array(124, 139, 140, 125), PackedInt32Array(125, 140, 141, 126), PackedInt32Array(127, 142, 143, 128), PackedInt32Array(129, 144, 145, 130), PackedInt32Array(130, 145, 146, 131), PackedInt32Array(131, 146, 147, 148), PackedInt32Array(148, 147, 149, 150), PackedInt32Array(133, 151, 152, 134), PackedInt32Array(135, 153, 154, 136), PackedInt32Array(136, 154, 155, 137), PackedInt32Array(137, 155, 156, 138), PackedInt32Array(138, 156, 157, 139), PackedInt32Array(139, 157, 158, 140), PackedInt32Array(140, 158, 159, 141), PackedInt32Array(141, 159, 160, 161), PackedInt32Array(161, 160, 162, 163), PackedInt32Array(163, 162, 164, 165), PackedInt32Array(165, 164, 166, 167), PackedInt32Array(167, 166, 168, 169), PackedInt32Array(169, 168, 170, 142), PackedInt32Array(142, 170, 171, 143), PackedInt32Array(143, 171, 172, 173), PackedInt32Array(173, 172, 174, 144), PackedInt32Array(144, 174, 175, 145), PackedInt32Array(145, 175, 176, 146), PackedInt32Array(146, 176, 177, 147), PackedInt32Array(147, 177, 178, 149), PackedInt32Array(151, 179, 180, 152), PackedInt32Array(153, 181, 182, 154), PackedInt32Array(154, 182, 183, 155), PackedInt32Array(155, 183, 184, 156), PackedInt32Array(156, 184, 185, 157), PackedInt32Array(157, 185, 186, 158), PackedInt32Array(158, 186, 187, 159), PackedInt32Array(159, 187, 188, 160), PackedInt32Array(160, 188, 189, 162), PackedInt32Array(162, 189, 190, 164), PackedInt32Array(164, 190, 191, 166), PackedInt32Array(166, 191, 192, 168), PackedInt32Array(168, 192, 193, 170), PackedInt32Array(170, 193, 194, 171), PackedInt32Array(171, 194, 195, 172), PackedInt32Array(172, 195, 196, 174), PackedInt32Array(174, 196, 197, 175), PackedInt32Array(175, 197, 198, 176), PackedInt32Array(176, 198, 199, 177), PackedInt32Array(177, 199, 200, 178), PackedInt32Array(179, 201, 202, 180), PackedInt32Array(181, 203, 204, 182), PackedInt32Array(182, 204, 205, 183), PackedInt32Array(183, 205, 206, 184), PackedInt32Array(196, 207, 208, 197), PackedInt32Array(197, 208, 209, 198), PackedInt32Array(198, 209, 210, 199), PackedInt32Array(199, 210, 211, 200), PackedInt32Array(201, 212, 213, 202), PackedInt32Array(203, 214, 215, 204), PackedInt32Array(204, 215, 216, 205), PackedInt32Array(205, 216, 217, 206), PackedInt32Array(207, 218, 219, 208), PackedInt32Array(208, 219, 220, 209), PackedInt32Array(212, 221, 222, 213), PackedInt32Array(213, 222, 223, 224), PackedInt32Array(224, 223, 225, 226), PackedInt32Array(226, 225, 227, 214), PackedInt32Array(214, 227, 228, 215), PackedInt32Array(215, 228, 229, 216), PackedInt32Array(216, 229, 230, 217), PackedInt32Array(218, 231, 232, 219), PackedInt32Array(221, 233, 234, 222), PackedInt32Array(222, 234, 235, 223), PackedInt32Array(223, 235, 236, 225), PackedInt32Array(225, 236, 237, 227), PackedInt32Array(227, 237, 238, 228), PackedInt32Array(228, 238, 239, 229), PackedInt32Array(229, 239, 240, 230), PackedInt32Array(231, 241, 242, 232), PackedInt32Array(238, 243, 244, 239), PackedInt32Array(239, 244, 245, 240), PackedInt32Array(246, 247, 248, 249), PackedInt32Array(249, 248, 250, 251), PackedInt32Array(251, 250, 252, 253), PackedInt32Array(254, 255, 256, 257), PackedInt32Array(257, 256, 258, 259), PackedInt32Array(259, 258, 260, 261), PackedInt32Array(241, 262, 263, 242), PackedInt32Array(244, 264, 265, 245), PackedInt32Array(247, 266, 267, 248), PackedInt32Array(248, 267, 268, 250), PackedInt32Array(250, 268, 269, 252), PackedInt32Array(255, 270, 271, 256), PackedInt32Array(256, 271, 272, 258), PackedInt32Array(258, 272, 273, 260), PackedInt32Array(262, 274, 275, 263), PackedInt32Array(264, 276, 277, 265), PackedInt32Array(265, 277, 278, 279), PackedInt32Array(279, 278, 280, 266), PackedInt32Array(266, 280, 281, 267), PackedInt32Array(267, 281, 282, 268), PackedInt32Array(268, 282, 283, 269), PackedInt32Array(271, 284, 285, 272), PackedInt32Array(272, 285, 286, 273), PackedInt32Array(273, 286, 287, 288), PackedInt32Array(288, 287, 289, 274), PackedInt32Array(274, 289, 290, 275), PackedInt32Array(277, 291, 292, 278), PackedInt32Array(278, 292, 293, 280), PackedInt32Array(280, 293, 294, 281), PackedInt32Array(281, 294, 295, 282), PackedInt32Array(285, 296, 297, 286), PackedInt32Array(286, 297, 298, 287), PackedInt32Array(287, 298, 299, 289), PackedInt32Array(289, 299, 300, 290), PackedInt32Array(291, 301, 302, 292), PackedInt32Array(292, 302, 303, 293), PackedInt32Array(293, 303, 304, 294), PackedInt32Array(294, 304, 305, 295), PackedInt32Array(296, 306, 307, 297), PackedInt32Array(297, 307, 308, 298), PackedInt32Array(298, 308, 309, 299), PackedInt32Array(299, 309, 310, 300), PackedInt32Array(301, 311, 312, 302), PackedInt32Array(302, 312, 313, 303), PackedInt32Array(303, 313, 314, 304), PackedInt32Array(304, 314, 315, 305), PackedInt32Array(306, 316, 317, 307), PackedInt32Array(307, 317, 318, 308), PackedInt32Array(308, 318, 319, 309), PackedInt32Array(309, 319, 320, 310)]
+cell_size = 0.25
+agent_radius = 0.5
+
+[sub_resource type="BoxShape3D" id="f0"]
+size = Vector3(12.0000, 0.4500, 1.0000)
+
+[sub_resource type="BoxShape3D" id="f1"]
+size = Vector3(1.0000, 0.4500, 1.0000)
+
+[sub_resource type="BoxShape3D" id="f2"]
+size = Vector3(10.0000, 0.4500, 1.0000)
+
+[sub_resource type="BoxShape3D" id="f3"]
+size = Vector3(16.0000, 0.4500, 1.0000)
+
+[sub_resource type="BoxShape3D" id="f4"]
+size = Vector3(4.0000, 0.4500, 1.0000)
+
+[sub_resource type="BoxShape3D" id="f5"]
+size = Vector3(6.0000, 0.4500, 1.0000)
+
+[sub_resource type="BoxShape3D" id="f6"]
+size = Vector3(12.0000, 6.9000, 0.8860)
+
+[sub_resource type="BoxShape3D" id="f7"]
+size = Vector3(2.0000, 11.9000, 1.2380)
+
+[sub_resource type="BoxShape3D" id="f8"]
+size = Vector3(2.0000, 11.9000, 0.9580)
+
+[sub_resource type="BoxShape3D" id="f9"]
+size = Vector3(4.0000, 6.4000, 1.0980)
+
+[sub_resource type="BoxShape3D" id="f10"]
+size = Vector3(4.0000, 6.4000, 1.1420)
+
+[sub_resource type="BoxShape3D" id="f11"]
+size = Vector3(4.0000, 6.4000, 0.9480)
+
+[sub_resource type="BoxShape3D" id="f12"]
+size = Vector3(4.0000, 6.4000, 0.8320)
+
+[sub_resource type="BoxShape3D" id="f13"]
+size = Vector3(4.0000, 6.4000, 1.2080)
+
+[sub_resource type="BoxShape3D" id="f14"]
+size = Vector3(4.0000, 6.4000, 1.2060)
+
+[sub_resource type="BoxShape3D" id="f15"]
+size = Vector3(4.0000, 6.4000, 0.8350)
+
+[sub_resource type="BoxShape3D" id="f16"]
+size = Vector3(5.0000, 11.9000, 0.9620)
+
+[sub_resource type="BoxShape3D" id="f17"]
+size = Vector3(5.0000, 11.9000, 1.2100)
+
+[sub_resource type="BoxShape3D" id="f18"]
+size = Vector3(4.0000, 6.4000, 1.1120)
+
+[sub_resource type="BoxShape3D" id="f19"]
+size = Vector3(6.0000, 5.9000, 1.0880)
+
+[sub_resource type="BoxShape3D" id="f20"]
+size = Vector3(0.9520, 6.4000, 6.0000)
+
+[sub_resource type="BoxShape3D" id="f21"]
+size = Vector3(0.8820, 6.4000, 6.0000)
+
+[sub_resource type="BoxShape3D" id="f22"]
+size = Vector3(1.0560, 11.9000, 1.0000)
+
+[sub_resource type="BoxShape3D" id="f23"]
+size = Vector3(0.8280, 11.9000, 3.0000)
+
+[sub_resource type="BoxShape3D" id="f24"]
+size = Vector3(0.8750, 6.9000, 4.0000)
+
+[sub_resource type="BoxShape3D" id="f25"]
+size = Vector3(1.1770, 9.9000, 7.0000)
+
+[sub_resource type="BoxShape3D" id="f26"]
+size = Vector3(1.1280, 5.9000, 3.0000)
+
+[sub_resource type="BoxShape3D" id="f27"]
+size = Vector3(0.9760, 5.9000, 3.0000)
+
+[sub_resource type="BoxShape3D" id="f28"]
+size = Vector3(0.9740, 6.9000, 4.0000)
+
+[sub_resource type="BoxShape3D" id="f29"]
+size = Vector3(1.0600, 9.9000, 7.0000)
+
+[sub_resource type="BoxShape3D" id="f30"]
+size = Vector3(0.9770, 11.9000, 1.0000)
+
+[sub_resource type="BoxShape3D" id="f31"]
+size = Vector3(1.2550, 11.9000, 3.0000)
+
+[sub_resource type="BoxShape3D" id="f32"]
+size = Vector3(1.0270, 6.4000, 6.0000)
+
+[sub_resource type="BoxShape3D" id="f33"]
+size = Vector3(0.8950, 6.4000, 6.0000)
+
+[sub_resource type="BoxShape3D" id="f34"]
+size = Vector3(1.1000, 11.0000, 1.1000)
+
+[sub_resource type="BoxShape3D" id="f35"]
+size = Vector3(2.4000, 0.1200, 0.8500)
+
+[sub_resource type="BoxShape3D" id="f36"]
+size = Vector3(2.4000, 0.0800, 0.5000)
+
+[sub_resource type="BoxShape3D" id="f37"]
+size = Vector3(2.4000, 0.5500, 0.0800)
+
+[sub_resource type="BoxShape3D" id="f38"]
+size = Vector3(4.0000, 1.0500, 2.0000)
+
+[sub_resource type="BoxShape3D" id="f39"]
+size = Vector3(8.0000, 7.2000, 0.5000)
+
+[sub_resource type="BoxShape3D" id="f40"]
+size = Vector3(3.2000, 2.6000, 1.6000)
+
+[node name="capela" type="Node3D"]
+script = ExtResource("e3")
+maycow_normal = true
+salvar_ao_entrar = true
+nevoa_do_player = "minima"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("ambiente")
+
+[node name="Pause" parent="." instance=ExtResource("e1")]
+
+[node name="fade" parent="." instance=ExtResource("e2")]
+
+[node name="Player" parent="." instance=ExtResource("e0")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 1.05000, 8.60000)
+
+[node name="estrutura" parent="." instance=ExtResource("e4")]
+
+[node name="colisao" type="StaticBody3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="c0" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -18.50000)
+shape = SubResource("f0")
+
+[node name="c1" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -17.50000)
+shape = SubResource("f0")
+
+[node name="c2" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -16.50000)
+shape = SubResource("f0")
+
+[node name="c3" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -15.50000)
+shape = SubResource("f0")
+
+[node name="c4" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -5.50000, -0.22500, -14.50000)
+shape = SubResource("f1")
+
+[node name="c5" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -14.50000)
+shape = SubResource("f2")
+
+[node name="c6" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 5.50000, -0.22500, -14.50000)
+shape = SubResource("f1")
+
+[node name="c7" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -13.50000)
+shape = SubResource("f0")
+
+[node name="c8" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -12.50000)
+shape = SubResource("f0")
+
+[node name="c9" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -11.50000)
+shape = SubResource("f0")
+
+[node name="c10" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -10.50000)
+shape = SubResource("f0")
+
+[node name="c11" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -9.50000)
+shape = SubResource("f0")
+
+[node name="c12" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -8.50000)
+shape = SubResource("f0")
+
+[node name="c13" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -7.50000)
+shape = SubResource("f3")
+
+[node name="c14" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, -6.50000)
+shape = SubResource("f4")
+
+[node name="c15" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -6.50000)
+shape = SubResource("f3")
+
+[node name="c16" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, -6.50000)
+shape = SubResource("f4")
+
+[node name="c17" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, -5.50000)
+shape = SubResource("f4")
+
+[node name="c18" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -5.50000)
+shape = SubResource("f3")
+
+[node name="c19" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, -5.50000)
+shape = SubResource("f4")
+
+[node name="c20" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, -4.50000)
+shape = SubResource("f4")
+
+[node name="c21" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -4.50000)
+shape = SubResource("f3")
+
+[node name="c22" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, -4.50000)
+shape = SubResource("f4")
+
+[node name="c23" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, -3.50000)
+shape = SubResource("f4")
+
+[node name="c24" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -3.50000)
+shape = SubResource("f3")
+
+[node name="c25" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, -3.50000)
+shape = SubResource("f4")
+
+[node name="c26" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, -2.50000)
+shape = SubResource("f4")
+
+[node name="c27" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -2.50000)
+shape = SubResource("f3")
+
+[node name="c28" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, -2.50000)
+shape = SubResource("f4")
+
+[node name="c29" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, -1.50000)
+shape = SubResource("f4")
+
+[node name="c30" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -1.50000)
+shape = SubResource("f3")
+
+[node name="c31" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, -1.50000)
+shape = SubResource("f4")
+
+[node name="c32" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, -0.50000)
+shape = SubResource("f3")
+
+[node name="c33" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 0.50000)
+shape = SubResource("f3")
+
+[node name="c34" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 1.50000)
+shape = SubResource("f3")
+
+[node name="c35" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, 2.50000)
+shape = SubResource("f4")
+
+[node name="c36" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 2.50000)
+shape = SubResource("f3")
+
+[node name="c37" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, 2.50000)
+shape = SubResource("f4")
+
+[node name="c38" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, 3.50000)
+shape = SubResource("f4")
+
+[node name="c39" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 3.50000)
+shape = SubResource("f3")
+
+[node name="c40" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, 3.50000)
+shape = SubResource("f4")
+
+[node name="c41" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, 4.50000)
+shape = SubResource("f4")
+
+[node name="c42" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 4.50000)
+shape = SubResource("f3")
+
+[node name="c43" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, 4.50000)
+shape = SubResource("f4")
+
+[node name="c44" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, 5.50000)
+shape = SubResource("f4")
+
+[node name="c45" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 5.50000)
+shape = SubResource("f3")
+
+[node name="c46" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, 5.50000)
+shape = SubResource("f4")
+
+[node name="c47" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, 6.50000)
+shape = SubResource("f4")
+
+[node name="c48" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 6.50000)
+shape = SubResource("f3")
+
+[node name="c49" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, 6.50000)
+shape = SubResource("f4")
+
+[node name="c50" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, -0.22500, 7.50000)
+shape = SubResource("f4")
+
+[node name="c51" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 7.50000)
+shape = SubResource("f3")
+
+[node name="c52" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, -0.22500, 7.50000)
+shape = SubResource("f4")
+
+[node name="c53" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 8.50000)
+shape = SubResource("f5")
+
+[node name="c54" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 9.50000)
+shape = SubResource("f5")
+
+[node name="c55" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, -0.22500, 10.50000)
+shape = SubResource("f5")
+
+[node name="c56" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 6.22500, -18.50000)
+shape = SubResource("f0")
+
+[node name="c57" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 6.22500, -17.50000)
+shape = SubResource("f0")
+
+[node name="c58" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 6.22500, -16.50000)
+shape = SubResource("f0")
+
+[node name="c59" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 6.22500, -15.50000)
+shape = SubResource("f0")
+
+[node name="c60" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -5.50000, 9.22500, -14.50000)
+shape = SubResource("f1")
+
+[node name="c61" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 6.22500, -14.50000)
+shape = SubResource("f2")
+
+[node name="c62" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 5.50000, 9.22500, -14.50000)
+shape = SubResource("f1")
+
+[node name="c63" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 9.22500, -13.50000)
+shape = SubResource("f0")
+
+[node name="c64" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 9.22500, -12.50000)
+shape = SubResource("f0")
+
+[node name="c65" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 9.22500, -11.50000)
+shape = SubResource("f0")
+
+[node name="c66" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 9.22500, -10.50000)
+shape = SubResource("f0")
+
+[node name="c67" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 9.22500, -9.50000)
+shape = SubResource("f0")
+
+[node name="c68" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 9.22500, -8.50000)
+shape = SubResource("f0")
+
+[node name="c69" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, -7.50000)
+shape = SubResource("f3")
+
+[node name="c70" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, -6.50000)
+shape = SubResource("f4")
+
+[node name="c71" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, -6.50000)
+shape = SubResource("f3")
+
+[node name="c72" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, -6.50000)
+shape = SubResource("f4")
+
+[node name="c73" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, -5.50000)
+shape = SubResource("f4")
+
+[node name="c74" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, -5.50000)
+shape = SubResource("f3")
+
+[node name="c75" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, -5.50000)
+shape = SubResource("f4")
+
+[node name="c76" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, -4.50000)
+shape = SubResource("f4")
+
+[node name="c77" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, -4.50000)
+shape = SubResource("f3")
+
+[node name="c78" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, -4.50000)
+shape = SubResource("f4")
+
+[node name="c79" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, -3.50000)
+shape = SubResource("f4")
+
+[node name="c80" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, -3.50000)
+shape = SubResource("f3")
+
+[node name="c81" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, -3.50000)
+shape = SubResource("f4")
+
+[node name="c82" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, -2.50000)
+shape = SubResource("f4")
+
+[node name="c83" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, -2.50000)
+shape = SubResource("f3")
+
+[node name="c84" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, -2.50000)
+shape = SubResource("f4")
+
+[node name="c85" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, -1.50000)
+shape = SubResource("f4")
+
+[node name="c86" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, -1.50000)
+shape = SubResource("f3")
+
+[node name="c87" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, -1.50000)
+shape = SubResource("f4")
+
+[node name="c88" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, -0.50000)
+shape = SubResource("f3")
+
+[node name="c89" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, 0.50000)
+shape = SubResource("f3")
+
+[node name="c90" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, 1.50000)
+shape = SubResource("f3")
+
+[node name="c91" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, 2.50000)
+shape = SubResource("f4")
+
+[node name="c92" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, 2.50000)
+shape = SubResource("f3")
+
+[node name="c93" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, 2.50000)
+shape = SubResource("f4")
+
+[node name="c94" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, 3.50000)
+shape = SubResource("f4")
+
+[node name="c95" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, 3.50000)
+shape = SubResource("f3")
+
+[node name="c96" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, 3.50000)
+shape = SubResource("f4")
+
+[node name="c97" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, 4.50000)
+shape = SubResource("f4")
+
+[node name="c98" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, 4.50000)
+shape = SubResource("f3")
+
+[node name="c99" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, 4.50000)
+shape = SubResource("f4")
+
+[node name="c100" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, 5.50000)
+shape = SubResource("f4")
+
+[node name="c101" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, 5.50000)
+shape = SubResource("f3")
+
+[node name="c102" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, 5.50000)
+shape = SubResource("f4")
+
+[node name="c103" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, 6.50000)
+shape = SubResource("f4")
+
+[node name="c104" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, 6.50000)
+shape = SubResource("f3")
+
+[node name="c105" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, 6.50000)
+shape = SubResource("f4")
+
+[node name="c106" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 5.72500, 7.50000)
+shape = SubResource("f4")
+
+[node name="c107" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 11.22500, 7.50000)
+shape = SubResource("f3")
+
+[node name="c108" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 5.72500, 7.50000)
+shape = SubResource("f4")
+
+[node name="c109" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 5.22500, 8.50000)
+shape = SubResource("f5")
+
+[node name="c110" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 5.22500, 9.50000)
+shape = SubResource("f5")
+
+[node name="c111" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 5.22500, 10.50000)
+shape = SubResource("f5")
+
+[node name="c112" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 3.00000, -19.44286)
+shape = SubResource("f6")
+
+[node name="c113" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -7.00000, 5.50000, -8.61900)
+shape = SubResource("f7")
+
+[node name="c114" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 7.00000, 5.50000, -8.47901)
+shape = SubResource("f8")
+
+[node name="c115" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 2.75000, -7.54888)
+shape = SubResource("f9")
+
+[node name="c116" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 2.75000, -7.57084)
+shape = SubResource("f10")
+
+[node name="c117" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 2.75000, -0.52596)
+shape = SubResource("f11")
+
+[node name="c118" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 2.75000, -0.58378)
+shape = SubResource("f12")
+
+[node name="c119" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 2.75000, 1.39618)
+shape = SubResource("f13")
+
+[node name="c120" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 2.75000, 1.39685)
+shape = SubResource("f14")
+
+[node name="c121" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 2.75000, 8.41748)
+shape = SubResource("f15")
+
+[node name="c122" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -5.50000, 5.50000, 8.48100)
+shape = SubResource("f16")
+
+[node name="c123" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 5.50000, 5.50000, 8.60486)
+shape = SubResource("f17")
+
+[node name="c124" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 2.75000, 8.55586)
+shape = SubResource("f18")
+
+[node name="c125" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 2.50000, 11.54416)
+shape = SubResource("f19")
+
+[node name="c126" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -12.47587, 2.75000, -4.00000)
+shape = SubResource("f20")
+
+[node name="c127" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -12.44087, 2.75000, 5.00000)
+shape = SubResource("f21")
+
+[node name="c128" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -8.52811, 5.50000, -7.50000)
+shape = SubResource("f22")
+
+[node name="c129" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -8.41388, 5.50000, 0.50000)
+shape = SubResource("f23")
+
+[node name="c130" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -6.43747, 3.00000, -17.00000)
+shape = SubResource("f24")
+
+[node name="c131" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -6.58841, 4.50000, -11.50000)
+shape = SubResource("f25")
+
+[node name="c132" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.56422, 2.50000, 9.50000)
+shape = SubResource("f26")
+
+[node name="c133" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.48796, 2.50000, 9.50000)
+shape = SubResource("f27")
+
+[node name="c134" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 6.48716, 3.00000, -17.00000)
+shape = SubResource("f28")
+
+[node name="c135" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 6.52993, 4.50000, -11.50000)
+shape = SubResource("f29")
+
+[node name="c136" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 8.48855, 5.50000, -7.50000)
+shape = SubResource("f30")
+
+[node name="c137" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 8.62767, 5.50000, 0.50000)
+shape = SubResource("f31")
+
+[node name="c138" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 12.51326, 2.75000, -4.00000)
+shape = SubResource("f32")
+
+[node name="c139" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 12.44738, 2.75000, 5.00000)
+shape = SubResource("f33")
+
+[node name="c140" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -5.50000, 5.50000, -5.00000)
+shape = SubResource("f34")
+
+[node name="c141" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -5.50000, 5.50000, 0.00000)
+shape = SubResource("f34")
+
+[node name="c142" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -5.50000, 5.50000, 5.00000)
+shape = SubResource("f34")
+
+[node name="c143" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 5.50000, 5.50000, -5.00000)
+shape = SubResource("f34")
+
+[node name="c144" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 5.50000, 5.50000, 0.00000)
+shape = SubResource("f34")
+
+[node name="c145" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 5.50000, 5.50000, 5.00000)
+shape = SubResource("f34")
+
+[node name="c146" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.00000, 0.06000, -5.27500)
+shape = SubResource("f35")
+
+[node name="c147" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.46000, -5.60000)
+shape = SubResource("f36")
+
+[node name="c148" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.77500, -5.34000)
+shape = SubResource("f37")
+
+[node name="c149" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.46000, -3.80000)
+shape = SubResource("f36")
+
+[node name="c150" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.77500, -3.54000)
+shape = SubResource("f37")
+
+[node name="c151" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.00000, 0.06000, -1.67500)
+shape = SubResource("f35")
+
+[node name="c152" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.46000, -2.00000)
+shape = SubResource("f36")
+
+[node name="c153" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.77500, -1.74000)
+shape = SubResource("f37")
+
+[node name="c154" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.00000, 0.46000, -0.20000)
+shape = SubResource("f36")
+
+[node name="c155" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.00000, 0.77500, 0.06000)
+shape = SubResource("f37")
+
+[node name="c156" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.46000, -0.20000)
+shape = SubResource("f36")
+
+[node name="c157" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.77500, 0.06000)
+shape = SubResource("f37")
+
+[node name="c158" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.00000, 0.46000, 1.60000)
+shape = SubResource("f36")
+
+[node name="c159" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.00000, 0.77500, 1.86000)
+shape = SubResource("f37")
+
+[node name="c160" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.46000, 1.60000)
+shape = SubResource("f36")
+
+[node name="c161" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.77500, 1.86000)
+shape = SubResource("f37")
+
+[node name="c162" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.46000, 3.40000)
+shape = SubResource("f36")
+
+[node name="c163" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.77500, 3.66000)
+shape = SubResource("f37")
+
+[node name="c164" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.00000, 0.46000, 5.20000)
+shape = SubResource("f36")
+
+[node name="c165" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -3.00000, 0.77500, 5.46000)
+shape = SubResource("f37")
+
+[node name="c166" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.46000, 5.20000)
+shape = SubResource("f36")
+
+[node name="c167" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 0.77500, 5.46000)
+shape = SubResource("f37")
+
+[node name="c168" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 0.52500, -10.60000)
+shape = SubResource("f38")
+
+[node name="c169" type="CollisionShape3D" parent="colisao"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 3.60000, -14.15000)
+shape = SubResource("f39")
+
+[node name="luzes" type="Node3D" parent="."]
+
+[node name="altar_velas" type="OmniLight3D" parent="luzes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 2.00000, -10.00000)
+light_color = Color(1.0000, 0.6200, 0.3000, 1.0000)
+light_energy = 1.600
+light_volumetric_fog_energy = 0.60
+shadow_enabled = false
+omni_range = 7.00
+omni_attenuation = 1.4
+metadata/piscar = "vela"
+
+[node name="laterais_-10" type="OmniLight3D" parent="luzes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.00000, 1.40000, 0.50000)
+light_color = Color(1.0000, 0.6200, 0.3000, 1.0000)
+light_energy = 1.300
+light_volumetric_fog_energy = 0.60
+shadow_enabled = false
+omni_range = 8.00
+omni_attenuation = 1.4
+metadata/piscar = "vela"
+
+[node name="laterais_10" type="OmniLight3D" parent="luzes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.00000, 1.40000, 0.50000)
+light_color = Color(1.0000, 0.6200, 0.3000, 1.0000)
+light_energy = 1.300
+light_volumetric_fog_energy = 0.60
+shadow_enabled = false
+omni_range = 8.00
+omni_attenuation = 1.4
+metadata/piscar = "vela"
+
+[node name="nave_lustre" type="OmniLight3D" parent="luzes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 7.30000, 0.00000)
+light_color = Color(1.0000, 0.6200, 0.3000, 1.0000)
+light_energy = 3.600
+light_volumetric_fog_energy = 1.00
+shadow_enabled = false
+omni_range = 15.00
+omni_attenuation = 1.4
+metadata/piscar = "vela"
+
+[node name="rosacea" type="OmniLight3D" parent="luzes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 7.50000, 6.80000)
+light_color = Color(0.9500, 0.1000, 0.0600, 1.0000)
+light_energy = 0.900
+light_volumetric_fog_energy = 0.60
+shadow_enabled = false
+omni_range = 9.00
+omni_attenuation = 1.4
+metadata/piscar = "pulso"
+
+[node name="aran_-7_0" type="OmniLight3D" parent="luzes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -7.72000, 2.95000, 0.50000)
+light_color = Color(1.0000, 0.3400, 0.1600, 1.0000)
+light_energy = 2.380
+light_volumetric_fog_energy = 0.80
+shadow_enabled = false
+omni_range = 7.00
+omni_attenuation = 1.4
+metadata/piscar = "vela"
+
+[node name="aran_7_0" type="OmniLight3D" parent="luzes"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 7.72000, 2.95000, 0.50000)
+light_color = Color(1.0000, 0.3400, 0.1600, 1.0000)
+light_energy = 2.380
+light_volumetric_fog_energy = 0.80
+shadow_enabled = false
+omni_range = 7.00
+omni_attenuation = 1.4
+metadata/piscar = "vela"
+
+[node name="red_valve" parent="." instance=ExtResource("e5")]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 0.00000, -19.00000)
+visible = false
+cena_destino = "res://scenes/stages/inferno_5/inferno_5.tscn"
+ponto_destino = "red_valve_entrada"
+com_prompt = true
+
+[node name="porta" type="Area3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 1.30000, 9.70000)
+collision_layer = 0
+monitorable = false
+
+[node name="forma" type="CollisionShape3D" parent="porta"]
+shape = SubResource("f40")
+
+[node name="lekrosos" type="Node3D" parent="."]
+
+[node name="capela_lek_1" type="Marker3D" parent="lekrosos"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -0.50000, 1.00000, -3.00000)
+metadata/ronda = [Vector3(-0.50, 0, 2.00), Vector3(-0.50, 0, -6.00)]
+
+[node name="capela_lek_2" type="Marker3D" parent="lekrosos"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.50000, 1.00000, -3.50000)
+metadata/ronda = []
+
+[node name="capela_lek_3" type="Marker3D" parent="lekrosos"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.50000, 1.00000, 4.50000)
+metadata/ronda = []
+
+[node name="capela_lek_4" type="Marker3D" parent="lekrosos"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.00000, 1.00000, -11.00000)
+metadata/ronda = [Vector3(-4.00, 0, -11.00), Vector3(4.00, 0, -11.00)]
+
+[node name="itens" type="Node3D" parent="."]
+
+[node name="capela_municao_1" type="Marker3D" parent="itens"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10.80000, 2.00000, -5.00000)
+metadata/tipo = "municao"
+
+[node name="capela_seringa_1" type="Marker3D" parent="itens"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10.80000, 2.00000, 6.00000)
+metadata/tipo = "seringa"
+
+[node name="capela_municao_2" type="Marker3D" parent="itens"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 4.60000, 2.00000, -17.60000)
+metadata/tipo = "municao"
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("navmesh")
+navigation_layers = 5
+
+[node name="sons" type="Node3D" parent="."]
+
+[node name="vento" type="AudioStreamPlayer" parent="sons"]
+stream = ExtResource("e6")
+volume_db = -22.0
+autoplay = true
+
+[node name="sussurro" type="AudioStreamPlayer3D" parent="sons"]
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.00000, 1.60000, -16.50000)
+stream = ExtResource("e7")
+volume_db = -16.0
+unit_size = 3.0
+max_distance = 16.0
+autoplay = true

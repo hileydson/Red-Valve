@@ -1070,3 +1070,21 @@ DICA_CORRER_KEY,Hold Shift to run,Segure Shift para correr,Mantén Shift para co
 CONFIG_BALANCO_CORRIDA,Camera Sway While Running,Balanço da Câmera ao Correr,Balanceo de cámara al correr,奔跑时镜头晃动,走行時のカメラの揺れ,Oscillazione della visuale in corsa
 CONFIG_BALANCO_INTENSIDADE,Running Sway Intensity,Intensidade do Balanço,Intensidad del balanceo,晃动强度,揺れの強さ,Intensità dell'oscillazione
 MAP_SAIDA_CURTA,EXIT,SAÍDA,SALIDA,出口,出口,USCITA
+PROMPT_ENTRAR_CAPELA,Enter the chapel?,Entrar na capela?,¿Entrar en la capilla?,进入小教堂？,礼拝堂に入りますか？,Entrare nella cappella?
+PROMPT_SAIR_CAPELA,Leave the chapel?,Sair da capela?,¿Salir de la capilla?,离开小教堂？,礼拝堂を出ますか？,Uscire dalla cappella?
+PROMPT_I5_ROMPER_SELO,Break the seal?,Romper o selo?,¿Romper el sello?,打破封印？,封印を破りますか？,Spezzare il sigillo?
+AVISO_I5_EMBOSCADA,The gates slammed shut. Survive.,As grades caíram. Sobreviva.,Las rejas han caído. Sobrevive.,铁栅落下了。活下去。,鉄格子が落ちた。生き延びろ。,Le grate sono calate. Sopravvivi.
+AVISO_I5_EMBOSCADA_FIM,The gates are rising. Break the seal.,As grades sobem. Rompa o selo.,Las rejas se alzan. Rompe el sello.,铁栅升起了。打破封印。,鉄格子が上がる。封印を破れ。,Le grate si alzano. Spezza il sigillo.
+AVISO_I5_SELO_ROMPIDO,Seal broken (%d/%d),Selo rompido (%d/%d),Sello roto (%d/%d),封印已破（%d/%d）,封印を破った（%d/%d）,Sigillo spezzato (%d/%d)
+AVISO_I5_PORTAO,The nave gate has opened.,O portão da nave se abriu.,La reja de la nave se ha abierto.,中殿的大门打开了。,身廊の門が開いた。,Il cancello della navata si è aperto.
+OBJ_I5_SELOS,Break the three seals (%d/%d),Rompa os três selos (%d/%d),Rompe los tres sellos (%d/%d),打破三道封印（%d/%d）,三つの封印を破れ（%d/%d）,Spezza i tre sigilli (%d/%d)
+OBJ_I5_SAIDA,Reach the sanctum behind the nave gate.,Chegue ao santuário atrás do portão da nave.,Llega al santuario tras la reja de la nave.,前往中殿大门后的圣所。,身廊の門の奥にある聖域へ向かえ。,Raggiungi il santuario oltre il cancello della navata.
+SAVE_LOCAL_CAPELA,Bone Chapel,Capela dos Ossos,Capilla de los Huesos,骸骨礼拜堂,骨の礼拝堂,Cappella delle Ossa
+SAVE_LOCAL_INFERNO_5,Hell of the Entrails,Inferno das Entranhas,Infierno de las Entrañas,脏腑地狱,臓腑の地獄,Inferno delle Viscere
+MAP_NOME_INFERNO_5,Hell of the Entrails,Inferno das Entranhas,Infierno de las Entrañas,脏腑地狱,臓腑の地獄,Inferno delle Viscere
+MAP_POI_I5_ENTRADA,Red Valve (chapel),Red Valve (capela),Red Valve (capilla),红阀（小教堂）,レッドバルブ（礼拝堂）,Red Valve (cappella)
+MAP_POI_I5_SAIDA,Sanctum,Santuário,Santuario,圣所,聖域,Santuario
+MAP_POI_I5_NAVE,Nave of Chains,Nave das Correntes,Nave de las Cadenas,锁链中殿,鎖の身廊,Navata delle Catene
+MAP_POI_I5_SELO,Seal,Selo,Sello,封印,封印,Sigillo
+DEBUG_TRAVEL_CHAPEL,Bone Chapel,Capela dos Ossos,Capilla de los Huesos,骸骨礼拜堂,骨の礼拝堂,Cappella delle Ossa
+DEBUG_TRAVEL_HELL_5,Hell 5,Inferno 5,Infierno 5,地狱 5,地獄5,Inferno 5

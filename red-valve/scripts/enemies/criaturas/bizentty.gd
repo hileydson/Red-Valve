@@ -136,6 +136,9 @@ func _cfg() -> Dictionary:
 		# ronda o Maycow entre um golpe e outro
 		"forca": 0.6, "ritmo": 1.5, "respiro": Vector2(2.5, 4.5), "dano_agarrao": 0.6,
 		"rusks": 9,
+		# os golpes que pulam (o bote alado e o recuo): fora em lugar fechado
+		# (`criatura.modo_cauteloso`, o inferno 5)
+		"pulos": ["bote", "recuo"],
 		"capsula": Vector2(0.55, 1.15),
 		"cor": AZUL,
 		"agarrao": "mordida",

@@ -647,6 +647,8 @@ func nome_do_local(caminho: String) -> String:
 		"escola/porao": "SAVE_LOCAL_PORAO",
 		"escola/": "SAVE_LOCAL_ESCOLA",
 		"cemiterio/": "SAVE_LOCAL_CEMITERIO",
+		"capela/": "SAVE_LOCAL_CAPELA",
+		"inferno_5/": "SAVE_LOCAL_INFERNO_5",
 		"inferno_2/": "SAVE_LOCAL_INFERNO_2",
 		"inferno_3/": "SAVE_LOCAL_INFERNO_3",
 		"inferno_4/": "SAVE_LOCAL_INFERNO_4",

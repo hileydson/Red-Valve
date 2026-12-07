@@ -1,0 +1,291 @@
+{
+ "nota": "planta do inferno 5, coberta por T_inferno5map.png; gerado por tools/godot/inferno_5/gerar_cena_inferno_5.py",
+ "nome": "MAP_NOME_INFERNO_5",
+ "mundo_x0": -15.0,
+ "mundo_z0": -28.0,
+ "tamanho_m": 160.0,
+ "resolucao": 2048,
+ "nevoa": {
+  "resolucao": 256,
+  "raio_m": 7.0,
+  "margem_m": 1.0
+ },
+ "zonas": [
+  {
+   "id": "vestibulo",
+   "tipo": "sala",
+   "x0": 56.0,
+   "z0": 112.0,
+   "x1": 74.0,
+   "z1": 126.0
+  },
+  {
+   "id": "sacristia",
+   "tipo": "sala",
+   "x0": 72.0,
+   "z0": 99.0,
+   "x1": 80.0,
+   "z1": 108.0
+  },
+  {
+   "id": "antecamara",
+   "tipo": "sala",
+   "x0": 52.0,
+   "z0": 86.0,
+   "x1": 78.0,
+   "z1": 98.0
+  },
+  {
+   "id": "nave",
+   "tipo": "sala",
+   "x0": 44.0,
+   "z0": 46.0,
+   "x1": 86.0,
+   "z1": 80.0
+  },
+  {
+   "id": "ossuario",
+   "tipo": "sala",
+   "x0": 14.0,
+   "z0": 78.0,
+   "x1": 34.0,
+   "z1": 100.0
+  },
+  {
+   "id": "cela_1",
+   "tipo": "sala",
+   "x0": 13.0,
+   "z0": 52.0,
+   "x1": 20.0,
+   "z1": 57.0
+  },
+  {
+   "id": "cela_2",
+   "tipo": "sala",
+   "x0": 13.0,
+   "z0": 64.0,
+   "x1": 20.0,
+   "z1": 69.0
+  },
+  {
+   "id": "cisterna",
+   "tipo": "sala",
+   "x0": 6.0,
+   "z0": 14.0,
+   "x1": 38.0,
+   "z1": 42.0
+  },
+  {
+   "id": "coro",
+   "tipo": "sala",
+   "x0": 52.0,
+   "z0": -22.0,
+   "x1": 78.0,
+   "z1": 2.0
+  },
+  {
+   "id": "relicario",
+   "tipo": "sala",
+   "x0": 86.0,
+   "z0": -6.0,
+   "x1": 94.0,
+   "z1": 2.0
+  },
+  {
+   "id": "galeria",
+   "tipo": "sala",
+   "x0": 92.0,
+   "z0": 14.0,
+   "x1": 124.0,
+   "z1": 42.0
+  },
+  {
+   "id": "deposito",
+   "tipo": "sala",
+   "x0": 110.0,
+   "z0": 50.0,
+   "x1": 118.0,
+   "z1": 58.0
+  },
+  {
+   "id": "fornalha",
+   "tipo": "sala",
+   "x0": 96.0,
+   "z0": 66.0,
+   "x1": 122.0,
+   "z1": 100.0
+  },
+  {
+   "id": "santuario",
+   "tipo": "sala",
+   "x0": 50.0,
+   "z0": 12.0,
+   "x1": 80.0,
+   "z1": 36.0
+  },
+  {
+   "id": "c_sul",
+   "tipo": "corredor",
+   "x0": 63.0,
+   "z0": 96.0,
+   "x1": 67.0,
+   "z1": 114.0
+  },
+  {
+   "id": "c_sacristia",
+   "tipo": "corredor",
+   "x0": 66.0,
+   "z0": 102.0,
+   "x1": 73.0,
+   "z1": 105.0
+  },
+  {
+   "id": "c_nave",
+   "tipo": "corredor",
+   "x0": 62.0,
+   "z0": 78.0,
+   "x1": 68.0,
+   "z1": 88.0
+  },
+  {
+   "id": "c_oeste",
+   "tipo": "corredor",
+   "x0": 32.0,
+   "z0": 90.0,
+   "x1": 54.0,
+   "z1": 94.0
+  },
+  {
+   "id": "c_leste",
+   "tipo": "corredor",
+   "x0": 76.0,
+   "z0": 90.0,
+   "x1": 98.0,
+   "z1": 94.0
+  },
+  {
+   "id": "c_celas",
+   "tipo": "corredor",
+   "x0": 20.0,
+   "z0": 40.0,
+   "x1": 24.0,
+   "z1": 80.0
+  },
+  {
+   "id": "c_nave_oeste",
+   "tipo": "corredor",
+   "x0": 22.0,
+   "z0": 60.0,
+   "x1": 46.0,
+   "z1": 64.0
+  },
+  {
+   "id": "c_nave_leste",
+   "tipo": "corredor",
+   "x0": 84.0,
+   "z0": 60.0,
+   "x1": 108.0,
+   "z1": 64.0
+  },
+  {
+   "id": "c_fornalha",
+   "tipo": "corredor",
+   "x0": 106.0,
+   "z0": 40.0,
+   "x1": 110.0,
+   "z1": 68.0
+  },
+  {
+   "id": "c_portao",
+   "tipo": "corredor",
+   "x0": 62.0,
+   "z0": 34.0,
+   "x1": 68.0,
+   "z1": 48.0
+  },
+  {
+   "id": "c_norte",
+   "tipo": "corredor",
+   "x0": 30.0,
+   "z0": 4.0,
+   "x1": 100.0,
+   "z1": 8.0
+  },
+  {
+   "id": "c_norte_oeste",
+   "tipo": "corredor",
+   "x0": 30.0,
+   "z0": 4.0,
+   "x1": 34.0,
+   "z1": 16.0
+  },
+  {
+   "id": "c_norte_leste",
+   "tipo": "corredor",
+   "x0": 96.0,
+   "z0": 4.0,
+   "x1": 100.0,
+   "z1": 16.0
+  },
+  {
+   "id": "c_coro",
+   "tipo": "corredor",
+   "x0": 63.0,
+   "z0": 0.0,
+   "x1": 67.0,
+   "z1": 6.0
+  },
+  {
+   "id": "c_relicario",
+   "tipo": "corredor",
+   "x0": 88.0,
+   "z0": 0.0,
+   "x1": 91.0,
+   "z1": 6.0
+  }
+ ],
+ "pontos": [
+  {
+   "id": "red_valve_entrada",
+   "chave": "MAP_POI_I5_ENTRADA",
+   "tipo": "local",
+   "x": 65.0,
+   "z": 124.5
+  },
+  {
+   "id": "red_valve_saida",
+   "chave": "MAP_POI_I5_SAIDA",
+   "tipo": "saida",
+   "x": 65.0,
+   "z": 13.5
+  },
+  {
+   "id": "nave",
+   "chave": "MAP_POI_I5_NAVE",
+   "tipo": "marco",
+   "x": 65.0,
+   "z": 63.0
+  },
+  {
+   "id": "selo_cisterna",
+   "chave": "MAP_POI_I5_SELO",
+   "tipo": "marco",
+   "x": 10.5,
+   "z": 28.0
+  },
+  {
+   "id": "selo_fornalha",
+   "chave": "MAP_POI_I5_SELO",
+   "tipo": "marco",
+   "x": 118.0,
+   "z": 83.0
+  },
+  {
+   "id": "selo_coro",
+   "chave": "MAP_POI_I5_SELO",
+   "tipo": "marco",
+   "x": 65.0,
+   "z": -15.0
+  }
+ ]
+}

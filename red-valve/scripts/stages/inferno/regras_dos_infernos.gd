@@ -13,7 +13,9 @@ extends RefCounted
 ##
 ##     const RegrasDosInfernos := preload("res://scripts/stages/inferno/regras_dos_infernos.gd")
 
-const CENAS := ["res://scenes/stages/inferno/inferno.tscn", "res://scenes/stages/inferno_2/inferno_2.tscn"]
+## (2026-12-07: o inferno 5, o da red valve da capela, joga igual aos dois.)
+const CENAS := ["res://scenes/stages/inferno/inferno.tscn", "res://scenes/stages/inferno_2/inferno_2.tscn",
+	"res://scenes/stages/inferno_5/inferno_5.tscn"]
 const SERINGA := "seringa_adrenalina"
 const SERINGA_MAGIA := "seringa_magia"
 const SOM_SERINGA := "res://assets/sounds/player/blood_out.mp3"
