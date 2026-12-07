@@ -1523,7 +1523,11 @@ func amuleto_disponivel() -> bool:
 	# levando o Jimmy ao hospital (fim do Capitulo 5) o amuleto nao responde mais
 	if Eventos.levando_jimmy():
 		return false
-	if not amuleto_equipado and _capitulo_1():
+	# fora do pescoço (R3) ele só apaga onde o R3 o põe de volta (a cidade, o
+	# inferno 3): no inferno 4 e no cemitério não há como pô-lo, e tirado na
+	# cidade ele chegava lá morto (2026-12-07: "no inferno não consigo
+	# selecionar inimigos pra levar pra arena")
+	if not amuleto_equipado and _capitulo_1() and pode_alternar_realidade():
 		return false
 	# derrubado pela Drizzi: está no chão do cemitério até ele ir buscar
 	if not amuleto_no_chao.is_empty():
@@ -1531,7 +1535,15 @@ func amuleto_disponivel() -> bool:
 	# contra a Drizzi o amuleto NÃO vale mais (2026-12-04): tentar faz ela
 	# investir e derrubá-lo (ver `drizzi_monstro.tentou_o_amuleto`)
 	return na_cidade() or _na_quadra_contra_o_grizzolito() or _na_sala_de_teste() or juntando_rusks \
-		or _nos_infernos_3_e_4()
+		or _nos_infernos_3_e_4() or _no_cemiterio_depois_da_drizzi()
+
+
+## Depois da luta com a Drizzi (2026-12-07) o cemitério é a céu aberto como a
+## cidade: o amuleto leva os inimigos de lá (os lekrosos do campo) pra arena.
+func _no_cemiterio_depois_da_drizzi() -> bool:
+	var cena := get_tree().current_scene if is_inside_tree() else null
+	return cena != null and cena.scene_file_path == CENA_CEMITERIO \
+		and Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA)
 
 
 ## Os infernos 3 e 4 são a cidade escura, a céu aberto (2026-12-05): lá o

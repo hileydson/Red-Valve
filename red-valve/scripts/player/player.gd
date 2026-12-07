@@ -2904,6 +2904,7 @@ func _physics_process(delta: float) -> void:
 			pistola.position = pistola.position.lerp(target_pos, 12.0 * delta)
 
 	# 9. FINALIZAÇÃO
+	_deslizar_nas_lapides(delta)
 	var vel_antes := velocity
 	move_and_slide()
 	_empurrar_corpos_fisicos(vel_antes)
@@ -2934,12 +2935,62 @@ func _parado_na_parede(direction: Vector3, correndo: bool, delta: float) -> bool
 			var horizontal := Vector3(n.x, 0.0, n.z)
 			if absf(n.y) < 0.5 and horizontal.length() > 0.01 \
 					and not (teste.get_collider() is RigidBody3D):
-				contra = horizontal.normalized().dot(direction) < -PAREDE_DE_FRENTE
+				var de_frente := PAREDE_DE_FRENTE_LAPIDES if _no_cemiterio() else PAREDE_DE_FRENTE
+				contra = horizontal.normalized().dot(direction) < -de_frente
 	if contra:
 		_tempo_na_parede += delta
 	else:
 		_tempo_na_parede = 0.0
 	return _tempo_na_parede >= (PAREDE_TEMPO_CORRENDO if correndo else PAREDE_TEMPO_ANDANDO)
+
+
+## AS LÁPIDES NÃO AGARRAM (2026-12-07: "Maycow está agarrando um pouco nas
+## lápides do cemitério, faça ele deslizar mais um pouco"). Os túmulos são
+## caixas de quina viva: batendo meio de lado, o `move_and_slide` só deixa a
+## parte da velocidade que corre rente à pedra (o seno do ângulo), e a 30° da
+## frente ele quase para — e o `_parado_na_parede` o parava de vez a 44°. No
+## cemitério a parada só vale de frente mesmo (`PAREDE_DE_FRENTE_LAPIDES`) e
+## a parte rente à pedra nunca fica abaixo de `LAPIDE_DESLIZE_MIN` da
+## velocidade: ele contorna o túmulo em vez de grudar nele.
+const PAREDE_DE_FRENTE_LAPIDES := 0.94
+const LAPIDE_DESLIZE_MIN := 0.6
+var _cena_do_cemiterio := false
+var _cena_conferida: Node = null
+
+func _no_cemiterio() -> bool:
+	var cena := get_tree().current_scene
+	if cena != _cena_conferida:
+		_cena_conferida = cena
+		_cena_do_cemiterio = cena != null and cena.scene_file_path == SaveManager.CENA_CEMITERIO
+	return _cena_do_cemiterio
+
+
+func _deslizar_nas_lapides(delta: float) -> void:
+	if not _no_cemiterio() or not is_on_floor():
+		return
+	var plano := Vector3(velocity.x, 0.0, velocity.z)
+	var rapidez := plano.length()
+	if rapidez < 0.3:
+		return
+	var teste := move_and_collide(plano * maxf(delta, 0.016) * 2.0, true)
+	if teste == null or teste.get_collider() is RigidBody3D:
+		return
+	var n := teste.get_normal()
+	var normal := Vector3(n.x, 0.0, n.z)
+	if absf(n.y) >= 0.5 or normal.length() < 0.01:
+		return
+	normal = normal.normalized()
+	var de_frente := -normal.dot(plano / rapidez)
+	# de frente de verdade não tem lado pra deslizar; de costas pra pedra, nada
+	if de_frente <= 0.0 or de_frente >= PAREDE_DE_FRENTE_LAPIDES:
+		return
+	var rente := plano - normal * plano.dot(normal)
+	if rente.length() < 0.01:
+		return
+	var alvo := maxf(rente.length(), rapidez * LAPIDE_DESLIZE_MIN)
+	rente = rente.normalized() * alvo
+	velocity.x = rente.x
+	velocity.z = rente.z
 
 
 ## `move_and_slide()` so' faz o player deslizar contra um RigidBody3D como se

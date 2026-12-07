@@ -212,7 +212,9 @@ func _ready() -> void:
 ## (2026-12-06, segunda rodada: "30% menos" — FREQUENCIA 0,7. Ela entra no
 ## `_ritmo`, então vale pra TODO relógio: intervalos, novidade, seca, raio da
 ## missão do Jonny e o respiro dos lekrosos.)
-const FREQUENCIA := 0.7
+## (2026-12-07: "ficou pouco, não precisa aumentar muito, mas aumente um
+## pouco" — 0,85.)
+const FREQUENCIA := 0.85
 const RITMO_CAP1 := 1.4
 ## Espera antes do primeiro inimigo no Capítulo 1 (no lugar do `initial_delay`).
 const ESPERA_INICIAL_CAP1 := 45.0
@@ -239,7 +241,17 @@ const LEK_MINIMO := 1
 const LEK_SEGUNDO := Vector2(50.0, 100.0)
 const LEK_PERTO := 20.0
 const LEK_ANEL := Vector2(9.0, 15.0)
-const LEK_TETO := 2
+const LEK_TETO := 3
+## O LEKROSO ANDARILHO (2026-12-07: "coloque para que apareçam mais lekrosos
+## aleatórios pelo mapa, vindo andando de frente de onde Maycow está indo, não
+## por raio"). Além do que nasce perto, de vez em quando (faixa sorteada, vezes
+## o `_ritmo`) nasce um LÁ NA FRENTE, no rumo em que ele anda, e vem andando
+## na direção dele. Nasce fora da tela ou longe o bastante pra névoa esconder
+## (a regra de sempre, `onscreen_ok_beyond`), e não some pela regra do
+## `LEK_PERTO` enquanto vem chegando: só se ficar bem pra trás.
+const LEK_ANDARILHO := Vector2(28.0, 60.0)
+const LEK_ANDARILHO_DIST := Vector2(29.0, 42.0)
+const LEK_ANDARILHO_SOME := 55.0
 const LEK_RESPIRO := Vector2(14.0, 32.0)
 ## O lekroso que ficou pra tras some e o proximo nao vem na hora: um respiro
 ## sorteado (antes nascia outro do lado logo em seguida — sempre alguem).
@@ -332,11 +344,22 @@ const SEM_RAIO := ["lekroso", "zumbi"]
 ## forçado: na cidade, e levando o Jonny (mais curto).
 ## (2026-12-06: a seca da cidade é sorteada nesta faixa a cada vez — era 24 s
 ## fixos; com o Jonny continua curta.)
-const SECA_FAIXA := Vector2(38.0, 75.0)
+## (2026-12-07: "os inimigos dos raios poderiam ser mais frequentes" — a seca
+## caiu de 38-75 s pra 24-48 s.)
+const SECA_FAIXA := Vector2(24.0, 48.0)
 const SECA_MAX_MISSAO := 11.0
 const PERTO_DA_SECA := 35.0
 var _seca := 0.0
 var _seca_limite := -1.0
+## UM DO RAIO POR VEZ (2026-12-07: "não mais de um por vez; um por vez com
+## raio e eventualmente 2"). Fora da missão do Jonny, só `_raio_teto` dos que
+## vêm no raio vivos ao mesmo tempo: normalmente 1. Quando um cai do céu, com
+## `RAIO_CHANCE_PAR` de chance o teto vai a 2 e um segundo raio vem logo
+## depois (`RAIO_PAR_ESPERA`); assim que o segundo cai o teto volta a 1 (e
+## nenhum outro vem enquanto os dois estiverem por aí).
+const RAIO_CHANCE_PAR := 0.25
+const RAIO_PAR_ESPERA := Vector2(4.0, 9.0)
+var _raio_teto := 1
 
 func _pelo_raio() -> void:
 	for tipo in _tipos:
@@ -459,10 +482,54 @@ func _ponto_a_frente(ppos: Vector3, cam: Camera3D) -> Vector3:
 	return NO_SPOT
 
 
+## Quantos dos que vêm no raio estão vivos (os que ainda estão caindo contam:
+## o raio já foi chamado).
+func _vivos_do_raio() -> int:
+	var n := _raios_caindo
+	for tipo in _tipos:
+		if tipo.get("raio", false):
+			n += _vivos_do_tipo(tipo)
+	return n
+
+
+## Um raio acabou de ser chamado e era o único: às vezes vem um par.
+func _sorteia_o_par(escolhido: Dictionary) -> void:
+	if _missao or _vivos_do_raio() > 0 or _rng.randf() >= RAIO_CHANCE_PAR:
+		return
+	_raio_teto = 2
+	_raio_par_prazo = RAIO_PAR_PRAZO
+	# o segundo: a novidade, senão qualquer outro do raio (pode ser o mesmo
+	# tipo se ele aceitar dois vivos)
+	var outro: Dictionary = {}
+	for tipo in _tipos:
+		if not tipo.get("raio", false):
+			continue
+		var cabe := tipo != escolhido or int(tipo["max_ativos"]) > 1
+		if cabe and (outro.is_empty() or (tipo.get("novidade", false) and not outro.get("novidade", false))):
+			outro = tipo
+	if outro.is_empty():
+		_raio_par_prazo = 0.0
+		return
+	outro["cooldown"] = minf(float(outro["cooldown"]), _rng.randf_range(RAIO_PAR_ESPERA.x, RAIO_PAR_ESPERA.y))
+
+
+var _raios_caindo := 0
+## Quanto tempo o teto de 2 espera pelo segundo raio do par; vencido sem ele
+## (lotado, sem rua na frente), o teto volta a 1.
+const RAIO_PAR_PRAZO := 20.0
+var _raio_par_prazo := 0.0
+
 ## O raio cai; no clarao o inimigo ja' esta' la'.
 func _chega_no_raio(tipo: Dictionary, pos: Vector3) -> void:
+	# é o segundo do par: daqui em diante o teto volta a 1 (nenhum outro do
+	# raio até esses dois saírem)
+	if _raio_teto > 1 and _vivos_do_raio() > 0:
+		_raio_teto = 1
+		_raio_par_prazo = 0.0
+	_raios_caindo += 1
 	var raio := RaioQueTraz.cair(self, pos)
 	await raio.tocou
+	_raios_caindo = maxi(_raios_caindo - 1, 0)
 	if not is_instance_valid(_player) or GlobalEvents.in_cutscene:
 		return
 	_nasce(tipo, pos, _player.global_position)
@@ -586,6 +653,9 @@ func _physics_process(delta: float) -> void:
 	var ppos := _player.global_position
 
 	_limpa_e_recolhe(ppos, cam)
+	_raio_par_prazo = maxf(_raio_par_prazo - tick_interval, 0.0)
+	if _raio_teto > 1 and _raio_par_prazo <= 0.0:
+		_raio_teto = 1
 	if _morreu_alguem and _vivos(true) == 0:
 		_morreu_alguem = false
 		respiro_pos_batalha()
@@ -621,6 +691,9 @@ func _physics_process(delta: float) -> void:
 			_modelo_pronto(tipo)
 		if float(tipo["cooldown"]) > 0.0:
 			continue
+		if tipo.get("raio", false) and not _missao and _vivos_do_raio() >= _raio_teto:
+			tipo["cooldown"] = 2.0
+			continue
 		if total >= max_active or _vivos_do_tipo(tipo) >= int(tipo["max_ativos"]) \
 				or (_passeia(tipo) and not tipo.get("novidade", false)
 					and _vivos_que_passeiam() >= max_que_passeiam):
@@ -649,6 +722,7 @@ func _physics_process(delta: float) -> void:
 			escolhido["cooldown"] = 1.0
 			return
 		escolhido["cooldown"] = _rng.randf_range(float(escolhido["min_intervalo"]), float(escolhido["max_intervalo"]))
+		_sorteia_o_par(escolhido)
 		_chega_no_raio(escolhido, lugar)
 		return
 	var pos := _sorteia_ponto(ppos, cam)
@@ -706,7 +780,12 @@ func _limpa_e_recolhe(ppos: Vector3, cam: Camera3D) -> void:
 		var d := ppos.distance_to(corpo.global_position)
 		# o lekroso que ficou pra tras para de seguir e some (o proximo nasce
 		# perto): longe e fora da tela, nunca no meio de um agarrao
-		if reg.get("tipo") == "lekroso" and d > LEK_PERTO and _fora_da_tela(cam, corpo.global_position) \
+		# o andarilho vem de longe: só vira lekroso comum quando chega perto, e
+		# até lá só some se ficar bem pra trás
+		if reg.get("andarilho", false) and d <= LEK_PERTO:
+			reg["andarilho"] = false
+		var longe_do_lek := LEK_ANDARILHO_SOME if reg.get("andarilho", false) else LEK_PERTO
+		if reg.get("tipo") == "lekroso" and d > longe_do_lek and _fora_da_tela(cam, corpo.global_position) \
 				and not GlobalEvents.agarrao_rodando:
 			if debug_log:
 				print("EnemySpawner: lekroso ficou pra tras (", int(d), " m), some.")
@@ -846,6 +925,8 @@ func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 	# do Capitulo 2 em diante o segundo lekroso da' lugar aos outros tipos
 	if perto >= LEK_MINIMO and float(tipo["segundo"]) <= 0.0 and _capitulo < Eventos.CAPITULO_2:
 		quer = LEK_MINIMO + 1
+	if _passo_do_andarilho(tipo, ppos, cam, passo, vivos):
+		return true
 	if perto >= quer or vivos >= LEK_TETO or float(tipo["cooldown"]) > 0.0:
 		return false
 	if quer > LEK_MINIMO:
@@ -862,6 +943,69 @@ func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 		corpo.cacar_ja()
 	tipo["cooldown"] = _rng.randf_range(1.2, 2.4)
 	return true
+
+
+## O andarilho (ver `LEK_ANDARILHO`): true = nasceu um neste tick.
+func _passo_do_andarilho(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: float, vivos: int) -> bool:
+	if not tipo.has("andarilho"):
+		tipo["andarilho"] = maxf(float(tipo["cooldown"]), _rng.randf_range(LEK_ANDARILHO.x, LEK_ANDARILHO.y) * _ritmo)
+	tipo["andarilho"] = float(tipo["andarilho"]) - passo
+	if float(tipo["andarilho"]) > 0.0 or vivos >= LEK_TETO:
+		return false
+	for reg in _spawned:
+		if reg.get("andarilho", false):
+			return false
+	var pos := _ponto_do_andarilho(ppos, cam)
+	if pos == NO_SPOT:
+		tipo["andarilho"] = 1.0
+		return false
+	_nasce(tipo, pos, ppos)
+	var reg: Dictionary = _spawned[_spawned.size() - 1]
+	reg["andarilho"] = true
+	var corpo = reg["corpo"]
+	# vem andando na direção dele (o nascer já o virou de frente pro Maycow):
+	# de tão longe, o "desisto" (21 m) e a coleira (24 m) do lekroso o fariam
+	# largar o Maycow no primeiro passo
+	if is_instance_valid(corpo):
+		if "distancia_desistir" in corpo:
+			corpo.distancia_desistir = maxf(float(corpo.distancia_desistir), LEK_ANDARILHO_SOME)
+		if "distancia_coleira" in corpo:
+			corpo.distancia_coleira = maxf(float(corpo.distancia_coleira), LEK_ANDARILHO_SOME + 10.0)
+		if corpo.has_method("cacar_ja"):
+			corpo.cacar_ja()
+	tipo["andarilho"] = _rng.randf_range(LEK_ANDARILHO.x, LEK_ANDARILHO.y) * _ritmo
+	return true
+
+
+## Lá na frente, no rumo em que ele anda (parado, pra onde a câmera olha),
+## num leque de ±35°: na rua, no nível dele, longe dos outros e fora da tela
+## ou além de `onscreen_ok_beyond`.
+func _ponto_do_andarilho(ppos: Vector3, cam: Camera3D) -> Vector3:
+	var frente := Vector3.ZERO
+	if _player is CharacterBody3D:
+		frente = (_player as CharacterBody3D).velocity
+	frente.y = 0.0
+	if frente.length() < 0.6 and cam != null:
+		frente = -cam.global_basis.z
+		frente.y = 0.0
+	frente = frente.normalized() if frente.length() > 0.01 else Vector3.FORWARD
+	var map := get_world_3d().navigation_map
+	var tem_nav := NavigationServer3D.map_get_iteration_id(map) > 0 \
+		and not NavigationServer3D.map_get_regions(map).is_empty()
+	for _i in spawn_tries:
+		var dir := frente.rotated(Vector3.UP, deg_to_rad(_rng.randf_range(-35.0, 35.0)))
+		var cand := ppos + dir * _rng.randf_range(LEK_ANDARILHO_DIST.x, LEK_ANDARILHO_DIST.y)
+		var pos := _encaixa_no_chao(cand, map, tem_nav)
+		if pos == NO_SPOT or absf(pos.y - ppos.y) > max_height_diff:
+			continue
+		if ShadowRoads.has_map() and not ShadowRoads.is_road(pos):
+			continue
+		if ppos.distance_to(pos) < onscreen_ok_beyond and not _fora_da_tela(cam, pos):
+			continue
+		if _perto_demais_de_outro(pos):
+			continue
+		return pos
+	return NO_SPOT
 
 
 ## Um ponto PERTO e fora da camera pro lekroso: pros lados e um pouco a'
@@ -1010,12 +1154,14 @@ func respiro_pos_batalha() -> void:
 	for tipo in _tipos:
 		if tipo["nome"] == "lekroso":
 			tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(RESPIRO_LEKROSO.x, RESPIRO_LEKROSO.y) * _ritmo)
+			tipo["andarilho"] = maxf(float(tipo.get("andarilho", 0.0)), float(tipo["cooldown"]) + 6.0)
 		else:
 			tipo["cooldown"] = maxf(float(tipo["cooldown"]), espera * _rng.randf_range(1.0, 1.25))
-	# a seca só começa a contar depois do respiro (senão ela forçava o próximo
-	# raio antes da hora)
-	_seca = -espera
-	_seca_limite = -1.0
+	# a seca não força o próximo raio antes do fim do respiro, mas vence logo
+	# depois dele (2026-12-07: "os do raio poderiam ser mais frequentes" — antes
+	# ela só começava a contar no fim do respiro e o próximo demorava o dobro)
+	_seca_limite = _rng.randf_range(SECA_FAIXA.x, SECA_FAIXA.y) * _ritmo
+	_seca = _seca_limite - espera * 1.15
 	if debug_log:
 		print("EnemySpawner: respiro pos-batalha de ", int(espera), " s.")
 

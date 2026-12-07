@@ -327,9 +327,11 @@ func _monta_painel_carregar() -> void:
 	pergunta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pergunta.add_theme_font_size_override("font_size", 22)
 	_confirma.add_child(pergunta)
-	var botoes := HBoxContainer.new()
+	# Sim / Não um embaixo do outro, como as opções do menu (2026-12-07: lado
+	# a lado, o controle não chegava no "Sim"); sem o "Voltar" — o "Não" volta.
+	var botoes := VBoxContainer.new()
 	botoes.alignment = BoxContainer.ALIGNMENT_CENTER
-	botoes.add_theme_constant_override("separation", 40)
+	botoes.add_theme_constant_override("separation", 8)
 	_confirma.add_child(botoes)
 	_confirma_sim = _botao_do_painel("BTN_YES")
 	_confirma_sim.pressed.connect(_carrega_escolhido)
@@ -337,6 +339,9 @@ func _monta_painel_carregar() -> void:
 	_confirma_nao = _botao_do_painel("BTN_NO")
 	_confirma_nao.pressed.connect(_cancela_confirmacao)
 	botoes.add_child(_confirma_nao)
+	for b in [_confirma_sim, _confirma_nao]:
+		b.custom_minimum_size = Vector2(300, 0)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_voltar = _botao_do_painel("BTN_BACK")
 	_voltar.pressed.connect(_fecha_painel_carregar)
 	caixa.add_child(_voltar)
@@ -347,9 +352,38 @@ func _botao_do_painel(texto: String) -> Button:
 	b.text = texto
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", 22)
+	_estilizar_botao(b)
 	b.focus_entered.connect(func(): GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/mudar_selecao.mp3"))
 	b.mouse_entered.connect(func(): b.grab_focus())
 	return b
+
+
+## O mesmo visual dos botões do menu de configurações (`config_menu.gd`,
+## `_estilizar_botao`): fundo quase transparente e, em foco, a faixa vermelha
+## translúcida com o filete à esquerda.
+const COR_TEXTO := Color(0.93, 0.91, 0.9)
+const COR_APAGADO := Color(0.56, 0.54, 0.54)
+
+func _estilizar_botao(b: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(1, 1, 1, 0.04)
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = 22
+	normal.content_margin_right = 22
+	normal.content_margin_top = 8
+	normal.content_margin_bottom = 8
+	var foco := normal.duplicate() as StyleBoxFlat
+	foco.bg_color = Color(COR_MARCA.r, COR_MARCA.g, COR_MARCA.b, 0.28)
+	foco.border_color = COR_MARCA
+	foco.border_width_left = 5
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", foco)
+	b.add_theme_stylebox_override("focus", foco)
+	b.add_theme_stylebox_override("pressed", foco)
+	b.add_theme_color_override("font_color", COR_APAGADO.lerp(COR_TEXTO, 0.4))
+	b.add_theme_color_override("font_focus_color", COR_TEXTO)
+	b.add_theme_color_override("font_hover_color", COR_TEXTO)
+	b.add_theme_color_override("font_pressed_color", COR_TEXTO)
 
 
 func _on_carregar_pressed() -> void:
@@ -370,6 +404,7 @@ func _on_carregar_pressed() -> void:
 		_lista.add_child(b)
 	_confirma.visible = false
 	_lista.visible = true
+	_voltar.visible = true
 	$Control.visible = false
 	_seta.visible = false
 	_painel.visible = true
@@ -401,6 +436,7 @@ func _pede_confirmacao(indice: int) -> void:
 	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item.mp3")
 	_escolhido = indice
 	_lista.visible = false
+	_voltar.visible = false
 	_confirma.visible = true
 	_confirma_nao.grab_focus()
 
@@ -409,6 +445,7 @@ func _cancela_confirmacao() -> void:
 	GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/selecionar_item_voltar.mp3")
 	_confirma.visible = false
 	_lista.visible = true
+	_voltar.visible = true
 	var i := clampi(_escolhido, 0, maxi(_lista.get_child_count() - 1, 0))
 	if _lista.get_child_count() > i and _lista.get_child(i) is Button:
 		(_lista.get_child(i) as Control).grab_focus()

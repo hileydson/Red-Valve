@@ -21,9 +21,11 @@ extends SkeletonModifier3D
 ## ==========================================================================
 ## A LENTE E' O -X DO MODELO
 ##
-## O `lanterna.glb` e' um cilindro deitado no X, com a lente (o disco) na ponta
-## -X e a alca na ponta +X. E' `LENTE_NO_MODELO` que vai apontar pra CIMA: ela
-## fica EM PE' no cinto, lente pro alto, como uma lanterna enfiada no coldre.
+## O `lanterna.glb` e' uma lanterna de cabeca em angulo (a de soldado): o corpo
+## comprido deitado no X, a cabeca na ponta -X e a LENTE olhando pro +Z do
+## modelo, de lado em relacao ao corpo (`LENTE_NO_MODELO`, `LENTE_OLHA`).
+## 2026-12-07 ("está na horizontal e com a luz virada pra esquerda"): fica EM
+## PE' no cinto, cabeca pra cima, e a lente olha pra FRENTE do corpo.
 
 const ITEM_LANTERNA := "lanterna"
 const MODELO_LANTERNA := "res://assets/3d_model/player/lanterna/lanterna.glb"
@@ -34,8 +36,10 @@ const OSSO_QUADRIL := "Hips"
 ## comprimento. Com 16 ela vinha do tamanho de um porrete no cinto.
 const ESCALA := 12.0
 
-## Ponta da lente, no modelo cru (antes da escala). O cilindro vai de -1 a +1.
-const LENTE_NO_MODELO := -1.0
+## Centro da lente, no modelo cru (antes da escala), e pra onde ela olha.
+## Medido no .glb: o corpo vai de -0,95 a +0,95 no X, a cabeca fica na ponta -X.
+const LENTE_NO_MODELO := Vector3(-0.75, 0.09, 0.06)
+const LENTE_OLHA := Vector3.BACK
 
 ## Onde ela pendura, medido a partir do osso do quadril, em CENTIMETROS.
 ## Lado ESQUERDO (negativo), um palmo a' frente e um pouco abaixo da linha do
@@ -44,16 +48,16 @@ const CINTO_LADO := -18.0
 const CINTO_FRENTE := 7.0
 const CINTO_ALTURA := -2.0
 
-## Deitada, lente pra frente (2026-12-06; antes ficava em pé, lente pro alto).
-## Estes dois são o desaprumo: quanto a lente cai pro CHÃO e quanto ela abre
-## pra FORA do corpo, em graus a partir da frente.
+## Em pé, cabeça pra cima e lente pra frente (2026-12-07). Estes dois são o
+## desaprumo: quanto a lente cai pro CHÃO e quanto ela abre pra FORA do corpo,
+## em graus a partir da frente.
 const INCLINACAO := 8.0
 const ABERTURA := 4.0
 
 ## De quanto a FONTE da luz sai a' FRENTE do corpo, em METROS. Sem isto o facho
 ## nasce colado no quadril e a sombra do proprio corpo come metade dele — foi o
 ## mesmo problema que tirou a luz de dentro do peito no `player.gd`. E' pra
-## frente do CORPO, e nao pro eixo da lente: a lente aponta pra cima.
+## frente do CORPO, e nao pro eixo da lente (que cai um pouco pro chao).
 const SAIDA_DA_LUZ := 0.22
 
 var _i_quadril := -1
@@ -83,7 +87,7 @@ func saida_da_luz() -> Vector3:
 	if not _montada or not is_instance_valid(_malha):
 		return Vector3.ZERO
 	var lente: Vector3 = _malha.global_transform \
-		* (_pose * Vector3(LENTE_NO_MODELO * ESCALA, 0.0, 0.0))
+		* (_pose * (LENTE_NO_MODELO * ESCALA))
 	var frente := -_corpo.global_transform.basis.z.normalized()
 	return lente + frente * SAIDA_DA_LUZ
 
@@ -92,7 +96,7 @@ func saida_da_luz() -> Vector3:
 func direcao_da_lente() -> Vector3:
 	if not is_instance_valid(_malha):
 		return Vector3.FORWARD
-	var eixo := _malha.global_transform.basis * (_pose.basis * Vector3.LEFT)
+	var eixo := _malha.global_transform.basis * (_pose.basis * LENTE_OLHA)
 	return eixo.normalized()
 
 
@@ -144,18 +148,21 @@ func _pose_no_cinto(sk: Skeleton3D) -> Transform3D:
 	var origem: Vector3 = g_quadril.origin \
 		+ direita * CINTO_LADO + frente * CINTO_FRENTE + cima * CINTO_ALTURA
 
-	# DEITADA, LENTE PRA FRENTE (2026-12-06: "a parte da lanterna devia estar
-	# virada pra frente e está meio de lado"): a lente (-X do modelo) aponta pra
-	# frente do corpo, caída um pouco pro chão (`INCLINACAO`) e aberta um tico
-	# pra fora (`ABERTURA`), presa na lateral do quadril como lanterna de cinto.
+	# EM PÉ, LENTE PRA FRENTE (2026-12-07: "está na horizontal e com a luz
+	# virada pra esquerda, deixe na vertical com a luz pra frente"). Antes o
+	# código tratava o -X do modelo como a lente, mas a lente desta lanterna de
+	# cabeça em ângulo olha pro +Z do modelo: deitada daquele jeito, a luz ia pro
+	# lado. Agora o corpo comprido (X do modelo) fica na vertical, com a cabeça
+	# (-X) pra cima, e a lente (+Z) aponta pra frente do corpo, caída um pouco
+	# pro chão (`INCLINACAO`) e aberta um tico pra fora (`ABERTURA`).
 	# Sinais: girar a "frente" em torno da DIREITA com ângulo positivo a levanta
 	# (o "cima" vai pra trás no mesmo giro), e em torno do CIMA com ângulo
 	# positivo a vira pra ESQUERDA — o lado dela. Por isso a inclinação entra
 	# negativa e a abertura positiva.
 	var mira := frente.rotated(direita, -deg_to_rad(INCLINACAO)) \
 		.rotated(cima, deg_to_rad(ABERTURA)).normalized()
-	var eixo_x := -mira
-	var eixo_z := eixo_x.cross(cima).normalized()
+	var eixo_z := mira
+	var eixo_x := -(cima - mira * cima.dot(mira)).normalized()
 	var eixo_y := eixo_z.cross(eixo_x).normalized()
 	return Transform3D(Basis(eixo_x, eixo_y, eixo_z), origem)
 

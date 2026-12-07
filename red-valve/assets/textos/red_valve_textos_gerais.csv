@@ -709,10 +709,10 @@ SAVE_LOCAL_HOSPITAL,Hospital,Hospital,Hospital,医院,病院,Ospedale
 SAVE_LOCAL_ESCOLA,School,Escola,Escuela,学校,学校,Scuola
 SAVE_LOCAL_PORAO,School Basement,Porão da Escola,Sótano de la escuela,学校地下室,学校の地下,Cantina della scuola
 SAVE_LOCAL_CEMITERIO,Cemetery,Cemitério,Cementerio,墓园,墓地,Cimitero
-SAVE_LOCAL_INFERNO,Hell,Inferno,Infierno,地狱,地獄,Inferno
-SAVE_LOCAL_INFERNO_2,Hell 2,Inferno 2,Infierno 2,地狱 2,地獄2,Inferno 2
-SAVE_LOCAL_INFERNO_3,Hell 3,Inferno 3,Infierno 3,地狱 3,地獄3,Inferno 3
-SAVE_LOCAL_INFERNO_4,Hell 4,Inferno 4,Infierno 4,地狱 4,地獄4,Inferno 4
+SAVE_LOCAL_INFERNO,Hell of Embers,Inferno das Brasas,Infierno de las Brasas,余烬地狱,燠火の地獄,Inferno delle Braci
+SAVE_LOCAL_INFERNO_2,Hell of the Abyss,Inferno do Abismo,Infierno del Abismo,深渊地狱,奈落の地獄,Inferno dell'Abisso
+SAVE_LOCAL_INFERNO_3,Hell of the Black Cathedral,Inferno da Catedral Negra,Infierno de la Catedral Negra,黑色大教堂地狱,黒き大聖堂の地獄,Inferno della Cattedrale Nera
+SAVE_LOCAL_INFERNO_4,Hell of the Overlook,Inferno do Mirante,Infierno del Mirador,瞭望地狱,見晴らしの地獄,Inferno del Belvedere
 SAVE_LOCAL_ARENA,Arena,Arena,Arena,竞技场,アリーナ,Arena
 SAVE_IRON_RUSKS,Iron Rusks: %d,Iron Rusks: %d,Iron Rusks: %d,Iron Rusk：%d,Iron Rusk：%d,Iron Rusk: %d
 PAUSE_LOAD_TITLE,Latest Saves,Últimos Saves,Últimas partidas guardadas,最近的存档,最近のセーブ,Ultimi salvataggi

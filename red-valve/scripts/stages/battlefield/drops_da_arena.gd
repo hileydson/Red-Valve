@@ -2,12 +2,17 @@ extends RefCounted
 
 ## O QUE OS INIMIGOS DA ARENA DEIXAM (2026-12-06).
 ##
-## Na arena do amuleto (`battlefield_1`) todo inimigo que morre deixa balas de
-## uma arma que o Maycow TEM (sorteada entre as dele) e, às vezes, uma seringa
-## de sangue ou de magia. Nada cai no chão: o que ele deixou vai juntando e,
-## quando a batalha termina (vitória), entra direto no inventário e aparece
-## no meio da tela, embaixo da contagem dos iron rusks — o ícone e a
-## quantidade de cada coisa (`player_amulet._play_iron_rusks_tally`).
+## Na arena do amuleto (`battlefield_1`) todo inimigo que morre pode deixar UMA
+## coisa: balas de uma arma que o Maycow TEM ou uma seringa. Nada cai no chão:
+## o que ele deixou vai juntando e, quando a batalha termina (vitória), entra
+## direto no inventário e aparece no meio da tela, embaixo da contagem dos
+## iron rusks, um item de cada vez (`player_amulet._mostra_drops`).
+##
+## 2026-12-07 ("menos generosos"): um drop por inimigo, e cada um tem
+## `CHANCE_NADA` de não deixar nada — mas numa batalha de mais de um inimigo
+## só UM pode sair de mãos vazias: depois dele, os outros deixam algo com
+## certeza. Quantidades sorteadas por drop (`QUANTIDADE`) e o peso de cada
+## coisa no sorteio (`PESO`): a granola é a mais difícil e vem uma só.
 ##
 ## Morrer na arena não entrega nada: o game over volta pro save de antes da
 ## briga, e o que foi juntado aqui some junto.
@@ -15,22 +20,43 @@ extends RefCounted
 ## Quem chama: `shaders/battlefield/battlefield.gd` (`registrar_morte` a cada
 ## morte, `entregar` no começo da sequência final, `zerar` ao abrir a arena).
 
-## [item de munição, quantidade por drop] de cada arma.
+## A munição de cada arma (a arma tem de estar no inventário).
 const MUNICAO_DA_ARMA := {
-	"pistol": ["pistol_ammo", 5],
-	"mk3": ["mk3_ammo", 18],
-	"shotgun": ["shotgun_ammo", 2],
-	"granola": ["granola_ammo", 1],
+	"pistol": "pistol_ammo",
+	"mk3": "mk3_ammo",
+	"shotgun": "shotgun_ammo",
+	"granola": "granola_ammo",
 }
-const CHANCE_SANGUE := 0.3
-const CHANCE_MAGIA := 0.2
+## [mínimo, máximo] por drop.
+const QUANTIDADE := {
+	"pistol_ammo": [2, 6],
+	"mk3_ammo": [4, 8],
+	"shotgun_ammo": [1, 3],
+	"granola_ammo": [1, 1],
+	"seringa_adrenalina": [1, 1],
+	"seringa_magia": [1, 1],
+}
+## Peso no sorteio (só entram as balas das armas que ele tem).
+const PESO := {
+	"pistol_ammo": 30.0,
+	"mk3_ammo": 24.0,
+	"shotgun_ammo": 22.0,
+	"seringa_adrenalina": 10.0,
+	"seringa_magia": 7.0,
+	"granola_ammo": 2.5,
+}
+const CHANCE_NADA := 0.3
 ## Ordem em que aparecem na tela.
 const ORDEM := ["pistol_ammo", "shotgun_ammo", "mk3_ammo", "granola_ammo",
 	"seringa_adrenalina", "seringa_magia"]
 
+## Já houve um inimigo sem drop nesta batalha.
+static var _um_ficou_sem := false
+
 
 static func zerar() -> void:
 	SaveManager.drops_da_batalha = {}
+	_um_ficou_sem = false
 
 
 ## Um inimigo morreu: sorteia o que ele deixa e guarda pro fim da briga.
@@ -55,26 +81,24 @@ static func entregar() -> void:
 	SaveManager.drops_para_mostrar = mostrar
 
 
-## {item: quantidade}: as balas de uma arma dele e, às vezes, sangue/magia.
-## Sem arma de fogo nenhuma, ao menos uma seringa (sangue ou magia).
+## {item: quantidade} do drop de UM inimigo (vazio = não deixou nada).
 static func _sortear() -> Dictionary:
-	var out := {}
-	var armas: Array = []
-	for a in MUNICAO_DA_ARMA:
-		if SaveManager.tem_item(String(a)):
-			armas.append(a)
-	if not armas.is_empty():
-		var m: Array = MUNICAO_DA_ARMA[armas.pick_random()]
-		out[String(m[0])] = int(m[1])
-	var sangue := randf() < CHANCE_SANGUE
-	var magia := randf() < CHANCE_MAGIA
-	if armas.is_empty() and not sangue and not magia:
-		if randf() < 0.5:
-			sangue = true
-		else:
-			magia = true
-	if sangue:
-		out["seringa_adrenalina"] = 1
-	if magia:
-		out["seringa_magia"] = 1
-	return out
+	if not _um_ficou_sem and randf() < CHANCE_NADA:
+		_um_ficou_sem = true
+		return {}
+	var opcoes: Array = ["seringa_adrenalina", "seringa_magia"]
+	for arma in MUNICAO_DA_ARMA:
+		if SaveManager.tem_item(String(arma)):
+			opcoes.append(MUNICAO_DA_ARMA[arma])
+	var total := 0.0
+	for id in opcoes:
+		total += float(PESO[id])
+	var sorte := randf() * total
+	var escolhido: String = String(opcoes[0])
+	for id in opcoes:
+		sorte -= float(PESO[id])
+		if sorte <= 0.0:
+			escolhido = String(id)
+			break
+	var faixa: Array = QUANTIDADE[escolhido]
+	return {escolhido: randi_range(int(faixa[0]), int(faixa[1]))}

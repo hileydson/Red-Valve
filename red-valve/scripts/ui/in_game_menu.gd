@@ -62,6 +62,9 @@ var mapa_painel: Control
 ## numero, acesa por cima do fundo escuro do menu. A magia nao
 ## volta sozinha, entao e' aqui que se ve quanto sobrou antes de usar a seringa.
 var barra_magia: ProgressBar
+## O capítulo em que ele está (2026-12-07), no meio de baixo da aba do
+## inventário, entre o sangue e os iron rusks, logo acima da barra de magia.
+var rotulo_capitulo: Label
 
 # Aba ARQUIVOS (índice 2 em `tabs`). Mesmo acordo da aba do mapa: o painel se
 # monta sozinho e só recebe `ativar()`/`desativar()` quando entra e sai de foco.
@@ -84,6 +87,7 @@ var habilidades_painel: Control
 var aba_inicial := -1
 
 const MenuAnima := preload("res://scripts/ui/menu_anima.gd")
+const HudAtalhos := preload("res://scripts/ui/hud_atalhos.gd")
 var _left_vbox: VBoxContainer
 ## Para animar só o que MUDOU: o slot e a aba da última vez que a tela foi
 ## desenhada (-1 = ainda não desenhou; a abertura tem animação própria).
@@ -148,6 +152,7 @@ func _ready() -> void:
 		carousel_labels.append(lbl)
 	
 	_montar_barra_de_magia()
+	_montar_rotulo_do_capitulo()
 
 	# Painel Esquerdo (Info do Item)
 	var left_vbox = VBoxContainer.new()
@@ -322,7 +327,7 @@ func _ready() -> void:
 ## quadro de espera: antes dele os containers ainda não mediram nada.
 func _animar_abertura() -> void:
 	for c in [carousel_container, _left_vbox, grid_container, mapa_painel, arquivos_painel, poderes_painel,
-			habilidades_painel, barra_magia]:
+			habilidades_painel, barra_magia, rotulo_capitulo]:
 		if c is CanvasItem:
 			(c as CanvasItem).modulate.a = 0.0
 	await get_tree().process_frame
@@ -330,7 +335,7 @@ func _animar_abertura() -> void:
 		return
 	var blocos: Array = [carousel_container, _left_vbox, grid_container]
 	var de: Array = [Vector2(0, -30), Vector2(-50, 0), Vector2(50, 0)]
-	for extra in [mapa_painel, arquivos_painel, poderes_painel, habilidades_painel, barra_magia]:
+	for extra in [mapa_painel, arquivos_painel, poderes_painel, habilidades_painel, barra_magia, rotulo_capitulo]:
 		if extra != null:
 			blocos.append(extra)
 			de.append(Vector2(0, 24))
@@ -469,6 +474,9 @@ func update_ui() -> void:
 		barra_magia.max_value = SaveManager.max_mp
 		barra_magia.value = SaveManager.current_mp
 
+	if is_instance_valid(rotulo_capitulo):
+		rotulo_capitulo.visible = current_tab == 0
+
 	var aba_mudou := _aba_desenhada != -1 and _aba_desenhada != current_tab
 	_aba_desenhada = current_tab
 	if current_tab == 0:
@@ -553,6 +561,32 @@ func _montar_barra_de_magia() -> void:
 	add_child(barra_magia)
 
 
+func _montar_rotulo_do_capitulo() -> void:
+	rotulo_capitulo = Label.new()
+	rotulo_capitulo.anchor_left = 0.5
+	rotulo_capitulo.anchor_top = 1.0
+	rotulo_capitulo.anchor_right = 0.5
+	rotulo_capitulo.anchor_bottom = 1.0
+	rotulo_capitulo.offset_left = -360
+	rotulo_capitulo.offset_top = -100
+	rotulo_capitulo.offset_right = 360
+	rotulo_capitulo.offset_bottom = -44
+	rotulo_capitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rotulo_capitulo.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	rotulo_capitulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rotulo_capitulo.add_theme_font_size_override("font_size", 22)
+	rotulo_capitulo.add_theme_color_override("font_color", Color(0.86, 0.16, 0.12))
+	rotulo_capitulo.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	rotulo_capitulo.add_theme_constant_override("outline_size", 6)
+	var cap: int = Eventos.capitulo_atual()
+	if cap == Eventos.PROLOGO:
+		rotulo_capitulo.text = tr("TXT_PROLOGUE")
+	else:
+		rotulo_capitulo.text = "%s\n%s" % [tr("TXT_CHAPTER_%d" % cap),
+			tr("TXT_CHAPTER_%d_SUBTITULO" % cap)]
+	add_child(rotulo_capitulo)
+
+
 ## O jogador está no meio de uma recarga e este item é arma (de fogo ou a
 ## cogblade)? Então equipar ou desequipar fica para depois.
 func _troca_de_arma_bloqueada(item_id: String) -> bool:
@@ -593,6 +627,10 @@ func _render_inventory() -> void:
 			
 			if db_info["stackable"] and item_data["amount"] > 1:
 				slot.get_node("Qtd").text = str(int(item_data["amount"]))
+			# arma de fogo: balas no pente / balas guardadas, como nos atalhos
+			var municao := _municao_da_arma(String(item_data["id"]))
+			if municao != "":
+				slot.get_node("Qtd").text = municao
 				
 			if _aparece_equipado(item_data["id"]):
 				slot.get_node("Equip").visible = true
@@ -628,6 +666,18 @@ func _render_inventory() -> void:
 		item_desc_label.text = ""
 		item_icon_preview.texture = null
 		current_item_selected = null
+
+## "no pente/guardadas" da arma (2026-12-07: "mostre em cada arma a quantidade
+## de balas, igual nos atalhos" — mesma conta do `hud_atalhos.gd`). Vazio se
+## o item não é arma de fogo.
+func _municao_da_arma(item_id: String) -> String:
+	if not HudAtalhos.MUNICAO_DA_ARMA.has(item_id):
+		return ""
+	var jogador := get_tree().get_first_node_in_group("player")
+	if jogador == null:
+		return ""
+	return "%d/%d" % [int(jogador.get(HudAtalhos.MUNICAO_DA_ARMA[item_id])),
+		SaveManager.get_item_amount(item_id + "_ammo")]
 
 ## A cogblade aparece sempre equipada: ela e' do parasita e nunca sai dele —
 ## com a arma de fogo na mao ela so' esta guardada, e um toque no LB / C a traz

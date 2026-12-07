@@ -85,7 +85,7 @@ func _iniciar_recarga_fp(item: String) -> void:
 	elif item == "granola":
 		if player.clip_granola_ammo >= player.max_clip_granola or SaveManager.get_item_amount("granola_ammo") <= 0:
 			return
-	elif player.clip_shotgun_ammo > 0 or SaveManager.get_item_amount("shotgun_ammo") <= 0:
+	elif player.clip_shotgun_ammo >= player.max_clip_shotgun or SaveManager.get_item_amount("shotgun_ammo") <= 0:
 		return
 	var maos_fp = player._maos_fp()
 	if maos_fp == null or not maos_fp.tem_arma_na_mao() or maos_fp.em_troca() or maos_fp.arma_na_mao() != item:
@@ -94,7 +94,10 @@ func _iniciar_recarga_fp(item: String) -> void:
 		maos_fp.recarga_evento.connect(_evento_recarga_fp)
 	player.is_reloading = true
 	_recarregando_shotgun = item == "shotgun"
-	if not maos_fp.recarregar(maos_fp.duracao_recarga() * Habilidades.recarga_arma(item), mini(2, SaveManager.get_item_amount("shotgun_ammo")) if item == "shotgun" else 2):
+	# a caçadeira repõe só o cano gasto (um ou os dois) e só despeja esses
+	var faltam: int = player.max_clip_shotgun - player.clip_shotgun_ammo
+	_capsulas_vazias = faltam
+	if not maos_fp.recarregar(maos_fp.duracao_recarga() * Habilidades.recarga_arma(item), mini(faltam, SaveManager.get_item_amount("shotgun_ammo")) if item == "shotgun" else 2):
 		_evento_recarga_fp("cancelada")
 
 
@@ -103,7 +106,7 @@ func _evento_recarga_fp(evento: String) -> void:
 		return
 	match evento:
 		"abre": player.shotgun_break.play()
-		"ejeta": _soltar_capsulas_shotgun(player._maos_fp())
+		"ejeta": _soltar_capsulas_shotgun(player._maos_fp(), _capsulas_vazias)
 		"cartucho":
 			if SaveManager.get_item_amount("shotgun_ammo") > 0 and player.clip_shotgun_ammo < player.max_clip_shotgun:
 				SaveManager.remove_item_amount("shotgun_ammo", 1)
@@ -560,18 +563,21 @@ func atirar_shotgun() -> void:
 
 ## Recarga da caçadeira.
 ##
-## SÓ com os dois canos vazios, e isso é regra da arma, não economia de código:
-## uma break-action não tem como repor um cano só sem abrir e despejar o outro,
-## e é essa espera obrigatória que equilibra dois tiros que derrubam qualquer
-## coisa. Apertar recarregar com um tiro na agulha não faz nada.
+## Com um cano gasto ou os dois (2026-12-07: "se tiver apenas uma bala na
+## shotgun deixe recarregar do mesmo jeito"; antes só com os dois vazios). O
+## gesto é o mesmo: ela abre, despeja só a cápsula do cano gasto (o extrator
+## devolve o cartucho bom pro lugar) e entra o que falta.
+var _capsulas_vazias := 2
+
 func recarregar_shotgun() -> void:
 	if player.is_first_person:
 		_iniciar_recarga_fp("shotgun")
 		return
 	if _recarregando_shotgun or player.is_reloading: return
 	if not SaveManager.is_equipped("shotgun"): return
-	if player.clip_shotgun_ammo > 0: return
+	if player.clip_shotgun_ammo >= player.max_clip_shotgun: return
 	if SaveManager.get_item_amount("shotgun_ammo") <= 0: return
+	_capsulas_vazias = player.max_clip_shotgun - player.clip_shotgun_ammo
 
 	_recarregando_shotgun = true
 	player.is_reloading = true
@@ -596,7 +602,7 @@ func recarregar_shotgun() -> void:
 	player.shotgun_break.play()
 
 	decorrido = await _esperar_ate(MOMENTO_EJETA, decorrido)
-	_soltar_capsulas_shotgun(gun_hold)
+	_soltar_capsulas_shotgun(gun_hold, _capsulas_vazias)
 
 	for momento in [MOMENTO_BALA1, MOMENTO_BALA2]:
 		decorrido = await _esperar_ate(momento, decorrido)
@@ -640,12 +646,13 @@ func _esperar_ate(fracao: float, decorrido: float) -> float:
 ## E caem, não voam: o extrator de uma break-action empurra o cartucho um dedo
 ## para fora e a gravidade faz o resto. Um impulso de pistola aqui mandaria as
 ## duas para longe, que é justamente o que não acontece.
-func _soltar_capsulas_shotgun(gun_hold) -> void:
+func _soltar_capsulas_shotgun(gun_hold, quantas: int = 2) -> void:
 	if not player.capsula_shotgun_scene or not is_inside_tree(): return
 	if gun_hold == null or not gun_hold.tem_arma_na_mao(): return
 
 	var direcao_saida: Vector3 = gun_hold.direcao_do_cano()
-	for ponto in gun_hold.bocas_das_camaras():
+	var bocas: Array = gun_hold.bocas_das_camaras()
+	for ponto in bocas.slice(0, clampi(quantas, 0, bocas.size())):
 		var capsula = player.capsula_shotgun_scene.instantiate()
 		get_tree().current_scene.add_child(capsula)
 		capsula.add_collision_exception_with(player)

@@ -99,6 +99,7 @@ func _process_amulet_magic(delta: float) -> void:
 
 		_update_enemy_highlights()
 		_process_amulet_targeting()
+		_desenhar_lacos()
 	else:
 		if player.amulet_magic_active:
 			_hide_amulet_magic()
@@ -247,6 +248,7 @@ func _hide_amulet_magic() -> void:
 
 	_clear_amulet_hover()
 
+	_soltar_companhia()
 	for enemy in player.amulet_selected_enemies:
 		if is_instance_valid(enemy):
 			_remove_silhouette(enemy)
@@ -295,7 +297,11 @@ func _process_amulet_targeting() -> void:
 	# era a deteccao do inimigo, corrigida acima) mas nao custa manter.
 	var gatilho_pressionado_agora := Input.get_action_strength("ui_shoot") > 0.5
 	var gatilho_acabou_de_apertar := gatilho_pressionado_agora and not _gatilho_selecionar_estava_pressionado
+	var gatilho_acabou_de_soltar := _gatilho_selecionar_estava_pressionado and not gatilho_pressionado_agora
 	_gatilho_selecionar_estava_pressionado = gatilho_pressionado_agora
+	# soltou o gatilho: a seleção está feita, e aí aparece quem vai junto
+	if gatilho_acabou_de_soltar:
+		_recalcular_companhia()
 
 	if gatilho_acabou_de_apertar and player.amulet_hovered_enemy:
 		var enemy = player.amulet_hovered_enemy
@@ -325,6 +331,7 @@ func _process_amulet_targeting() -> void:
 func _desfazer_selecoes() -> void:
 	var soltos: Array = player.amulet_selected_enemies.duplicate()
 	player.amulet_selected_enemies.clear()
+	_soltar_companhia()
 	for enemy in soltos:
 		if not is_instance_valid(enemy):
 			continue
@@ -513,13 +520,171 @@ func _linha_de_visao_livre(origem: Vector3, alvo: Vector3, enemy: Node3D) -> boo
 	if colisor == null: return true
 	return colisor == enemy or (colisor is Node and enemy.is_ancestor_of(colisor))
 
+# ---------------------------------------------------------------------------
+# OS QUE VÃO JUNTO (2026-12-07: "inimigos próximos ao selecionado, num raio
+# próximo significativo, ganham uma indicação na visão do amuleto de que vão
+# junto pra batalha mesmo sem ser selecionados — só depois que a seleção é
+# concluída, quando solta o gatilho").
+#
+# Soltou o gatilho: todo inimigo a até `COMPANHIA_RAIO` m de um escolhido
+# (e que o amuleto poderia escolher) fica com a silhueta lilás e um laço de
+# luz até o escolhido mais perto. Soltando o amuleto, eles viajam junto. O teto
+# é o da arena (`max_amulet_targets`, contando os escolhidos): os mais perto
+# primeiro.
+# ---------------------------------------------------------------------------
+const COMPANHIA_RAIO := 6.0
+const COR_COMPANHIA := Color(0.8, 0.35, 1.0, 0.5)
+## Bem abaixo do 2,0 do hover: de perto, o lilás estourava a tela.
+const BRILHO_COMPANHIA := 0.6
+const COR_LACO := Color(0.85, 0.35, 1.0, 0.85)
+const LACO_PEDACOS := 14
+var _companhia: Array = []
+var _laco: MeshInstance3D = null
+var _laco_mat: StandardMaterial3D = null
+var _laco_tempo := 0.0
+
+func _pode_ir_junto(enemy) -> bool:
+	if not is_instance_valid(enemy) or not (enemy is Node3D):
+		return false
+	if not enemy.is_inside_tree() or not enemy.can_process() or not enemy.is_visible_in_tree():
+		return false
+	if "dead" in enemy and enemy.dead:
+		return false
+	return player.global_position.distance_to(enemy.global_position) <= HIGHLIGHT_RANGE
+
+
+func _recalcular_companhia() -> void:
+	_soltar_companhia()
+	var vagas: int = player.max_amulet_targets - player.amulet_selected_enemies.size()
+	if vagas <= 0 or player.amulet_selected_enemies.is_empty():
+		return
+	var candidatos: Array = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		# só corpos: o "heart" (Area3D de acerto crítico) também está no grupo
+		if not (enemy is CharacterBody3D):
+			continue
+		if player.amulet_selected_enemies.has(enemy) or not _pode_ir_junto(enemy):
+			continue
+		var perto := INF
+		for sel in player.amulet_selected_enemies:
+			if is_instance_valid(sel):
+				perto = minf(perto, (sel as Node3D).global_position.distance_to((enemy as Node3D).global_position))
+		if perto <= COMPANHIA_RAIO:
+			candidatos.append([perto, enemy])
+	candidatos.sort_custom(func(a, b) -> bool: return float(a[0]) < float(b[0]))
+	for par in candidatos.slice(0, vagas):
+		var e: Node3D = par[1]
+		_companhia.append(e)
+		_remove_enemy_highlight(e)
+		if e != player.amulet_hovered_enemy:
+			_apply_silhouette(e, COR_COMPANHIA, BRILHO_COMPANHIA)
+	if not _companhia.is_empty():
+		var som := AudioStreamPlayer.new()
+		som.stream = load("res://assets/sounds/player/blade_back.mp3")
+		som.pitch_scale = 1.6
+		som.volume_db = -14.0
+		player.add_child(som)
+		som.finished.connect(som.queue_free)
+		som.play()
+
+
+func _soltar_companhia() -> void:
+	for e in _companhia:
+		if is_instance_valid(e) and not player.amulet_selected_enemies.has(e):
+			_remove_silhouette(e)
+	_companhia.clear()
+	_apagar_lacos()
+
+
+## O laço de luz de cada um até o escolhido mais perto: uma fita virada pra
+## câmera, ondulando de leve.
+func _desenhar_lacos() -> void:
+	for i in range(_companhia.size() - 1, -1, -1):
+		if not _pode_ir_junto(_companhia[i]):
+			if is_instance_valid(_companhia[i]):
+				_remove_silhouette(_companhia[i])
+			_companhia.remove_at(i)
+	if _companhia.is_empty():
+		_apagar_lacos()
+		return
+	var cam := player.get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	if not is_instance_valid(_laco):
+		_laco = MeshInstance3D.new()
+		_laco.name = "LacosDoAmuleto"
+		_laco.top_level = true
+		_laco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_laco.mesh = ImmediateMesh.new()
+		_laco_mat = StandardMaterial3D.new()
+		_laco_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_laco_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_laco_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_laco_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_laco_mat.no_depth_test = true
+		_laco_mat.vertex_color_use_as_albedo = true
+		player.add_child(_laco)
+		_laco.global_transform = Transform3D.IDENTITY
+	# os pares (quem vai junto, escolhido mais perto) primeiro: sem nenhum, a
+	# superfície nem abre (ImmediateMesh reclama de superfície vazia)
+	var pares: Array = []
+	for e in _companhia:
+		var de: Vector3 = (e as Node3D).global_position + Vector3.UP * (_altura_inimigo(e) * 0.55)
+		var ate := de
+		var perto := INF
+		for sel in player.amulet_selected_enemies:
+			if not is_instance_valid(sel):
+				continue
+			var p: Vector3 = (sel as Node3D).global_position + Vector3.UP * (_altura_inimigo(sel) * 0.55)
+			if p.distance_to(de) < perto:
+				perto = p.distance_to(de)
+				ate = p
+		if perto < INF:
+			pares.append([de, ate])
+	if pares.is_empty():
+		_apagar_lacos()
+		return
+	_laco.visible = true
+	_laco_tempo += get_process_delta_time()
+	var im := _laco.mesh as ImmediateMesh
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _laco_mat)
+	var olho := cam.global_position
+	for par in pares:
+		var de: Vector3 = par[0]
+		var ate: Vector3 = par[1]
+		var anterior := de
+		for k in range(1, LACO_PEDACOS + 1):
+			var t := float(k) / LACO_PEDACOS
+			var ponto := de.lerp(ate, t) + Vector3.UP * sin(t * PI) * 0.35 \
+				+ Vector3.UP * sin(t * 9.0 - _laco_tempo * 6.0) * 0.05
+			var lado := (ponto - anterior).cross(olho - ponto).normalized() * 0.035
+			var cor := COR_LACO
+			cor.a *= 0.7 + 0.3 * sin(t * 12.0 - _laco_tempo * 8.0)
+			for v: Vector3 in [anterior - lado, anterior + lado, ponto + lado,
+					anterior - lado, ponto + lado, ponto - lado]:
+				im.surface_set_color(cor)
+				im.surface_add_vertex(v)
+			anterior = ponto
+	im.surface_end()
+
+
+func _apagar_lacos() -> void:
+	if is_instance_valid(_laco):
+		(_laco.mesh as ImmediateMesh).clear_surfaces()
+		_laco.visible = false
+
+
 func _clear_amulet_hover() -> void:
 	if player.amulet_hovered_enemy and is_instance_valid(player.amulet_hovered_enemy):
 		if not player.amulet_selected_enemies.has(player.amulet_hovered_enemy):
 			_remove_silhouette(player.amulet_hovered_enemy)
+			# quem vai junto volta pra cor dele quando a mira sai
+			if _companhia.has(player.amulet_hovered_enemy):
+				_apply_silhouette(player.amulet_hovered_enemy, COR_COMPANHIA, BRILHO_COMPANHIA)
 	player.amulet_hovered_enemy = null
 
-func _apply_silhouette(enemy: Node, cor: Color) -> void:
+func _apply_silhouette(enemy: Node, cor: Color, brilho: float = 2.0) -> void:
 	if not enemy.has_meta("original_materials"):
 		var meshes = _get_all_meshes(enemy)
 		var mat_dict = {}
@@ -532,7 +697,7 @@ func _apply_silhouette(enemy: Node, cor: Color) -> void:
 	sil_mat.albedo_color = cor
 	sil_mat.emission_enabled = true
 	sil_mat.emission = cor
-	sil_mat.emission_energy_multiplier = 2.0
+	sil_mat.emission_energy_multiplier = brilho
 	sil_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	
 	for m in all_meshes:
@@ -596,6 +761,8 @@ func _update_enemy_highlights() -> void:
 		if origin.distance_to(enemy.global_position) > HIGHLIGHT_RANGE: continue
 		# Selecionado já tem silhueta vermelha + aura própria: não precisa do realce.
 		if player.amulet_selected_enemies.has(enemy): continue
+		# quem vai junto tem a cor própria (`COR_COMPANHIA`)
+		if _companhia.has(enemy): continue
 
 		ativos[enemy] = true
 		_apply_enemy_highlight(enemy)
@@ -1043,6 +1210,13 @@ func _on_amulet_magic_released() -> void:
 	if player.amulet_selected_enemies.size() == 0:
 		return
 
+	# quem foi marcado por estar perto de um escolhido viaja junto
+	for e in _companhia:
+		if _pode_ir_junto(e) and player.amulet_selected_enemies.size() < player.max_amulet_targets:
+			player.amulet_selected_enemies.append(e)
+	_companhia.clear()
+	_apagar_lacos()
+
 	# A arena constrói um Maycow de combate novo: este é o sangue dele. Vale
 	# tanto pro toque forçado quanto pro uso manual do amuleto — sem isto o
 	# Maycow da arena sempre nascia com vida cheia, ignorando o dano que o
@@ -1349,9 +1523,13 @@ func _play_iron_rusks_tally() -> void:
 
 
 ## A fileira do que entrou no inventário, no meio da tela, logo abaixo da
-## contagem dos rusks: ícone do item e a quantidade. Aparece com a contagem,
-## fica um pouco e some sozinha (tempo real: a volta da arena é câmera lenta).
-const DROPS_NA_TELA := 3.4
+## contagem dos rusks: ícone do item e a quantidade. 2026-12-07: um item de
+## cada vez — entra com fade, a quantidade conta rápido de 0 até o total (como
+## a dos rusks), e só então vem o próximo; no fim a fileira fica um instante e
+## some. Tempo real: a volta da arena é câmera lenta.
+const DROP_ENTRA := 0.16
+const DROP_CONTA := 0.32
+const DROPS_NA_TELA := 1.8
 
 func _mostra_drops(camada: Node, drops: Dictionary) -> void:
 	var linha := HBoxContainer.new()
@@ -1365,6 +1543,8 @@ func _mostra_drops(camada: Node, drops: Dictionary) -> void:
 	linha.anchor_bottom = 0.5
 	linha.offset_top = 118.0
 	linha.offset_bottom = 198.0
+	camada.add_child(linha)
+	var tw := linha.create_tween().set_ignore_time_scale(true)
 	for id in drops:
 		var info: Dictionary = SaveManager.item_db.get(String(id), {})
 		var par := HBoxContainer.new()
@@ -1381,21 +1561,34 @@ func _mostra_drops(camada: Node, drops: Dictionary) -> void:
 			icone.texture = load(caminho)
 		par.add_child(icone)
 		var qtd := Label.new()
-		qtd.text = "x%d" % int(drops[id])
+		qtd.text = "x0"
 		qtd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		qtd.add_theme_font_size_override("font_size", 46)
 		qtd.add_theme_color_override("font_color", Color(1.0, 0.92, 0.75, 1.0))
 		qtd.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
 		qtd.add_theme_constant_override("outline_size", 9)
 		par.add_child(qtd)
+		# já ocupa o lugar dele na fileira (nada pula de lado quando o próximo
+		# aparece), só que invisível até a vez dele
+		par.modulate.a = 0.0
 		linha.add_child(par)
-	linha.modulate.a = 0.0
-	camada.add_child(linha)
-	var tw := linha.create_tween().set_ignore_time_scale(true)
-	tw.tween_property(linha, "modulate:a", 1.0, 0.3)
+		var total := int(drops[id])
+		tw.tween_property(par, "modulate:a", 1.0, DROP_ENTRA)
+		tw.tween_method(func(v: float) -> void: qtd.text = "x%d" % int(round(v)),
+			0.0, float(total), DROP_CONTA if total > 1 else 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(_pulo_do_drop.bind(qtd))
 	tw.tween_interval(DROPS_NA_TELA)
-	tw.tween_property(linha, "modulate:a", 0.0, 0.6)
+	tw.tween_property(linha, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(linha.queue_free)
+
+
+func _pulo_do_drop(rotulo: Label) -> void:
+	if not is_instance_valid(rotulo):
+		return
+	rotulo.pivot_offset = rotulo.size * 0.5
+	rotulo.scale = Vector2(1.3, 1.3)
+	var t := rotulo.create_tween().set_ignore_time_scale(true)
+	t.tween_property(rotulo, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _create_warp_overlay() -> ColorRect:
