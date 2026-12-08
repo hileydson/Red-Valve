@@ -106,22 +106,27 @@ func _ambiente_claro_e_lente() -> void:
 	if we and we.environment:
 		var env := we.environment
 		_ambiente_escuro = _ler_ambiente(env)
+		# (2026-12-07: "claro demais, deixe mais realista, com as luzes todas
+		# acesas") o ambiente chapado (2,9 e lente 1,32) apagava a luz das
+		# luminárias: tudo da mesma claridade, sem canto nem sombra. Agora quem
+		# ilumina são os tubos — o ambiente baixou, frio, a lente voltou pro
+		# quase neutro e um véu leve de ar no corredor dá profundidade.
 		_ambiente_claro = {
-			"ambient_light_color": Color(0.62, 0.64, 0.62),
-			"ambient_light_energy": 2.9,
-			"tonemap_exposure": 1.32,
-			"fog_light_color": Color(0.42, 0.45, 0.44),
-			"fog_density": 0.004,
+			"ambient_light_color": Color(0.5, 0.55, 0.58),
+			"ambient_light_energy": 1.7,
+			"tonemap_exposure": 1.1,
+			"fog_light_color": Color(0.34, 0.38, 0.39),
+			"fog_density": 0.008,
 			"fog_height_density": 0.0,
 			"background_energy_multiplier": 1.0,
-			"adjustment_saturation": 0.98,
-			"adjustment_contrast": 1.04,
+			"adjustment_saturation": 0.9,
+			"adjustment_contrast": 1.12,
 		}
 		_aplicar_ambiente(env, _ambiente_claro)
 	var vinheta := hospital.get_node_or_null("LenteHospital/Vinheta") as CanvasItem
 	if vinheta:
 		_vinheta_escura = vinheta.modulate.a
-		vinheta.modulate.a = 0.3
+		vinheta.modulate.a = 0.45
 
 
 static func _ler_ambiente(env: Environment) -> Dictionary:

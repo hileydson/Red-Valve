@@ -57,6 +57,7 @@ var _desc: Label
 var _custo: Label
 var _cores: HBoxContainer
 var _rusks: Label
+var _nivel_geral: Label
 var _ajuda: Label
 var _vazio: Label
 var _detalhe: PanelContainer
@@ -142,6 +143,22 @@ func _montar() -> void:
 	d.add_child(mola)
 	_custo = _rotulo(d, 30, Color(1.0, 0.8, 0.35))
 	_ajuda = _rotulo(d, 18, Color(0.75, 0.75, 0.8))
+
+	# o nível do Maycow: em negrito, à esquerda, na linha das sub-abas (acima
+	# do primeiro cartão — a pistola, na aba ARMAS)
+	_nivel_geral = Label.new()
+	_nivel_geral.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_nivel_geral.position = Vector2(12, -2)
+	_nivel_geral.add_theme_font_size_override("font_size", 28)
+	_nivel_geral.add_theme_color_override("font_color", Color(1.0, 0.93, 0.8))
+	_nivel_geral.add_theme_constant_override("outline_size", 6)
+	_nivel_geral.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	var negrito := FontVariation.new()
+	negrito.base_font = get_theme_default_font()
+	negrito.variation_embolden = 1.1
+	_nivel_geral.add_theme_font_override("font", negrito)
+	_nivel_geral.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_nivel_geral)
 
 	_rusks = Label.new()
 	_rusks.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -416,6 +433,8 @@ func _desc_de(id: String) -> String:
 
 func _atualizar() -> void:
 	_rusks.text = tr("SKILL_RUSKS") % SaveManager.iron_rusks
+	if is_instance_valid(_nivel_geral):
+		_nivel_geral.text = tr("SKILL_NIVEL_GERAL") % Habilidades.nivel_geral()
 	var sub: String = SUB_ABAS[_sub]
 	var cor: Color = COR_SUB[sub]
 	for i in _cartoes.size():

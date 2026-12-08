@@ -488,26 +488,14 @@
   },
   {
    "sala": "sacristia",
-   "x": 74.5,
-   "z": 101.0,
+   "x": 73.5,
+   "z": 100.5,
    "tipo": "municao"
   },
   {
    "sala": "sacristia",
-   "x": 78.0,
-   "z": 101.0,
-   "tipo": "municao"
-  },
-  {
-   "sala": "sacristia",
-   "x": 78.0,
-   "z": 106.0,
-   "tipo": "seringa"
-  },
-  {
-   "sala": "sacristia",
-   "x": 74.5,
-   "z": 106.0,
+   "x": 78.5,
+   "z": 106.5,
    "tipo": "seringa_magia"
   },
   {
@@ -518,9 +506,9 @@
   },
   {
    "sala": "antecamara",
-   "x": 75.5,
-   "z": 95.5,
-   "tipo": "municao"
+   "x": 68.0,
+   "z": 92.0,
+   "tipo": "seringa"
   },
   {
    "sala": "c_oeste",
@@ -548,26 +536,14 @@
   },
   {
    "sala": "cela_1",
-   "x": 14.5,
-   "z": 53.5,
-   "tipo": "municao"
-  },
-  {
-   "sala": "cela_1",
-   "x": 14.5,
-   "z": 55.5,
+   "x": 15.0,
+   "z": 54.5,
    "tipo": "seringa"
   },
   {
    "sala": "cela_2",
-   "x": 14.5,
-   "z": 65.5,
-   "tipo": "municao"
-  },
-  {
-   "sala": "cela_2",
-   "x": 14.5,
-   "z": 67.5,
+   "x": 15.0,
+   "z": 66.5,
    "tipo": "municao"
   },
   {
@@ -615,18 +591,6 @@
   {
    "sala": "relicario",
    "x": 92.5,
-   "z": -4.5,
-   "tipo": "seringa"
-  },
-  {
-   "sala": "relicario",
-   "x": 92.5,
-   "z": 0.5,
-   "tipo": "municao"
-  },
-  {
-   "sala": "relicario",
-   "x": 87.5,
    "z": 0.5,
    "tipo": "seringa_magia"
   },
@@ -675,20 +639,8 @@
   {
    "sala": "deposito",
    "x": 116.5,
-   "z": 51.5,
-   "tipo": "municao"
-  },
-  {
-   "sala": "deposito",
-   "x": 116.5,
    "z": 56.5,
    "tipo": "seringa"
-  },
-  {
-   "sala": "deposito",
-   "x": 111.5,
-   "z": 56.5,
-   "tipo": "municao"
   },
   {
    "sala": "fornalha",

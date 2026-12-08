@@ -178,31 +178,30 @@ ITENS = [
     ("vestibulo", 70.0, 122.0, "municao"),
     ("c_sul", 64.2, 100.0, "seringa"),
     # sacristia (beco): o primeiro premio
-    ("sacristia", 74.5, 101.0, "municao"), ("sacristia", 78.0, 101.0, "municao"),
-    ("sacristia", 78.0, 106.0, "seringa"), ("sacristia", 74.5, 106.0, "seringa_magia"),
+    # (2026-12-07: itens espalhados — sala pequena leva dois, em quinas
+    # opostas; nunca dois a menos de ~7 m)
+    ("sacristia", 73.5, 100.5, "municao"), ("sacristia", 78.5, 106.5, "seringa_magia"),
     # antecamara
-    ("antecamara", 54.5, 88.5, "municao"), ("antecamara", 75.5, 95.5, "municao"),
+    ("antecamara", 54.5, 88.5, "municao"), ("antecamara", 68.0, 92.0, "seringa"),
     # ala oeste
     ("c_oeste", 36.0, 91.0, "municao"),
     ("ossuario", 16.5, 98.0, "seringa"), ("ossuario", 31.5, 80.5, "municao"),
     ("ossuario", 24.0, 98.0, "municao"),
-    ("cela_1", 14.5, 53.5, "municao"), ("cela_1", 14.5, 55.5, "seringa"),
-    ("cela_2", 14.5, 65.5, "municao"), ("cela_2", 14.5, 67.5, "municao"),
+    ("cela_1", 15.0, 54.5, "seringa"),
+    ("cela_2", 15.0, 66.5, "municao"),
     ("c_nave_oeste", 32.0, 61.0, "municao"),
     # cisterna
     ("cisterna", 12.0, 18.0, "seringa"), ("cisterna", 34.0, 38.0, "municao"),
     ("cisterna", 34.0, 18.0, "municao"),
     # norte
     ("c_norte", 40.0, 5.0, "municao"), ("c_norte", 58.0, 7.0, "seringa"),
-    ("relicario", 87.5, -4.5, "municao"), ("relicario", 92.5, -4.5, "seringa"),
-    ("relicario", 92.5, 0.5, "municao"), ("relicario", 87.5, 0.5, "seringa_magia"),
+    ("relicario", 87.5, -4.5, "municao"), ("relicario", 92.5, 0.5, "seringa_magia"),
     ("coro", 55.0, -19.0, "municao"), ("coro", 75.0, -19.0, "seringa"),
     # ala leste
     ("galeria", 95.0, 17.0, "municao"), ("galeria", 121.0, 39.0, "seringa"),
     ("galeria", 121.0, 17.0, "municao"),
     ("c_fornalha", 107.0, 46.0, "municao"),
-    ("deposito", 111.5, 51.5, "municao"), ("deposito", 116.5, 51.5, "municao"),
-    ("deposito", 116.5, 56.5, "seringa"), ("deposito", 111.5, 56.5, "municao"),
+    ("deposito", 111.5, 51.5, "municao"), ("deposito", 116.5, 56.5, "seringa"),
     ("fornalha", 99.0, 69.0, "municao"), ("fornalha", 119.0, 97.0, "seringa"),
     ("fornalha", 99.0, 97.0, "municao"),
     ("c_leste", 90.0, 93.0, "municao"),
@@ -264,6 +263,10 @@ def conferir(planta=None):
         no_nav(x, z, ident)
         for (rx, rz) in ronda:
             no_nav(rx, rz, ident + " (ronda)")
+    for i, (sala, x, z, tipo) in enumerate(ITENS):
+        for (s2, x2, z2, _t2) in ITENS[i + 1:]:
+            if math.hypot(x - x2, z - z2) < 6.5:
+                erros.append("itens colados: %s (%.1f, %.1f) e %s (%.1f, %.1f)" % (sala, x, z, s2, x2, z2))
     for (sala, x, z, tipo) in ITENS:
         if not planta.aberta(x, z):
             erros.append("item de %s em (%.1f, %.1f) fora da planta" % (sala, x, z))

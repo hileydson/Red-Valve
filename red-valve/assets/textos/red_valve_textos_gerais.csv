@@ -1088,3 +1088,28 @@ MAP_POI_I5_NAVE,Nave of Chains,Nave das Correntes,Nave de las Cadenas,锁链中�
 MAP_POI_I5_SELO,Seal,Selo,Sello,封印,封印,Sigillo
 DEBUG_TRAVEL_CHAPEL,Bone Chapel,Capela dos Ossos,Capilla de los Huesos,骸骨礼拜堂,骨の礼拝堂,Cappella delle Ossa
 DEBUG_TRAVEL_HELL_5,Hell 5,Inferno 5,Infierno 5,地狱 5,地獄5,Inferno 5
+CONFIG_SECAO_GRAFICOS,Graphics,Gráficos,Gráficos,图形,グラフィック,Grafica
+CONFIG_QUALIDADE_GRAFICA,Graphics Quality,Qualidade Gráfica,Calidad Gráfica,画质,画質,Qualità Grafica
+CONFIG_QUALIDADE_BAIXO,Low,Baixa,Baja,低,低,Bassa
+CONFIG_QUALIDADE_MEDIO,Medium,Média,Media,中,中,Media
+CONFIG_QUALIDADE_ALTO,High,Alta,Alta,高,高,Alta
+CONFIG_QUALIDADE_ULTRA,Ultra,Ultra,Ultra,极高,ウルトラ,Ultra
+CONFIG_QUALIDADE_PERSONALIZADO,Custom,Personalizada,Personalizada,自定义,カスタム,Personalizzata
+CONFIG_AUTOMATICA,Automatic,Automática,Automática,自动,自動,Automatica
+CONFIG_ESCALA_RENDER,Render Scale,Escala de Renderização,Escala de Renderizado,渲染比例,レンダリングスケール,Scala di Rendering
+CONFIG_UPSCALER,Upscaler,Ampliação,Escalado,放大方式,アップスケーラー,Upscaler
+CONFIG_UPSCALER_BILINEAR,Bilinear,Bilinear,Bilineal,双线性,バイリニア,Bilineare
+CONFIG_MSAA,Anti-aliasing (MSAA),Antisserrilhado (MSAA),Antialiasing (MSAA),抗锯齿 (MSAA),アンチエイリアス (MSAA),Anti-aliasing (MSAA)
+CONFIG_AA_TELA,Screen Anti-aliasing,Antisserrilhado de Tela,Antialiasing de Pantalla,屏幕抗锯齿,画面アンチエイリアス,Anti-aliasing Schermo
+CONFIG_NIVEL_BAIXO,Low,Baixo,Bajo,低,低,Basso
+CONFIG_NIVEL_MEDIO,Medium,Médio,Medio,中,中,Medio
+CONFIG_NIVEL_ALTO,High,Alto,Alto,高,高,Alto
+CONFIG_NIVEL_ULTRA,Ultra,Ultra,Ultra,极高,ウルトラ,Ultra
+CONFIG_SOMBRAS,Shadow Quality,Qualidade das Sombras,Calidad de las Sombras,阴影质量,影の品質,Qualità delle Ombre
+CONFIG_LOD,Model Detail,Detalhe dos Modelos,Detalle de los Modelos,模型细节,モデルの詳細度,Dettaglio dei Modelli
+CONFIG_VSYNC,VSync,VSync,VSync,垂直同步,垂直同期,VSync
+CONFIG_LIMITE_FPS,FPS Limit,Limite de FPS,Límite de FPS,帧率上限,FPS上限,Limite FPS
+CONFIG_SEM_LIMITE,Unlimited,Sem limite,Sin límite,无限制,無制限,Illimitato
+CONFIG_MOSTRAR_FPS,Show FPS,Mostrar FPS,Mostrar FPS,显示帧率,FPSを表示,Mostra FPS
+AVISO_CAP5_JIMMY,"I have to go after Jimmy, at the workshop.","Preciso ir atrás do Jimmy, na oficina.","Tengo que ir tras Jimmy, al taller.",我得去工坊找吉米。,工房へ、ジミーを追わないと。,"Devo andare a cercare Jimmy, all'officina."
+SKILL_NIVEL_GERAL,LEVEL %d,NÍVEL %d,NIVEL %d,等级 %d,レベル %d,LIVELLO %d

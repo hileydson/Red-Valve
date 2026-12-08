@@ -81,6 +81,21 @@ static func custo(id: String) -> int:
 	return int(lista[i]) if i < lista.size() else -1
 
 
+## O NÍVEL DO MAYCOW (2026-12-07): 0 sem melhoria nenhuma, e cada melhoria
+## comprada soma pelo peso dela — o preço em rusks, de 50 em 50 arredondando
+## pra cima (a primeira da arma soma 1, a última da cogblade soma 5). Assim o
+## nível conta o quanto ele ficou mais forte, e não quantos botões apertou.
+const PESO_DO_NIVEL := 50.0
+
+static func nivel_geral() -> int:
+	var total := 0
+	for id in SaveManager.habilidades:
+		var lista: Array = CUSTOS.get(_grupo(String(id)), [])
+		for i in range(mini(nivel(String(id)) - 1, lista.size())):
+			total += maxi(1, ceili(float(lista[i]) / PESO_DO_NIVEL))
+	return total
+
+
 static func pode_comprar(id: String) -> bool:
 	var c := custo(id)
 	return c > 0 and SaveManager.iron_rusks >= c

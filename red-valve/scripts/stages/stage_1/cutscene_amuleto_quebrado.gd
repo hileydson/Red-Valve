@@ -13,6 +13,9 @@ extends Node
 ##      esforço na garganta, a câmera treme (cada vez mais), a magia da aura
 ##      estoura a cada pancada. Na última o amuleto racha (vira o modelo meio quebrado) e a aura vai
 ##      minguando, mas não apaga;
+##   3b. (2026-12-07) a TRANSFORMAÇÃO, em terceira pessoa: o Maycow normal se
+##      curvando de dor, as veias subindo, a magia estourando, um clarão — e
+##      no lugar dele o parasita (`_passo_3b_transformar`);
 ##   4. a mão esquerda pega fogo: faísca, o "fuf", e a chama crescendo braço
 ##      acima (`_acender_mao`);
 ##   5. a mão em chamas sai e ele guarda o amuleto olhando pra frente; a tela
@@ -56,8 +59,10 @@ const GOLPES := 4
 ## Em que pancada o amuleto racha (vira o modelo meio quebrado): a última.
 const GOLPE_QUE_RACHA := 4
 ## O tremor de cada pancada (a primeira; cada uma soma `TREMOR_A_MAIS`).
-const TREMOR_DO_GOLPE := 0.012
-const TREMOR_A_MAIS := 0.008
+## (2026-12-07: "a câmera tem de balançar mais") quase o triplo de antes, e a
+## cabeça acompanha cada pancada (`_cabeca_no_golpe`).
+const TREMOR_DO_GOLPE := 0.03
+const TREMOR_A_MAIS := 0.013
 const ALTURA_DO_OLHO := 1.62
 ## Quanto a mão esquerda gira no começo, mostrando a palma (rad; ~70°).
 const GIRO_DA_ESQUERDA := 1.2
@@ -222,6 +227,7 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	await _passo_1_maos_na_chuva()
 	await _passo_2_amuleto()
 	await _passo_3_quebrar()
+	await _passo_3b_transformar()
 	await _passo_4_fogo()
 	await _passo_5_olhar()
 	await _passo_6_terceira_pessoa()
@@ -302,33 +308,242 @@ func _passo_3_quebrar() -> void:
 	fp.tocar(&"defesa", 0.0, 0.3)
 	fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06)), 3.2, 3.2)
 	await _real(0.65)
+	# o fôlego pesa: a câmera respira mais forte enquanto ele bate
+	create_tween().tween_property(fp, "respiro", 2.6, 0.8)
 	for g in GOLPES:
 		var raiva := float(g) / float(GOLPES - 1)
-		# arma (o esforço sai junto com o braço subindo)
+		# (2026-12-07: "muito duro") nenhuma pancada é igual: a altura, o tempo
+		# de armar e a pausa no alto variam, e a mão quica depois do impacto
+		var alto := ALTURA_ARMADO * lerpf(1.0, 1.35, raiva) * randf_range(0.9, 1.12)
+		var armar := 0.24 * randf_range(0.85, 1.2)
 		var arma := create_tween()
-		arma.tween_property(self, "_altura_do_golpe", ALTURA_ARMADO * lerpf(1.0, 1.3, raiva), 0.24) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		await _real(0.16)
+		arma.tween_property(self, "_altura_do_golpe", alto, armar) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		# a cabeça sobe um tiquinho junto com o braço
+		fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.025, -0.06)), 5.0, 5.0)
+		await _real(armar * 0.65)
 		_som(SONS + "esforco_%d.ogg" % ESFORCO_DO_GOLPE[g % ESFORCO_DO_GOLPE.size()],
 			-4.0 + raiva * 3.0, randf_range(0.95, 1.03))
-		await _real(0.12)
+		await _real(armar * 0.35 + randf_range(0.04, 0.14))
 		# desce com tudo
 		var desce := create_tween()
-		desce.tween_property(self, "_altura_do_golpe", ALTURA_CONTATO, 0.07) \
+		desce.tween_property(self, "_altura_do_golpe", ALTURA_CONTATO, 0.065) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		await _real(0.07)
+		await _real(0.065)
 		_pancada(g)
-		# a palma de baixo cede um pouco e volta
+		_cabeca_no_golpe(raiva)
+		# a de cima quica e assenta; a de baixo cede, vai de lado e volta
+		var quica := create_tween()
+		quica.tween_property(self, "_altura_do_golpe", ALTURA_CONTATO + 0.03 + 0.02 * raiva, 0.09) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		quica.tween_property(self, "_altura_do_golpe", ALTURA_CONTATO + 0.012, 0.14).set_trans(Tween.TRANS_SINE)
 		var cede := create_tween()
-		cede.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE + Vector3(0, -0.02, 0), 0.05)
-		cede.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE, 0.2).set_trans(Tween.TRANS_SINE)
-		await _real(lerpf(0.5, 0.32, raiva) if g < GOLPES - 1 else 0.8)
+		var lado := Vector3(randf_range(-0.012, 0.012), -0.03 - 0.015 * raiva, randf_range(-0.008, 0.008))
+		cede.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE + lado, 0.06)
+		cede.tween_property(_pose_dir, "alvo_pulso", PULSO_BATE, 0.32).set_trans(Tween.TRANS_ELASTIC) \
+			.set_ease(Tween.EASE_OUT)
+		await _real((lerpf(0.5, 0.32, raiva) + randf_range(-0.05, 0.08)) if g < GOLPES - 1 else 0.8)
+	create_tween().tween_property(fp, "respiro", 1.8, 1.2)
 	# a esquerda sai de cima
 	var sai := create_tween()
 	sai.tween_property(self, "_altura_do_golpe", ALTURA_ARMADO, 0.35).set_trans(Tween.TRANS_SINE)
 	await _real(0.35)
 	_golpeando = false
 	create_tween().tween_property(self, "_balanco_forca", 1.0, 1.0)
+
+
+## A cabeça vai junto com a pancada: desce num tranco e volta devagar.
+func _cabeca_no_golpe(raiva: float) -> void:
+	var baixo := _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, -0.06 - 0.04 * raiva, -0.06))
+	fp.mirar(_olho + Vector3.DOWN * (0.015 + 0.01 * raiva), baixo, 14.0, 16.0, randf_range(-0.05, 0.05))
+	await _real(0.12)
+	fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06)), 3.0, 3.0)
+
+
+# ============================================================ a transformação
+
+## A TRANSFORMAÇÃO (2026-12-07): logo depois das pancadas, a tela borra e a
+## câmera sai do olho dele — o Maycow NORMAL, de frente, na chuva, se curvando
+## de dor; as veias sobem pela pele e a magia estoura em volta dele,
+## cada vez mais forte, até um clarão: no lugar dele está o PARASITA, a pele
+## ainda em brasa assentando, o braço esquerdo pegando fogo. A tela borra de
+## novo e volta pro olho dele — e a mão esquerda acende (`_passo_4_fogo`).
+const MODELO_NORMAL := "res://assets/3d_model/player/Maycow Lopes/maycow_normal/maycow_normal_rigged.glb"
+## O clipe de dor: o corpo se curva e os braços se fecham (o "Headache_Relief"
+## mexia 19 graus no máximo e ele ficava parado de braço caído).
+const CLIPE_DOR := &"Hit_Reaction_with_Bow"
+const RITMO_DA_DOR := 0.75
+const DissolverCorpo := preload("res://scripts/effects/dissolver_corpo.gd")
+const SOM_BATIMENTO := "res://assets/sounds/igreja/batimento_lento.ogg"
+
+func _passo_3b_transformar() -> void:
+	fp.tremer(0.05, 0.5)
+	fp.piscar(ROXO, 0.5, 0.02, 0.4)
+	fp.borrar(1.0, 0.35)
+	await _real(0.35)
+	var chao := _piso_embaixo(player.global_position)
+	var normal := _ator_da_transformacao(MODELO_NORMAL, chao)
+	var parasita := _ator_da_transformacao(MODELO_PARASITA, chao)
+	parasita.visible = false
+	# a câmera: de frente, um pouco de lado, na altura do peito, chegando
+	var cam := Camera3D.new()
+	cam.name = "camera_transformacao"
+	cam.near = 0.03
+	cam.fov = 52.0
+	cidade.add_child(cam)
+	var lado := _frente.cross(Vector3.UP).normalized()
+	var de := chao + _frente * 2.6 + lado * 0.9 + Vector3.UP * 1.35
+	var ate := chao + _frente * 1.7 + lado * 0.45 + Vector3.UP * 1.45
+	var mira := chao + Vector3.UP * 1.3
+	cam.global_position = de
+	cam.look_at(mira, Vector3.UP)
+	cam.make_current()
+	var base := Transform3D(cam.global_basis, de)
+	# as mãos, o amuleto e a luz de primeira pessoa ficam escondidos
+	fp.maos_visiveis(false)
+	for a in [_amuleto, _amuleto_quebrado]:
+		if is_instance_valid(a):
+			a.visible = false
+	var batida := _som(SOM_BATIMENTO, -6.0, 1.15)
+	fp.borrar(0.0, 0.5)
+	var corpo_n = DissolverCorpo.vestir(normal)
+	if corpo_n:
+		corpo_n.parametro("cor_borda", Color(0.75, 0.3, 1.0))
+	var luz := OmniLight3D.new()
+	luz.light_color = ROXO
+	luz.omni_range = 4.0
+	luz.light_energy = 0.0
+	cidade.add_child(luz)
+	luz.global_position = chao + Vector3.UP * 1.3 + _frente * 0.5
+	# 1. a dor: as veias sobem, a magia estoura, a câmera chega tremendo
+	var t := 0.0
+	var proximo_estouro := 0.4
+	const SUBIDA := 2.6
+	while t < SUBIDA:
+		var dt := get_process_delta_time() / maxf(Engine.time_scale, 0.01)
+		t += dt
+		var k := clampf(t / SUBIDA, 0.0, 1.0)
+		if corpo_n:
+			corpo_n.parametro("veias", k)
+			corpo_n.parametro("dissolver", 0.22 * k * k)
+		luz.light_energy = 0.4 + 3.2 * k * (0.75 + 0.25 * sin(t * 23.0))
+		var tremor := 0.006 + 0.03 * k * k
+		var giro := Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * tremor)
+		cam.global_transform = Transform3D(base.basis * giro, de.lerp(ate, k * k * (3.0 - 2.0 * k)))
+		cam.global_basis = Basis.looking_at(mira - cam.global_position, Vector3.UP) * giro
+		if t >= proximo_estouro:
+			proximo_estouro += lerpf(0.7, 0.28, k)
+			_estouro_magico(chao + Vector3.UP * randf_range(1.0, 1.6) + lado * randf_range(-0.3, 0.3), 0.6 + k)
+			if randf() < 0.5:
+				_som(SONS + "esforco_%d.ogg" % ESFORCO_DO_GOLPE[randi() % ESFORCO_DO_GOLPE.size()], -3.0 + 4.0 * k, 0.85)
+			GlobalUtils.vibrate_controller(null, 0.3 + 0.5 * k, 0.4 + 0.5 * k, 0.12)
+		await get_tree().process_frame
+	_som(SOM_DOR, -2.0, 0.78)
+	# 2. o clarão: no lugar dele, o parasita
+	fp.piscar(Color(0.92, 0.82, 1.0), 1.0, 0.02, 0.9)
+	_estouro_magico(chao + Vector3.UP * 1.3, 2.6)
+	GlobalUtils.vibrate_controller(null, 1.0, 1.0, 0.5)
+	await _real(0.06)
+	if corpo_n:
+		corpo_n.restaurar()
+	# o parasita segue do mesmo ponto do clipe: a dor continua, só o corpo mudou
+	var ap_n := normal.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var ap_p := parasita.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap_n and ap_p and ap_p.is_playing():
+		ap_p.seek(ap_n.current_animation_position, true)
+	normal.queue_free()
+	parasita.visible = true
+	var corpo_p = DissolverCorpo.vestir(parasita)
+	if corpo_p:
+		corpo_p.parametro("cor_borda", Color(1.0, 0.42, 0.08))
+		corpo_p.parametro("veias", 1.0)
+		corpo_p.parametro("dissolver", 0.45)
+	var fogo := _fogo_no_braco(parasita)
+	luz.light_color = Color(1.0, 0.45, 0.15)
+	t = 0.0
+	const ASSENTA := 1.8
+	while t < ASSENTA:
+		var dt := get_process_delta_time() / maxf(Engine.time_scale, 0.01)
+		t += dt
+		var k := clampf(t / ASSENTA, 0.0, 1.0)
+		if corpo_p:
+			corpo_p.parametro("dissolver", 0.45 * (1.0 - k))
+			corpo_p.parametro("veias", 1.0 - 0.7 * k)
+		luz.light_energy = lerpf(3.6, 0.8, k)
+		var tremor := 0.03 * (1.0 - k) + 0.004
+		var giro := Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * tremor)
+		cam.global_basis = Basis.looking_at(mira - cam.global_position, Vector3.UP) * giro
+		await get_tree().process_frame
+	# 3. de volta pro olho dele
+	fp.borrar(1.0, 0.4)
+	await _real(0.4)
+	if corpo_p:
+		corpo_p.restaurar()
+	if is_instance_valid(fogo):
+		fogo.queue_free()
+	parasita.queue_free()
+	luz.queue_free()
+	cam.queue_free()
+	if is_instance_valid(batida):
+		batida.queue_free()
+	fp.assumir_camera()
+	fp.maos_visiveis(true)
+	var atual: Node3D = _amuleto_quebrado if is_instance_valid(_amuleto_quebrado) else _amuleto
+	if is_instance_valid(atual):
+		atual.visible = true
+	fp.borrar(0.0, 0.6)
+	await _real(0.3)
+
+
+## Um dublê do Maycow em pé onde ele está, olhando pra frente, com o clipe de
+## dor (o do parasita; o normal tem o mesmo esqueleto e ganha uma cópia).
+func _ator_da_transformacao(caminho: String, chao: Vector3) -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "transformacao_" + caminho.get_file().get_basename()
+	cidade.add_child(raiz)
+	raiz.global_position = chao
+	raiz.look_at(chao + _frente, Vector3.UP)
+	var modelo := (load(caminho) as PackedScene).instantiate() as Node3D
+	modelo.rotation.y = PI
+	raiz.add_child(modelo)
+	var ap := modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap == null:
+		return raiz
+	if not ap.has_animation(CLIPE_DOR):
+		var fonte := (load(MODELO_PARASITA) as PackedScene).instantiate()
+		var origem := fonte.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if origem and origem.has_animation(CLIPE_DOR):
+			var lib := AnimationLibrary.new()
+			var a := (origem.get_animation(CLIPE_DOR) as Animation).duplicate() as Animation
+			# só giro: a posição do quadril do outro corpo deslocaria este
+			for i in range(a.get_track_count() - 1, -1, -1):
+				if a.track_get_type(i) == Animation.TYPE_POSITION_3D:
+					a.remove_track(i)
+			lib.add_animation(CLIPE_DOR, a)
+			ap.add_animation_library(&"dor", lib)
+		fonte.free()
+	var nome: StringName = CLIPE_DOR if ap.has_animation(CLIPE_DOR) else StringName("dor/" + String(CLIPE_DOR))
+	if ap.has_animation(nome):
+		ap.get_animation(nome).loop_mode = Animation.LOOP_NONE
+		ap.play(nome, 0.0, RITMO_DA_DOR)
+	return raiz
+
+
+func _fogo_no_braco(raiz: Node3D) -> Node:
+	var sk := raiz.find_child("Skeleton3D", true, false) as Skeleton3D
+	var malha := raiz.find_child("char1", true, false) as Node3D
+	if sk == null or malha == null:
+		return null
+	var fogo = FOGO_PARASITA.instantiate()
+	fogo.name = "fogo_braco_esquerdo"
+	fogo.mask_skeleton = sk
+	fogo.mask_bone_from = "LeftArm"
+	fogo.mask_bone_to = "LeftHand"
+	fogo.flame_opacity = 0.3
+	fogo.fade_in = 0.4
+	malha.add_child(fogo)
+	fogo.ignite(malha)
+	return fogo
 
 
 ## A mão esquerda pega fogo; a direita fica com o amuleto, embaixo. A

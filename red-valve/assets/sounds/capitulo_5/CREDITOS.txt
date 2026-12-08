@@ -14,3 +14,7 @@ OpenGameArt:
 
 O rangido da porta e a vibracao da barra sao sintetizados (ruido filtrado e
 senoide) — sem licenca nem credito a cumprir nessa parte.
+
+O FLASH DE FOTO do corte da corrida ate o hospital (flash_foto.ogg) e'
+sintetizado por tools/audio/gerar_flash_foto.py (obturador, estalo e o
+capacitor recarregando) — sem licenca nem credito a cumprir.

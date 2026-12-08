@@ -15,6 +15,10 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 
 const Creditos := preload("res://scripts/ui/creditos.gd")
 const AuraDoAbraco := preload("res://scripts/effects/aura_do_abraco.gd")
+## (2026-12-07) A película velha por cima do abraço: entra leve e vai
+## ficando forte até a tela apagar.
+const FiltroDeFilme := preload("res://scripts/cutscenes/filtro_de_filme.gd")
+var _filme: CanvasLayer
 ## O passo lento do Jimmy até a maca, e a velocidade do pé no chão do
 ## `andar_devagar` (o andar esticado — 2026-12-06).
 const PASSO_DEVAGAR := 0.75
@@ -110,6 +114,8 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	cena.add_child(_aura)
 	_aura.global_position = Vector3((abraco.x + lugar_jonny.x) * 0.5, y, (abraco.z + lugar_jonny.z) * 0.5)
 	_aura.acender(2.5)
+	_filme = FiltroDeFilme.criar(self, 85)
+	_filme.subir(0.2, 3.0)
 	var centro := (abraco + lugar_jonny) * 0.5 + Vector3.UP * 1.25
 	foco(3.0, 4.0, 0.05)
 	if filtro:
@@ -135,6 +141,8 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	foco(1.5, 2.5, 0.06)
 	if filtro:
 		filtro.mao = 0.4
+	if is_instance_valid(_filme):
+		_filme.subir(0.45, 6.0)
 	await plano(cab + frente_j * 0.75 + lado_j * 0.55, (cab + cab_jonny) * 0.5,
 		cab + frente_j * 0.6 + lado_j * 0.4, (cab + cab_jonny) * 0.5 + Vector3.DOWN * 0.04, 3.2)
 	if not vale():
@@ -146,6 +154,8 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	if is_instance_valid(_aura):
 		_aura.apagar(4.0)
 	_creditos.apagar(11.0)
+	if is_instance_valid(_filme):
+		_filme.subir(1.0, 11.0)
 	var de := centro + Vector3(sin(g0 + 0.6) * 2.2, 0.3, cos(g0 + 0.6) * 2.2)
 	foco(4.5, 6.0, 0.04)
 	if filtro:

@@ -34,6 +34,9 @@ var equipado_na_cidade: String = ""
 ## grava aqui ao sair da arvore e o proximo le' ao nascer. Nao vai pro arquivo
 ## de save: carregar um jogo (ou morrer, que carrega) comeca de vida cheia.
 var sangue_entre_cenas: int = -1
+## Verdadeiro entre o `load_game` e a HUD do próximo Maycow ler o sangue: o
+## player morto que sai da cena no game over não zera o sangue do save.
+var sangue_do_save_carregado: bool = false
 ## A vida do Maycow no momento do save. Antes ela nao ia pro arquivo, e todo
 ## "Carregar" (e o game over) devolvia o Maycow com o sangue cheio. -1 = cheio.
 var sangue_salvo: int = -1
@@ -145,6 +148,8 @@ var drops_da_batalha: Dictionary = {}
 var drops_para_mostrar: Dictionary = {}
 
 var brightness_rect: ColorRect
+var _contador_fps: Label
+const QualidadeGrafica := preload("res://scripts/systems/qualidade_grafica.gd")
 
 var default_config = {
 	"aim_mode": "hold",
@@ -402,6 +407,9 @@ func _ready():
 	brightness_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	brightness_rect.color = Color(0, 0, 0, 0)
 	canvas.add_child(brightness_rect)
+	_contador_fps = QualidadeGrafica.ContadorFps.new()
+	_contador_fps.visible = false
+	canvas.add_child(_contador_fps)
 	
 	if inventory_normal.is_empty():
 		inventory_normal.append({"id": "maycow_watch", "amount": 1})
@@ -548,16 +556,12 @@ func apply_configs() -> void:
 	}
 	var target_res = res_map.get(cur_res, Vector2i(1920, 1080))
 	
-	var res_scale_map = {
-		"720p": 0.5,
-		"1080p": 1.0,
-		"1440p": 1.5
-	}
-	var scale_3d = res_scale_map.get(cur_res, 1.0)
-	
 	if get_tree() and get_tree().root:
 		get_tree().root.content_scale_size = Vector2i(1920, 1080)
-		get_tree().root.scaling_3d_scale = scale_3d
+	# escala do 3D, AA, sombras, LOD, VSync, FPS (aba Vídeo)
+	QualidadeGrafica.aplicar(get_tree(), config)
+	if is_instance_valid(_contador_fps):
+		_contador_fps.visible = bool(QualidadeGrafica.valor(config, "mostrar_fps"))
 	
 	if cur_mode != _last_applied_mode or cur_res != _last_applied_resolution:
 		_last_applied_mode = cur_mode
@@ -1047,6 +1051,9 @@ func load_game(slot_id: int = -1) -> bool:
 				sangue_salvo = int(data.get("sangue", -1))
 				# o Maycow da cena que vai abrir nasce com o sangue do save
 				sangue_entre_cenas = sangue_salvo
+				# ...e o Maycow MORTO que sai da cena agora (game over) não
+				# pode apagar isto no `_exit_tree` dele (voltava cheio)
+				sangue_do_save_carregado = sangue_salvo > 0
 				amuleto_equipado = bool(data.get("amuleto_equipado", true))
 				GlobalEvents.escola_portao_destrancado = data.get("escola_portao_destrancado", false)
 				stage_1_saved_position = data.get("stage_1_saved_position", {})

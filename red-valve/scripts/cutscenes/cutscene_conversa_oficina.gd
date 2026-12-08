@@ -20,7 +20,6 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 ##   o ritual — a Dona Nice ajoelhada sobre o Jonny
 ##   a Dona Nice monstro
 ##   a Drizzi conversando com o Maycow
-##   a Drizzi monstro
 ##   o Maycow queimando com o amuleto (a arena 2)
 ##   o Jimmy na jaula
 ##
@@ -58,11 +57,13 @@ const MAYCOW_AQUI := Vector3(-2.6, 0.0, -3.4)
 const JIMMY_AQUI := Vector3(-1.9, 0.0, -2.0)
 ## O palco dos flashes: bem acima do galpão.
 const PALCO := Vector3(0.0, 260.0, 0.0)
-const FLASHES := ["escola", "grizzolito", "ritual", "monstro", "drizzi", "drizzi_monstro", "fogo", "jaula"]
-## (2026-12-04: "pode ser muito mais rápido") os flashes passam rápidos, quase
-## em sequência, e entre eles só um respiro na oficina.
-const DUR_FLASH := 1.3
-const DUR_CONVERSA := 0.9
+## (2026-12-07) a Drizzi monstro saiu da lembrança.
+const FLASHES := ["escola", "grizzolito", "ritual", "monstro", "drizzi", "fogo", "jaula"]
+## (2026-12-04: "pode ser muito mais rápido"; 2026-12-07: "mais rápido ainda")
+## os flashes passam rápidos, quase em sequência, e entre eles só um respiro
+## na oficina.
+const DUR_FLASH := 0.85
+const DUR_CONVERSA := 0.55
 const RAIO_FUNDO := 34.0
 const LAYER_CHAO := 2
 const PISO := -5.32
@@ -361,10 +362,10 @@ func _flash() -> void:
 
 
 func _relampago() -> void:
-	clarao(0.92, 0.5)
+	clarao(0.92, 0.35)
 	if filtro:
 		# a passagem entre o agora e a lembrança: a lente estica e treme
-		filtro.pulso("borrao_radial", 0.6, 0.5)
+		filtro.pulso("borrao_radial", 0.6, 0.35)
 		filtro.tremer(0.3, 1.2)
 	_som(SOM_FLASH, -5.0, randf_range(0.9, 1.1))
 

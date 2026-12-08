@@ -439,6 +439,7 @@ func _mostrar_prompt(texto: String) -> void:
 	if prompt_label.has_meta("container"):
 		prompt_label.get_meta("container").visible = true
 	prompt_label.visible = true
+	GlobalUtils.marcar_prompt("stage_1_entrada", true)
 
 
 ## `forcado` = apaga mesmo com o jogador dentro de alguma área de entrada.
@@ -461,6 +462,7 @@ func _esconder_prompt(forcado: bool = false) -> void:
 	if prompt_label.has_meta("container"):
 		prompt_label.get_meta("container").visible = false
 	prompt_label.visible = false
+	GlobalUtils.marcar_prompt("stage_1_entrada", false)
 
 
 ## O prompt de entrar, ou o aviso de trancado quando a história ainda não

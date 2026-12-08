@@ -33,12 +33,29 @@ static func valem(arvore: SceneTree) -> bool:
 	return no_inferno_1_ou_2(arvore) and not GlobalEvents.is_maycow_normal
 
 
-## Acabou de entrar no inventário: a seringa enche a barra se não está cheia.
+## Acabou de entrar no inventário: com o Maycow PARASITA (em qualquer mapa,
+## 2026-12-07), a seringa é usada na hora se a barra dela está abaixo de
+## `USA_NA_HORA_ABAIXO_DE` (80%) — nem chega a ficar no inventário. Cheia o
+## bastante, vai pro bolso.
+const USA_NA_HORA_ABAIXO_DE := 0.8
+
 static func ao_pegar(arvore: SceneTree, item_id: String) -> void:
-	if not valem(arvore) or (item_id != SERINGA and item_id != SERINGA_MAGIA):
+	if GlobalEvents.is_maycow_normal or (item_id != SERINGA and item_id != SERINGA_MAGIA):
+		return
+	if _fracao(arvore, item_id) >= USA_NA_HORA_ABAIXO_DE:
 		return
 	if SaveManager.usar_item(item_id):
 		_aviso_de_uso(arvore, item_id)
+
+
+## Quanto a barra da seringa está cheia (0..1).
+static func _fracao(arvore: SceneTree, item_id: String) -> float:
+	if item_id == SERINGA_MAGIA:
+		return SaveManager.current_mp / maxf(1.0, SaveManager.max_mp)
+	var jogador: Node = arvore.get_first_node_in_group("player") if arvore else null
+	if jogador == null:
+		return 1.0
+	return float(jogador.get("current_health")) / maxf(1.0, float(jogador.get("max_health")))
 
 
 ## O golpe ia matar: com seringa no inventário, usa uma e fica de pé.

@@ -19,6 +19,7 @@ extends CanvasLayer
 ## testes acabarem.
 const PlayerScript := preload("res://scripts/player/player.gd")
 const DebugQuantidade := preload("res://scripts/ui/debug_quantidade.gd")
+const QualidadeGrafica := preload("res://scripts/systems/qualidade_grafica.gd")
 ## O nome de cada idioma no menu, na ordem de `SaveManager.IDIOMAS`.
 const CHAVES_IDIOMA := ["CONFIG_LANG_EN", "CONFIG_LANG_PT", "CONFIG_LANG_ES", "CONFIG_LANG_ZH", "CONFIG_LANG_JA", "CONFIG_LANG_IT"]
 ## A aba de controles: [título, no controle, no teclado/mouse]; com o segundo
@@ -345,6 +346,8 @@ var cel_label: Label
 var cel_check: Interruptor
 var cel_intensity_label: Label
 var cel_intensity_slider: HSlider
+var _preset_option: Seletor
+var _seletores_graficos: Dictionary = {}
 
 # Debug Eventos (só visível após sequência)
 var tab_debug: MarginContainer
@@ -641,8 +644,12 @@ func _process(delta: float) -> void:
 	if is_instance_valid(controls_lista) and GlobalEvents.usando_controle != _controls_text_controle:
 		_update_controls_text()
 
+	# o analógico direito só mexe nos números do debug: slider de configuração
+	# não anda com ele (só com o direcional / analógico esquerdo)
 	var active_target := _get_active_spin_or_slider()
-	if not active_target.is_empty():
+	if active_target.has("slider"):
+		pass
+	elif not active_target.is_empty():
 		_process_stick_value_change(active_target, delta)
 	else:
 		if tab_container.current_tab == 1 and is_instance_valid(controls_scroll):
@@ -1239,9 +1246,17 @@ func _update_controls_text():
 func _build_video_tab():
 	tab_video = _pagina("Vídeo")
 
+	# com as opções gráficas a aba passou da altura do quadro: rola
+	var rolagem := ScrollContainer.new()
+	rolagem.follow_focus = true
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_estilizar_rolagem(rolagem)
+	tab_video.add_child(rolagem)
+
 	var vbox = VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 10)
-	tab_video.add_child(vbox)
+	rolagem.add_child(vbox)
 
 	# Display Mode
 	display_option = Seletor.new()
@@ -1292,7 +1307,105 @@ func _build_video_tab():
 
 	_update_cel_shading_ui()
 
+	_build_opcoes_graficas(vbox)
+
 	tab_container.add_child(tab_video)
+
+
+## Qualidade gráfica (preset) e as opções avulsas que ela controla, mais VSync,
+## limite e contador de FPS. A regra de cada uma mora em `qualidade_grafica.gd`.
+func _build_opcoes_graficas(vbox: VBoxContainer) -> void:
+	var espaco := Control.new()
+	espaco.custom_minimum_size = Vector2(0, 14)
+	vbox.add_child(espaco)
+	_secao(vbox, tr("CONFIG_SECAO_GRAFICOS"))
+
+	var cfg: Dictionary = SaveManager.config
+	_seletores_graficos.clear()
+
+	_preset_option = Seletor.new()
+	for nome in QualidadeGrafica.ORDEM_PRESETS:
+		_preset_option.add_item(tr("CONFIG_QUALIDADE_" + String(nome).to_upper()))
+	_preset_option.select(QualidadeGrafica.ORDEM_PRESETS.find(QualidadeGrafica.preset_atual(cfg)))
+	_preset_option.item_selected.connect(_on_preset_grafico)
+	_linha(vbox, tr("CONFIG_QUALIDADE_GRAFICA"), _preset_option)
+
+	var escalas: Array = []
+	for e in QualidadeGrafica.ESCALAS:
+		escalas.append(tr("CONFIG_AUTOMATICA") if float(e) <= 0.0 else "%d%%" % roundi(float(e) * 100.0))
+	_opcao_grafica(vbox, "CONFIG_ESCALA_RENDER", "escala_render", QualidadeGrafica.ESCALAS, escalas)
+	_opcao_grafica(vbox, "CONFIG_UPSCALER", "upscaler", ["bilinear", "fsr"],
+		[tr("CONFIG_UPSCALER_BILINEAR"), "AMD FSR 1.0"])
+	_opcao_grafica(vbox, "CONFIG_MSAA", "msaa", QualidadeGrafica.MSAAS,
+		[tr("CONFIG_DESLIGADO"), "2x", "4x", "8x"])
+	_opcao_grafica(vbox, "CONFIG_AA_TELA", "aa_tela", QualidadeGrafica.AAS,
+		[tr("CONFIG_DESLIGADO"), "FXAA", "SMAA"])
+	var niveis := [tr("CONFIG_NIVEL_BAIXO"), tr("CONFIG_NIVEL_MEDIO"), tr("CONFIG_NIVEL_ALTO"), tr("CONFIG_NIVEL_ULTRA")]
+	_opcao_grafica(vbox, "CONFIG_SOMBRAS", "sombras", [0, 1, 2, 3], niveis)
+	_opcao_grafica(vbox, "CONFIG_LOD", "lod", [0, 1, 2, 3], niveis)
+
+	var vsync := _interruptor(bool(QualidadeGrafica.valor(cfg, "vsync")))
+	vsync.toggled.connect(func(v: bool) -> void:
+		SaveManager.config["vsync"] = v
+		SaveManager.apply_configs())
+	_linha(vbox, tr("CONFIG_VSYNC"), vsync)
+
+	var fps := Seletor.new()
+	for f in QualidadeGrafica.FPS:
+		fps.add_item(tr("CONFIG_SEM_LIMITE") if int(f) == 0 else str(f))
+	fps.select(maxi(0, QualidadeGrafica.FPS.find(int(QualidadeGrafica.valor(cfg, "limite_fps")))))
+	fps.item_selected.connect(func(i: int) -> void:
+		SaveManager.config["limite_fps"] = QualidadeGrafica.FPS[i]
+		SaveManager.apply_configs())
+	_linha(vbox, tr("CONFIG_LIMITE_FPS"), fps)
+
+	var mostrar := _interruptor(bool(QualidadeGrafica.valor(cfg, "mostrar_fps")))
+	mostrar.toggled.connect(func(v: bool) -> void:
+		SaveManager.config["mostrar_fps"] = v
+		SaveManager.apply_configs())
+	_linha(vbox, tr("CONFIG_MOSTRAR_FPS"), mostrar)
+
+
+## Uma opção avulsa: mexer nela tira o preset do lugar ("Personalizado").
+func _opcao_grafica(vbox: VBoxContainer, chave_texto: String, chave: String, valores: Array, textos: Array) -> void:
+	var sel := Seletor.new()
+	for t in textos:
+		sel.add_item(String(t))
+	sel.select(_indice_grafico(valores, QualidadeGrafica.valor(SaveManager.config, chave)))
+	sel.item_selected.connect(func(i: int) -> void:
+		SaveManager.config[chave] = valores[i]
+		SaveManager.config["qualidade_grafica"] = QualidadeGrafica.preset_atual(SaveManager.config)
+		if is_instance_valid(_preset_option):
+			_preset_option.select(QualidadeGrafica.ORDEM_PRESETS.find(SaveManager.config["qualidade_grafica"]))
+			_preset_option.queue_redraw()
+		SaveManager.apply_configs())
+	_seletores_graficos[chave] = [sel, valores]
+	_linha(vbox, tr(chave_texto), sel)
+
+
+func _indice_grafico(valores: Array, atual: Variant) -> int:
+	for i in valores.size():
+		if typeof(valores[i]) == TYPE_STRING:
+			if String(valores[i]) == String(atual):
+				return i
+		elif absf(float(valores[i]) - float(atual)) < 0.001:
+			return i
+	return 0
+
+
+func _on_preset_grafico(i: int) -> void:
+	var nome: String = QualidadeGrafica.ORDEM_PRESETS[i]
+	if nome == "personalizado":
+		# "Personalizado" sozinho não muda nada: é só o nome do que está aí
+		SaveManager.config["qualidade_grafica"] = nome
+		return
+	QualidadeGrafica.aplicar_preset(SaveManager.config, nome)
+	for chave in _seletores_graficos:
+		var par: Array = _seletores_graficos[chave]
+		var sel := par[0] as Seletor
+		sel.select(_indice_grafico(par[1], SaveManager.config[chave]))
+		sel.queue_redraw()
+	SaveManager.apply_configs()
 
 func _on_cel_shading_toggled(pressed: bool) -> void:
 	SaveManager.config["cel_shading"] = pressed

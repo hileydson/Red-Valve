@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://82ml0ru22r53"]
 
 [ext_resource type="Shader" path="res://shaders/environment/lava.gdshader" id="1"]
 
@@ -10,15 +10,20 @@ fractal_octaves = 4
 [sub_resource type="NoiseTexture2D" id="ruido"]
 width = 256
 height = 256
-seamless = true
 noise = SubResource("ruido_fn")
+seamless = true
 
 [resource]
+render_priority = 0
 shader = ExtResource("1")
 shader_parameter/ruido = SubResource("ruido")
 shader_parameter/usar_mundo = false
-shader_parameter/escala_mundo = 0
+shader_parameter/escala_mundo = 0.03
 shader_parameter/escala_uv = Vector2(0.5, 1)
 shader_parameter/fluxo = Vector2(0, 0.55)
+shader_parameter/cor_crosta = Color(0.045, 0.012, 0.008, 1)
+shader_parameter/cor_quente = Color(1, 0.3, 0.04, 1)
+shader_parameter/cor_branca = Color(1, 0.82, 0.38, 1)
 shader_parameter/energia = 3.8
 shader_parameter/crosta = 0.42
+shader_parameter/pulso = 0.18

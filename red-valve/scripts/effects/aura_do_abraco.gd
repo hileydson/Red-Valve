@@ -1,10 +1,17 @@
 extends Node3D
 
-## A AURA DO ABRAÇO (o fim do jogo, 2026-12-06): enquanto o Jimmy abraça o
-## Jonny, uma magia gira em volta dos dois — três anéis de runa em alturas
-## diferentes, cada um girando pro seu lado, um círculo no chão, e fagulhas
-## douradas e lilases subindo em espiral. Uma luz quente e baixa por dentro.
-## Tudo aditivo e sem sombra (renderer mobile: sem bloom nem névoa).
+## A AURA DO ABRAÇO (o fim do jogo): enquanto o Jimmy abraça o Jonny, uma
+## magia gira em volta dos dois.
+##
+## (2026-12-07: "um efeito maior entre eles, sem aqueles círculos, mais magia
+## girando em volta") Saíram os anéis de runa e o círculo do chão. Agora:
+##   - um NÚCLEO de luz entre os dois, na altura do peito, respirando;
+##   - três CORRENTES de luz (dourada, lilás e branca) subindo em espiral em
+##     volta deles, cada uma pro seu lado e no seu ritmo — fios de pontinhos
+##     que deixam um rastro;
+##   - VÉUS: manchas de luz compridas e macias que dão a volta devagar;
+##   - FAGULHAS subindo do chão em espiral, bem mais que antes.
+## Tudo aditivo, em billboard e sem sombra (renderer mobile); uma luz só.
 ##
 ##     var a = AuraDoAbraco.new()
 ##     cena.add_child(a)
@@ -15,48 +22,55 @@ extends Node3D
 
 const DOURADO := Color(1.0, 0.76, 0.38)
 const LILAS := Color(0.78, 0.55, 1.0)
-const FAGULHAS := 36
+const BRANCO := Color(1.0, 0.95, 0.9)
 const RAIO := 1.15
-const ALTURA := 2.3
+const ALTURA := 2.4
+const FAGULHAS := 90
+const CORRENTES := 3
+const PONTOS_POR_CORRENTE := 34
+const VEUS := 7
 
-var _forca := 0.0:
-	set(v):
-		_forca = v
-		_pintar()
-var _aneis: Array[MeshInstance3D] = []
-var _chao: MeshInstance3D
-var _fagulhas: Array[MeshInstance3D] = []
-var _dados: Array[Vector3] = []   # fase, raio, velocidade de subida
-var _luz: OmniLight3D
+var _forca := 0.0
 var _t := 0.0
+var _textura: Texture2D
+var _nucleo: MeshInstance3D
+var _halo: MeshInstance3D
+## [MeshInstance3D, material, cor] de cada peça, e os dados de movimento.
+var _correntes: Array = []
+var _veus: Array = []
+var _fagulhas: Array = []
+var _luz: OmniLight3D
 
 
 func _ready() -> void:
-	for i in 3:
-		var anel := _peca(_torus(0.965), DOURADO if i != 1 else LILAS)
-		anel.position.y = 0.25 + 0.75 * i
-		anel.scale = Vector3.ONE * (RAIO * (1.12 - 0.1 * i))
-		_aneis.append(anel)
-	_chao = _peca(_torus(0.9), DOURADO)
-	_chao.position.y = 0.03
-	_chao.scale = Vector3(RAIO * 1.35, 0.15, RAIO * 1.35)
-	var esfera := SphereMesh.new()
-	esfera.radius = 0.5
-	esfera.height = 1.0
-	esfera.radial_segments = 8
-	esfera.rings = 4
+	_textura = _disco_macio()
+	_nucleo = _quad(0.9, BRANCO)
+	_nucleo.position.y = 1.2
+	_halo = _quad(2.6, DOURADO)
+	_halo.position.y = 1.2
+	var cores := [DOURADO, LILAS, BRANCO]
+	for c in CORRENTES:
+		var pontos: Array = []
+		for i in PONTOS_POR_CORRENTE:
+			var cabeca := 1.0 - float(i) / PONTOS_POR_CORRENTE
+			var q := _quad(lerpf(0.04, 0.13, cabeca), cores[c])
+			pontos.append([q, cabeca])
+		_correntes.append({"pontos": pontos, "fase": TAU * c / CORRENTES, "lado": 1.0 if c % 2 == 0 else -1.0,
+			"vel": 1.1 + 0.35 * c, "raio": RAIO * (1.05 - 0.12 * c)})
+	for v in VEUS:
+		var q := _quad(1.0, LILAS if v % 2 == 0 else DOURADO)
+		q.scale = Vector3(1.6, 0.35, 1.0)
+		_veus.append([q, randf() * TAU, randf_range(0.6, 1.8), randf_range(0.25, 0.5) * (1.0 if v % 2 == 0 else -1.0)])
 	for i in FAGULHAS:
-		var f := _peca(esfera, DOURADO if i % 3 != 0 else LILAS)
-		f.scale = Vector3.ONE * randf_range(0.025, 0.05)
-		_fagulhas.append(f)
-		_dados.append(Vector3(randf() * TAU, randf_range(0.75, 1.25) * RAIO, randf_range(0.25, 0.5)))
+		var f := _quad(randf_range(0.03, 0.07), DOURADO if i % 3 != 0 else (LILAS if i % 2 == 0 else BRANCO))
+		_fagulhas.append([f, randf() * TAU, randf_range(0.7, 1.35) * RAIO, randf_range(0.22, 0.5)])
 	_luz = OmniLight3D.new()
 	_luz.light_color = DOURADO
-	_luz.omni_range = 4.5
+	_luz.omni_range = 5.0
 	_luz.shadow_enabled = false
 	_luz.position.y = 1.2
+	_luz.light_energy = 0.0
 	add_child(_luz)
-	_pintar()
 
 
 func acender(dur: float) -> void:
@@ -72,51 +86,76 @@ func apagar(dur: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	for i in _aneis.size():
-		var anel := _aneis[i]
-		var lado := 1.0 if i % 2 == 0 else -1.0
-		anel.rotation = Vector3(sin(_t * 0.5 + i) * 0.12, _t * (0.6 + 0.25 * i) * lado, cos(_t * 0.4 + i) * 0.12)
-		anel.position.y = 0.25 + 0.75 * i + sin(_t * 0.9 + i * 1.7) * 0.06
-	_chao.rotation.y = -_t * 0.25
+	var f := _forca
+	# o núcleo respira; o halo em volta, mais largo e mais fraco
+	var resp := 0.85 + 0.15 * sin(_t * 1.7)
+	_alfa(_nucleo, 0.75 * f * resp)
+	_nucleo.scale = Vector3.ONE * (0.9 + 0.15 * sin(_t * 1.7))
+	_alfa(_halo, 0.22 * f * resp)
+	# as correntes: cada ponto é a cabeça da espiral num instante um pouco
+	# atrás — o fio vira um rastro de luz
+	for c in _correntes:
+		var pontos: Array = c["pontos"]
+		for i in pontos.size():
+			var p: Array = pontos[i]
+			var q := p[0] as MeshInstance3D
+			var atras := float(i) * 0.035
+			var tt := _t - atras
+			var h := fposmod(tt * 0.16 + float(c["fase"]) / TAU, 1.0)
+			var ang := float(c["fase"]) + tt * float(c["vel"]) * float(c["lado"]) + h * 4.0 * float(c["lado"])
+			var r := float(c["raio"]) * (1.0 - 0.3 * h) * (1.0 + 0.06 * sin(tt * 2.1))
+			q.position = Vector3(cos(ang) * r, 0.1 + h * ALTURA, sin(ang) * r)
+			_alfa(q, f * float(p[1]) * sin(h * PI) * 0.95)
+	for v in _veus:
+		var q := v[0] as MeshInstance3D
+		var ang := float(v[1]) + _t * float(v[3])
+		q.position = Vector3(cos(ang) * RAIO * 1.25, float(v[2]) + sin(_t * 0.7 + float(v[1])) * 0.15, sin(ang) * RAIO * 1.25)
+		_alfa(q, f * 0.18 * (0.6 + 0.4 * sin(_t * 1.3 + float(v[1]))))
 	for i in _fagulhas.size():
-		var d := _dados[i]
-		# sobe em espiral e volta pro chão quando passa da altura
-		var h := fposmod(_t * d.z + float(i) / FAGULHAS, 1.0)
-		var ang := d.x + _t * (0.8 + d.z) + h * 2.0
-		var r := d.y * (1.0 - 0.35 * h)
-		_fagulhas[i].position = Vector3(cos(ang) * r, h * ALTURA, sin(ang) * r)
-		var m := _fagulhas[i].material_override as StandardMaterial3D
-		m.albedo_color.a = _forca * sin(h * PI)
-	_luz.light_energy = _forca * (1.1 + 0.15 * sin(_t * 2.3))
+		var d: Array = _fagulhas[i]
+		var h := fposmod(_t * float(d[3]) + float(i) / FAGULHAS, 1.0)
+		var ang := float(d[1]) + _t * (0.9 + float(d[3])) + h * 2.5
+		var r := float(d[2]) * (1.0 - 0.4 * h)
+		(d[0] as MeshInstance3D).position = Vector3(cos(ang) * r, h * ALTURA, sin(ang) * r)
+		_alfa(d[0], f * sin(h * PI))
+	_luz.light_energy = f * (1.3 + 0.25 * sin(_t * 2.3))
 
 
-func _pintar() -> void:
-	for anel in _aneis:
-		(anel.material_override as StandardMaterial3D).albedo_color.a = 0.55 * _forca
-	if _chao:
-		(_chao.material_override as StandardMaterial3D).albedo_color.a = 0.4 * _forca
-	if _luz:
-		_luz.light_energy = _forca
+func _alfa(q: MeshInstance3D, a: float) -> void:
+	var m := q.material_override as StandardMaterial3D
+	m.albedo_color.a = clampf(a, 0.0, 1.0)
 
 
-func _torus(dentro: float) -> TorusMesh:
-	var t := TorusMesh.new()
-	t.inner_radius = dentro
-	t.outer_radius = 1.0
-	t.rings = 48
-	t.ring_segments = 6
-	return t
-
-
-func _peca(malha: Mesh, cor: Color) -> MeshInstance3D:
+func _quad(tamanho: float, cor: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = malha
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * tamanho
+	mi.mesh = q
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.no_depth_test = false
+	m.albedo_texture = _textura
 	m.albedo_color = Color(cor, 0.0)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
+
+
+func _disco_macio() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.35, Color(1, 1, 1, 0.55))
+	var tx := GradientTexture2D.new()
+	tx.gradient = g
+	tx.fill = GradientTexture2D.FILL_RADIAL
+	tx.fill_from = Vector2(0.5, 0.5)
+	tx.fill_to = Vector2(1.0, 0.5)
+	tx.width = 64
+	tx.height = 64
+	return tx

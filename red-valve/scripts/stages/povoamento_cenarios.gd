@@ -28,6 +28,9 @@ extends RefCounted
 
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
+## Os pontos tirados do navmesh (2026-12-07): itens puxados da beira, os
+## extras espalhados pelo mapa todo e os inimigos longe dos cantos.
+const Pontos := preload("res://scripts/stages/infernos_pontos.gd")
 
 const CENAS_INIMIGO := {
 	"zumbi": "res://scenes/enemies/zombie_1.tscn",
@@ -186,7 +189,8 @@ const CRIATURA_INFERNO_1 := ["enemy_13", "enemy_31"]
 const CRIATURA_INFERNO_2 := ["enemy_20", "enemy_38"]
 ## CAPÍTULO 5 ("cheios de todos os inimigos comuns"): além das listas fixas,
 ## um a cada `CAP5_A_CADA` marcadores livres ganha um, girando os tipos.
-const CAP5_A_CADA := 3
+## (2026-12-07: 3 -> 2, inimigos mais perto um do outro nos infernos 1 e 2)
+const CAP5_A_CADA := 2
 const CAP5_TIPOS := ["zumbi", "vizinho", "cobalt", "seraph", "rock", "bizentty", "rukist", "barat", "brutoy"]
 
 
@@ -247,9 +251,12 @@ static func povoar(cena: Node3D) -> void:
 		return
 	cena.set_meta("cenario_povoado", true)
 	var tudo := _do_cenario(cena.scene_file_path)
+	tudo[0] = _itens_puxados(tudo[0])
 	if not tudo[0].is_empty():
 		if CENAS_ITENS_ACESOS.has(cena.scene_file_path):
 			_espalhar_acesos(cena, tudo[0])
+		elif CENAS_ITENS_REALCADOS.has(cena.scene_file_path):
+			_espalhar_realcados(cena, tudo[0])
 		else:
 			Municao.espalhar(cena, tudo[0], false, true)
 	_fartura_do_capitulo_5(cena)
@@ -262,6 +269,129 @@ static func povoar(cena: Node3D) -> void:
 		_por_inimigo(cena, String(par[0]), String(par[1]))
 	if Eventos.capitulo_atual() == Eventos.CAPITULO_5 and not tudo[2].is_empty():
 		_encher_do_capitulo_5(cena, usados)
+	elif CENAS_DA_FARTURA.has(cena.scene_file_path):
+		_encher_do_capitulo(cena, usados)
+
+
+## Os itens fixos com a posição puxada pra dentro do caminho (`Pontos`).
+static func _itens_puxados(itens: Array) -> Array:
+	var saida: Array = []
+	for it in itens:
+		var novo: Array = (it as Array).duplicate()
+		if Pontos.ITENS_FIXOS.has(String(novo[0])):
+			novo[1] = Pontos.ITENS_FIXOS[String(novo[0])]
+		saida.append(novo)
+	return saida
+
+
+## INFERNOS 1 E 2 MAIS CHEIOS (2026-12-07: "inimigos um pouco mais próximos e
+## em pouco mais quantidade"): fora do Capítulo 5 (que tem o próprio
+## enchimento), um a cada `A_CADA_FORA_DO_CAP5` marcadores livres ganha um
+## inimigo do capítulo — os comuns girando, uma criatura a cada três.
+const A_CADA_FORA_DO_CAP5 := 3
+const COMUNS_DO_CAPITULO := {1: ["zumbi", "vizinho"], 2: ["zumbi", "vizinho"],
+	3: ["zumbi", "vizinho", "cobalt"], 4: ["zumbi", "vizinho", "cobalt", "rock"]}
+const CRIATURAS_DO_CAPITULO := {1: ["bizentty"], 2: ["bizentty", "rukist"],
+	3: ["bizentty", "rukist", "barat"], 4: ["bizentty", "rukist", "barat", "brutoy"]}
+
+static func _encher_do_capitulo(cena: Node3D, usados: Dictionary) -> void:
+	var cap := Eventos.capitulo_atual()
+	var comuns: Array = COMUNS_DO_CAPITULO.get(cap, [])
+	if comuns.is_empty():
+		return
+	var criaturas: Array = CRIATURAS_DO_CAPITULO.get(cap, [])
+	var livres := _marcadores_livres(cena, usados)
+	var k := 0
+	for i in range(1, livres.size(), A_CADA_FORA_DO_CAP5):
+		var tipo: String
+		if not criaturas.is_empty() and k % 3 == 2:
+			tipo = String(criaturas[floori(k / 3.0) % criaturas.size()])
+		else:
+			tipo = String(comuns[k % comuns.size()])
+		_por_inimigo(cena, tipo, String(livres[i]))
+		k += 1
+
+
+static func _marcadores_livres(cena: Node3D, usados: Dictionary) -> Array:
+	var livres: Array = []
+	var raiz := cena.get_node_or_null("enemies")
+	if raiz == null:
+		return livres
+	for m in raiz.get_children():
+		if m is Marker3D and not usados.has(String(m.name)):
+			livres.append(String(m.name))
+	livres.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	return livres
+
+
+## INFERNOS 1 E 2: o item se anuncia de longe sem a "?" do mapa — um facho
+## fino de luz dourada saindo do chão e um anel que respira em volta dele
+## (2026-12-07: "mais visíveis, com algo visual não exagerado"). Tudo
+## emissivo e sem luz de verdade: o renderer Mobile só aceita 8 luzes por
+## malha, e 50 itens apagariam a lava.
+const CENAS_ITENS_REALCADOS := ["res://scenes/stages/inferno/inferno.tscn",
+	"res://scenes/stages/inferno_2/inferno_2.tscn"]
+const SHADER_REALCE := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec4 cor : source_color = vec4(1.0, 0.78, 0.38, 1.0);
+uniform float forca = 0.55;
+uniform bool anel = false;
+void fragment() {
+	float pulso = 0.72 + 0.28 * sin(mod(TIME, 6.2831853) * 2.4);
+	float a;
+	if (anel) {
+		float r = length(UV - vec2(0.5)) * 2.0;
+		a = smoothstep(1.0, 0.82, r) * smoothstep(0.45, 0.8, r);
+	} else {
+		// o facho: forte no pé, sumindo pra cima, mais denso no meio
+		a = pow(1.0 - UV.y, 1.6) * (1.0 - abs(UV.x - 0.5) * 2.0);
+	}
+	ALBEDO = cor.rgb * a * forca * pulso;
+}
+"""
+static var _mat_facho: ShaderMaterial
+static var _mat_anel: ShaderMaterial
+
+static func _espalhar_realcados(cena: Node3D, itens: Array) -> void:
+	await Municao.espalhar(cena, itens, false, true)
+	if not is_instance_valid(cena):
+		return
+	if _mat_facho == null:
+		var sh := Shader.new()
+		sh.code = SHADER_REALCE
+		_mat_facho = ShaderMaterial.new()
+		_mat_facho.shader = sh
+		_mat_anel = ShaderMaterial.new()
+		_mat_anel.shader = sh
+		_mat_anel.set_shader_parameter("anel", true)
+		_mat_anel.set_shader_parameter("forca", 0.8)
+	for it in itens:
+		var no := cena.get_node_or_null(String(it[0])) as Node3D
+		if no == null or no.get_node_or_null("realce_do_item") != null:
+			continue
+		var raiz := Node3D.new()
+		raiz.name = "realce_do_item"
+		no.add_child(raiz)
+		# dois planos cruzados: o facho se vê de qualquer lado
+		for giro in [0.0, PI * 0.5]:
+			var facho := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			q.size = Vector2(0.55, 2.4)
+			facho.mesh = q
+			facho.material_override = _mat_facho
+			facho.position = Vector3(0.0, 1.2, 0.0)
+			facho.rotation.y = giro
+			facho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			raiz.add_child(facho)
+		var anel := MeshInstance3D.new()
+		var p := PlaneMesh.new()
+		p.size = Vector2(1.3, 1.3)
+		anel.mesh = p
+		anel.material_override = _mat_anel
+		anel.position = Vector3(0.0, 0.04, 0.0)
+		anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raiz.add_child(anel)
 
 
 ## A FARTURA DO CAPÍTULO 5 (2026-12-05: "espalhe bem mais itens nos infernos 1
@@ -291,24 +421,24 @@ static func _fartura_do_capitulo_5(cena: Node3D) -> void:
 	if tipos.is_empty():
 		tipos.append(["municao", 5])
 	var prefixo := String(CENAS_DA_FARTURA[cena.scene_file_path])
+	# (2026-12-07) os itens saíam em PAR em volta de cada marcador de inimigo
+	# — fileiras de caixas. Agora vão nos pontos espalhados do mapa todo.
 	var itens: Array = []
 	var k := 0
-	for marca in raiz.get_children():
-		if not (marca is Marker3D):
-			continue
-		var p := (marca as Marker3D).global_position
-		for lado: float in [-1.0, 1.0]:
-			var tipo: Array
-			if k % 7 == 3:
-				tipo = ["seringa", 1]
-			elif k % 7 == 6:
-				tipo = ["seringa_magia", 1]
-			else:
-				tipo = tipos[k % tipos.size()]
-			var id := "%s_%s_%d" % [prefixo, String(marca.name), int(lado > 0.0)]
-			itens.append([id, p + Vector3(1.6 * lado, 2.0, 0.9 * lado), int(tipo[1]), String(tipo[0])])
-			k += 1
-	Municao.espalhar(cena, itens, false, true)
+	for p: Vector3 in Pontos.ESPALHADOS.get(cena.scene_file_path, []):
+		var tipo: Array
+		if k % 7 == 3:
+			tipo = ["seringa", 1]
+		elif k % 7 == 6:
+			tipo = ["seringa_magia", 1]
+		else:
+			tipo = tipos[k % tipos.size()]
+		itens.append(["%s_p%d" % [prefixo, k], p, int(tipo[1]), String(tipo[0])])
+		k += 1
+	if CENAS_ITENS_REALCADOS.has(cena.scene_file_path):
+		_espalhar_realcados(cena, itens)
+	else:
+		Municao.espalhar(cena, itens, false, true)
 
 
 ## O REFORÇO DOS INFERNOS 3 E 4 (2026-12-07: "não deixe usar o amuleto pra
@@ -337,23 +467,16 @@ static func _reforco_dos_infernos_3_e_4(cena: Node3D) -> void:
 	if tipos.is_empty():
 		tipos.append(["municao", 5])
 	var prefixo := "%s_c%d" % [String(CENAS_DO_REFORCO[cena.scene_file_path]), Eventos.capitulo_atual()]
-	var marcas: Array = []
-	for marca in raiz.get_children():
-		if marca is Marker3D:
-			marcas.append(marca)
-	marcas.sort_custom(func(a: Node, b: Node) -> bool: return String(a.name).naturalnocasecmp_to(String(b.name)) < 0)
+	# (2026-12-07) nos pontos espalhados do navmesh, não colado em cada marcador
 	var itens: Array = []
 	var k := 0
-	for marca in marcas:
-		var p := (marca as Marker3D).global_position
-		var lado := -1.0 if k % 2 == 0 else 1.0
+	for p: Vector3 in Pontos.ESPALHADOS.get(cena.scene_file_path, []):
 		var tipo: Array
 		if k % REFORCO_SERINGA_A_CADA == REFORCO_SERINGA_A_CADA - 1:
 			tipo = ["seringa", 1]
 		else:
 			tipo = tipos[k % tipos.size()]
-		var id := "%s_%s" % [prefixo, String(marca.name)]
-		itens.append([id, p + Vector3(1.4 * lado, 2.0, 0.8 * lado), int(tipo[1]), String(tipo[0])])
+		itens.append(["%s_p%d" % [prefixo, k], p, int(tipo[1]), String(tipo[0])])
 		k += 1
 	if CENAS_ITENS_ACESOS.has(cena.scene_file_path):
 		_espalhar_acesos(cena, itens)
@@ -363,14 +486,7 @@ static func _reforco_dos_infernos_3_e_4(cena: Node3D) -> void:
 
 ## Os marcadores que sobraram, um a cada `CAP5_A_CADA`, com os tipos girando.
 static func _encher_do_capitulo_5(cena: Node3D, usados: Dictionary) -> void:
-	var raiz := cena.get_node_or_null("enemies")
-	if raiz == null:
-		return
-	var livres: Array = []
-	for m in raiz.get_children():
-		if m is Marker3D and not usados.has(String(m.name)):
-			livres.append(String(m.name))
-	livres.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	var livres := _marcadores_livres(cena, usados)
 	var k := 0
 	for i in range(0, livres.size(), CAP5_A_CADA):
 		_por_inimigo(cena, String(CAP5_TIPOS[k % CAP5_TIPOS.size()]), String(livres[i]))
@@ -386,7 +502,10 @@ static func _por_inimigo(cena: Node3D, tipo: String, marcador: String) -> void:
 	var raiz := (load(caminho) as PackedScene).instantiate() as Node3D
 	raiz.name = "%s_%s" % [tipo, marcador]
 	cena.add_child(raiz)
-	raiz.global_position = marca.global_position
+	# o marcador rente ao paredão prendia o inimigo no canto (o Rukist do
+	# canto do inferno 1): nasce no ponto puxado pra dentro (`Pontos`)
+	var ajuste: Dictionary = Pontos.INIMIGOS.get(cena.scene_file_path, {})
+	raiz.global_position = ajuste.get(marcador, marca.global_position)
 	raiz.rotation.y = randf() * TAU
 	# a cena é um Node3D de embrulho com o CharacterBody3D dentro (é ele que
 	# percebe o jogador), ou o próprio corpo

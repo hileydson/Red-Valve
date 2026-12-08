@@ -74,6 +74,8 @@ const PULPITO_FIRE_CROSS := Vector3(0.0, 0.3, 381.0)
 const CENA_OFICINA := "res://scenes/stages/prolog/oficina_jimmy.tscn"
 ## O nome da red valve na oficina (`capitulo_5_oficina.gd`): o ponto de chegada.
 const RED_VALVE_DA_OFICINA := "red_valve"
+const CHEGA_SEMPRE_PELO_PORTAL := ["res://scenes/stages/inferno/inferno.tscn",
+	"res://scenes/stages/inferno_2/inferno_2.tscn"]
 
 var _geiseres: Array[Dictionary] = []
 var _modelo_erupcao: GPUParticles3D
@@ -135,6 +137,11 @@ func _preparar() -> void:
 	var ponto := ViagemPortal.pegar_chegada(scene_file_path)
 	if ponto != "":
 		_chegar(ponto)
+	# (2026-12-07) nos infernos 1 e 2 ele SEMPRE chega pelo vórtice do começo,
+	# mesmo sem ter vindo por portal (carregou o save, morreu e voltou, viagem
+	# de debug): o corpo queimando e surgindo, como nos infernos 3 e 4
+	elif CHEGA_SEMPRE_PELO_PORTAL.has(scene_file_path) and not _visita_de_cutscene():
+		_chegar.call_deferred("spawn_entrada")
 
 
 # ==============================================================================

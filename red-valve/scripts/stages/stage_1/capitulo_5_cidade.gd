@@ -162,6 +162,7 @@ const CORTE_VELOCIDADE := 3.2
 const CORTE_SALTO := Vector2(30.0, 75.0)
 const CORTE_SOBRA := 45.0
 const CORTE_INTERVALO := 9.0
+const SOM_FLASH_FOTO := "res://assets/sounds/capitulo_5/flash_foto.ogg"
 
 var _reta := 0.0
 var _corte_espera := 4.0
@@ -235,8 +236,20 @@ func _cortar(para: Vector3) -> void:
 	preto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preto.set_anchors_preset(Control.PRESET_FULL_RECT)
 	camada.add_child(preto)
+	# (2026-12-07) o corte é um FLASH de foto: o clique e o estalo, a tela
+	# estoura em branco e só depois apaga — uma lembrança tirada correndo
+	GlobalUtils.play_ui_sound(SOM_FLASH_FOTO)
+	var branco := ColorRect.new()
+	branco.color = Color(1.0, 0.98, 0.94, 0.0)
+	branco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	branco.set_anchors_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(branco)
+	var flash := create_tween()
+	flash.tween_property(branco, "color:a", 0.85, 0.05)
+	flash.tween_property(branco, "color:a", 0.0, 0.45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	var t := create_tween()
-	t.tween_property(preto, "color:a", 1.0, 0.16)
+	t.tween_interval(0.06)
+	t.tween_property(preto, "color:a", 1.0, 0.12)
 	await t.finished
 	if is_instance_valid(player):
 		var vel := player.velocity

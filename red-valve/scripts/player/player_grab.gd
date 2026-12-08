@@ -96,7 +96,12 @@ const BORRAO_TROCA := 0.7
 ## Quanto dura o mergulho da entrada (camera de 3a pessoa -> olho).
 const DURACAO_MERGULHO := 0.34
 ## Quanto dura o recuo da saida (olho -> marcador de 3a pessoa).
-const DURACAO_RECUO := 0.34
+const DURACAO_RECUO := 0.26
+## O FIM DO AGARRÃO (2026-12-07: "no final quero me mover logo"): a pausa
+## depois de soltar e o levantar do chão encurtaram — o controle volta assim
+## que a câmera chega no ombro.
+const FIM_CURTO := 0.18
+const DURACAO_LEVANTAR := 1.15
 ## E quanto o borrao ainda fica na tela DEPOIS de a camera do jogador voltar a
 ## mandar: e' esse rabo que faz a volta parecer uma coisa so'.
 const DESCIDA_DO_BORRAO := 0.34
@@ -300,7 +305,8 @@ func _som_da_cena(caminho: String, volume: float, tom: float) -> void:
 
 func _voz_do_bicho(inimigo: Node3D, tipo: String) -> void:
 	# só as criaturas (`criatura.gd`): o `falar` do Leo e do Pastor é outro
-	if is_instance_valid(inimigo) and inimigo.get("frente_no_menos_z") == true:
+	# (o `enemy.gd` também tem `frente_no_menos_z` e não fala: erro no agarrão)
+	if is_instance_valid(inimigo) and inimigo.get("frente_no_menos_z") == true and inimigo.has_method("falar"):
 		inimigo.call("falar", tipo, 4.0)
 
 
@@ -345,15 +351,17 @@ func _ramo_mordida(fp: Node3D, inimigo: Node3D, preso: Vector3, frente: Vector3)
 	_voz_do_bicho(inimigo, "ronco")
 	_som_da_cena(SOM_ESFORCO % randi_range(1, 6), -3.0, randf_range(0.85, 0.92))
 	fp.mirar(_olho() - frente * 0.12 - Vector3.UP * 0.08, _cabeca(inimigo), 5.0, 5.0, -0.10)
-	await _esperar(0.85)
+	await _esperar(0.55)
 	if not _vale_continuar(fp):
 		return
 
 	# Se recompoe. A mistura e' longa de proposito: a `mordida` para na metade da
 	# volta para a guarda baixa e o resto do giro acontece aqui, em linha reta.
-	fp.tocar(&"idle", 1.0, 0.55)
+	# (2026-12-07: o fim encurtou — ele volta a se mexer logo depois de soltar;
+	# a mão termina de voltar enquanto a câmera já recua.)
+	fp.tocar(&"idle", 1.0, 0.4)
 	fp.mirar(_olho(), _cabeca(inimigo), 4.0, 4.0, 0.0)
-	await _esperar(0.65)
+	await _esperar(FIM_CURTO)
 
 
 # ------------------------------------------------------------------ pescoco
@@ -403,10 +411,10 @@ func _ramo_pescoco(fp: Node3D, inimigo: Node3D) -> void:
 	# Solta: ela cambaleia pra tras e os olhos voltam pro lugar deles.
 	if inimigo.has_method("agarrao_soltou"):
 		inimigo.agarrao_soltou()
-	fp.tocar(&"idle", 1.0, 0.55)
+	fp.tocar(&"idle", 1.0, 0.4)
 	fp.luz_das_maos(1.0)
 	fp.mirar(_olho(), _cabeca(inimigo), 7.0, 6.0, 0.0)
-	await _esperar(0.45)
+	await _esperar(FIM_CURTO)
 
 
 ## Cada mordida: tranco, flash vermelho e sangue nas bordas. So' a primeira
@@ -487,9 +495,9 @@ func _ramo_cabeca(fp: Node3D, inimigo: Node3D) -> void:
 		return
 	fp.tremer(0.05, 0.3)
 	GlobalUtils.vibrate_controller(null, 0.8, 0.8, 0.3)
-	fp.tocar(&"idle", 1.0, 0.45)
+	fp.tocar(&"idle", 1.0, 0.35)
 	fp.mirar(_olho(), _cabeca(inimigo), 6.0, 5.0, 0.0)
-	await _esperar(0.5)
+	await _esperar(FIM_CURTO)
 
 
 ## Cada cabecada: o tranco forte, um clarao branco de pancada, o borrao de
@@ -569,12 +577,12 @@ func _ramo_arremesso(fp: Node3D, inimigo: Node3D, frente: Vector3) -> void:
 	var de_pe := chao + Vector3.UP * (_altura_do_corpo + alt_olho)
 	var olhar_pe := chao + _direcao_ate(inimigo) * 3.0 \
 			+ Vector3.UP * (_altura_do_corpo + alt_olho - 0.25)
-	await _viajar(fp, caido, de_pe, olhar_chao, olhar_pe, 1.75,
+	await _viajar(fp, caido, de_pe, olhar_chao, olhar_pe, DURACAO_LEVANTAR,
 			-0.55, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
 	if not _vale_continuar(fp):
 		return
-	fp.tocar(&"idle")
-	await _esperar(0.3)
+	fp.tocar(&"idle", 1.0, 0.3)
+	await _esperar(0.06)
 
 
 # ------------------------------------------------------------------ chute
@@ -636,12 +644,12 @@ func _ramo_chute(fp: Node3D, inimigo: Node3D, frente: Vector3) -> void:
 	fp.tocar(&"levantar")
 	var de_pe := chao + Vector3.UP * (_altura_do_corpo + alt_olho)
 	var olhar_pe := chao + _direcao_ate(inimigo) * 3.0 + Vector3.UP * (_altura_do_corpo + alt_olho - 0.25)
-	await _viajar(fp, caido, de_pe, olhar_chao, olhar_pe, 1.75,
+	await _viajar(fp, caido, de_pe, olhar_chao, olhar_pe, DURACAO_LEVANTAR,
 			-0.45, 0.0, Tween.TRANS_CUBIC, Tween.EASE_IN_OUT)
 	if not _vale_continuar(fp):
 		return
-	fp.tocar(&"idle")
-	await _esperar(0.3)
+	fp.tocar(&"idle", 1.0, 0.3)
+	await _esperar(0.06)
 
 
 # ============================================================ entra/sai

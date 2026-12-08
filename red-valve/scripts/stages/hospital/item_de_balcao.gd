@@ -445,7 +445,18 @@ func _chave_mensagem() -> String:
 const ARMAS := ["pistol", "shotgun", "mk3", "granola", "cogblade"]
 const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 
+## Nos infernos 1 e 2 o item não ganha "?" (2026-12-07): ele se anuncia pelo
+## facho de luz (`povoamento_cenarios.gd`, CENAS_ITENS_REALCADOS).
+const SEM_PONTO_NO_MAPA := ["res://scenes/stages/inferno/inferno.tscn",
+	"res://scenes/stages/inferno_2/inferno_2.tscn"]
+
 func _ponto_no_mapa() -> void:
+	# a cena dona (no _ready o current_scene ainda pode ser a anterior)
+	var acima := get_parent()
+	while acima:
+		if SEM_PONTO_NO_MAPA.has(acima.scene_file_path):
+			return
+		acima = acima.get_parent()
 	for c in get_children():
 		if c.get_script() == PontoNoMapa and not c.is_queued_for_deletion():
 			return

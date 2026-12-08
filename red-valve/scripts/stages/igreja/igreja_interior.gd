@@ -35,9 +35,9 @@ const ITENS_DA_GALERIA := [
 	["igreja_shotgun_galeria", Vector3(0.75, 0.0, 0.95), 1, "shotgun"],
 	["igreja_shotgun_municao_galeria", Vector3(0.55, 0.0, -0.85), 2, "shotgun_municao"],
 ]
-## Uma caixa de 18 balas da MK3 no chão do coro, no canto do lado norte (no
-## mundo: o raio desce de 2 m até o piso).
-const MK3_NO_CORO := ["igreja_mk3_municao_coro", Vector3(-10.5, 2.0, 36.0), 18, "mk3_municao"]
+## (2026-12-07) A caixa da MK3 que ficava no chão do coro saiu: o coro é
+## elevado e o jogador nunca sobe nele — no mapa ficava uma "?" inalcançável
+## no canto do altar.
 
 ## A layer em que o chão do jogo vive. O player é `CharacterBody3D` com
 ## `collision_mask = 2`: ele SÓ enxerga a layer 2. O importador de .glb cria o
@@ -124,7 +124,6 @@ func _por_seringa() -> void:
 	for it in ITENS_DA_GALERIA:
 		var lugar: Vector3 = marca.global_position + Vector3(it[1]) + Vector3.UP * 0.5
 		itens.append([it[0], lugar, it[2], it[3]])
-	itens.append(MK3_NO_CORO)
 	Municao.espalhar(self, itens, false, true)
 
 

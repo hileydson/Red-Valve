@@ -5,10 +5,10 @@ extends Node
 ## Vencida a luta no lugar do chefe, o Maycow parasita — o da primeira pessoa
 ## — fica de joelhos no meio do adro, em cima da grelha da Boca, morto de
 ## cansaço. Depois de uns instantes de respiração pesada as labaredas sobem pela
-## grelha e o tomam: em câmera lenta ele agoniza com o amuleto na mão direita,
-## o corpo inteiro pegando fogo, e a câmera passeia pelo que queima — o braço,
-## o rosto, o peito, os joelhos, as costas — até parar no amuleto, e a tela se
-## apaga bem devagar.
+## grelha e o tomam: em câmera lenta ele agoniza, o corpo inteiro pegando
+## fogo, e a câmera passeia pelo que queima — o braço, o rosto, o peito, os
+## joelhos, as costas — e a tela se apaga bem devagar. (O amuleto na mão saiu
+## em 2026-12-07.)
 ##
 ## O jogador fica escondido (é primeira pessoa: o corpo dele nem é desenhado)
 ## e quem aparece é um DUBLÊ do parasita (`maycow_lopes.glb`) com os clipes de
@@ -36,6 +36,10 @@ const SOM_FOGO := "res://assets/sounds/capitulo_4/fogo_rugindo.ogg"
 const SOM_ERUPCAO := "res://assets/sounds/capitulo_4/erupcao_fogo.ogg"
 const SOM_BATIMENTO := "res://assets/sounds/igreja/batimento_lento.ogg"
 const FiltroCinema := preload("res://scripts/cutscenes/filtro_cinema.gd")
+## (2026-12-07) O fôlego de joelhos é por código, sobre a pose parada: o
+## clipe `ajoelhado_ofegante` em laço ficava esquisito.
+const RespiracaoOfegante := preload("res://scripts/cutscenes/respiracao_ofegante.gd")
+var _respiracao: SkeletonModifier3D
 
 ## O meio do adro (a grelha da Boca); a altura sai de um raio no chão.
 const CENTRO := Vector2(0.0, 0.0)
@@ -109,8 +113,9 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	ap.play()
 	await _esperar_plano()
 
-	# --- 2. as costas curvadas, o fôlego que não volta
-	_tocar(&"ajoelhado_ofegante", 0.4)
+	# --- 2. as costas curvadas, o fôlego que não volta: a pose do fim do
+	# `ajoelhar_cansado` fica, e só o peito e os ombros arfam
+	_respirar(1.0, 1.2)
 	_som("batimento", SOM_BATIMENTO, -8.0, true)
 	_plano("Spine", Vector3(1.1, 0.45, -1.3), Vector3(0.85, 0.35, -1.05), Vector3(0, 0.05, 0), 42.0, 40.0, 4.2)
 	_foco(2.6, 4.0, 0.05)
@@ -142,6 +147,7 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 		filtro.tremer(0.5, 0.35)
 	await _esperar(0.35)
 	_lento(LENTO, 0.6)
+	_respirar(0.0, 0.3)
 	_tocar(&"agonia_fogo", 0.25)
 	_acender_corpo()
 	_som("grito", SOM_GRITO, 2.0, false, 0.78)
@@ -172,16 +178,17 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	_plano("Spine", Vector3(-0.6, 1.4, -1.5), Vector3(-0.4, 1.0, -1.1), Vector3(0, 0, 0), 46.0, 42.0, 2.8)
 	await _esperar_plano()
 
-	# --- 6. o amuleto na mão que queima, e a tela some devagar
+	# --- 6. o corpo inteiro queimando, a câmera chegando devagar, e a tela
+	# some (2026-12-07: sem o amuleto na mão — ficava ruim)
 	_tocar(&"queimando_final", 0.4)
-	_mirar_no_amuleto(0.58, 0.3, 8.5)
-	_foco(0.9, 1.5, 0.07)
+	_plano("Spine01", Vector3(-0.35, 0.55, 2.3), Vector3(-0.15, 0.3, 1.25), Vector3(0, 0.1, 0), 40.0, 32.0, 8.5)
+	_foco(1.4, 1.5, 0.07)
 	if filtro:
-		# só o amuleto: a câmera para, a cor vai embora e a lente vaza roxo
+		# a câmera para, a cor vai embora e a lente vaza brasa
 		filtro.mao = 0.4
 		filtro.ajustar("saturation", 0.35, 6.0)
 		filtro.ajustar("vignette_amount", 0.78, 6.0)
-		filtro.ajustar("halation_cor", Color(0.85, 0.55, 1.0), 4.0)
+		filtro.ajustar("halation_cor", Color(1.0, 0.5, 0.22), 4.0)
 	await _esperar(2.4)
 	_fade(1.0, 5.5)
 	_calar(5.5)
@@ -236,6 +243,19 @@ func _montar_ator() -> void:
 	fonte.free()
 	# o braço esquerdo já queima, como no jogo
 	_fogo_no_membro("LeftArm", "LeftHand", 0.0, 0.3, 1.0, true)
+
+
+## O fôlego por código (0 desliga), entrando/saindo em `dur` segundos.
+func _respirar(alvo: float, dur: float) -> void:
+	if esqueleto == null:
+		return
+	if _respiracao == null:
+		_respiracao = RespiracaoOfegante.new()
+		_respiracao.name = "respiracao_ofegante"
+		esqueleto.add_child(_respiracao)
+		_respiracao.preparar(ator.global_basis.x, -ator.global_basis.z)
+	var t := create_tween()
+	t.tween_property(_respiracao, "forca", alvo, dur).set_trans(Tween.TRANS_SINE)
 
 
 func _tocar(clipe: StringName, mistura: float) -> void:
@@ -444,7 +464,6 @@ func _acender_corpo() -> void:
 		_fogo_no_membro(String(m[0]), String(m[1]), float(m[2]), 0.2, 0.85, false)
 	_fogo_no_membro("Hips", "Head", 0.34, 0.26, 1.25, true)
 	_queimando = true
-	_por_amuleto()
 
 
 func _fogo_no_membro(de: String, ate: String, raio: float, opacidade: float,

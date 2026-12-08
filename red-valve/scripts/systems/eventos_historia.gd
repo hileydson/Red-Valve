@@ -585,7 +585,18 @@ func local_aberto(local: String) -> bool:
 		CAPITULO_5:
 			if levando_jimmy():
 				return local == "hospital"
+			# fora da igreja, até levar o Jimmy: só o objetivo (a oficina, que
+			# já respondeu lá em cima) — o resto da cidade fica pra depois
+			if feito(CAP5_SAIU_IGREJA):
+				return false
 	return local != "casa_nice"
+
+
+## Capítulo 5 fora da igreja, antes de achar o Jimmy: todo lugar que não é o
+## objetivo responde "preciso ir atrás do Jimmy" (porta, floresta).
+func atras_do_jimmy() -> bool:
+	return capitulo_atual() == CAPITULO_5 and feito(CAP5_SAIU_IGREJA) \
+		and not feito(CAP5_CONVERSA_OFICINA)
 
 
 ## A frase de "trancado" deste lugar (chave do CSV), ou "" se ele está aberto.
@@ -595,6 +606,8 @@ func aviso_local_fechado(local: String) -> String:
 	# levando o Jimmy: não é que esteja trancado, é que agora só importa o hospital
 	if levando_jimmy():
 		return "AVISO_CAP5_HOSPITAL"
+	if atras_do_jimmy():
+		return "AVISO_CAP5_JIMMY"
 	match local:
 		"escola":
 			return "PROMPT_ESCOLA_FECHADA"

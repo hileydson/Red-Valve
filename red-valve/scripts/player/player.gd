@@ -1696,7 +1696,11 @@ func _salvar_ao_entrar() -> void:
 ## Saindo da cena: o proximo Maycow nasce com este sangue (ver
 ## `SaveManager.sangue_entre_cenas`). Morto, o proximo nasce cheio.
 func _exit_tree() -> void:
-	SaveManager.sangue_entre_cenas = current_health if current_health > 0 and not is_falling_dead else -1
+	if current_health > 0 and not is_falling_dead:
+		SaveManager.sangue_entre_cenas = current_health
+	# morto saindo pelo game over: o `load_game` já pôs o sangue do save
+	elif not SaveManager.sangue_do_save_carregado:
+		SaveManager.sangue_entre_cenas = -1
 
 
 func _ready():
@@ -2256,7 +2260,9 @@ func _physics_process(delta: float) -> void:
 
 		# 4. PULO E RECARGA
 		if not are_cutscene_inputs_blocked():
-			if Input.is_action_just_pressed("ui_accept") and is_on_floor():
+			# com prompt na tela o A é do prompt (entrar, pegar, púlpito)
+			if Input.is_action_just_pressed("ui_accept") and is_on_floor() \
+					and not GlobalUtils.tem_prompt_na_tela():
 				velocity.y = JUMP_VELOCITY
 				playback.travel("jump")
 				

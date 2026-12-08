@@ -7,6 +7,11 @@ var current_time_tween: Tween = null
 var message_canvas_layer: CanvasLayer
 var message_vbox: VBoxContainer
 var active_messages: Dictionary = {}
+## As mensagens do meio da tela SEM prazo (os prompts "Entrar?", "Pegar X?").
+## Com uma delas na tela, o A/espaço é do prompt: o parasita não pula
+## (`tem_prompt_na_tela`).
+var _mensagens_fixas: Dictionary = {}
+var _prompt_sumiu_ms: int = -100000
 
 # --- SISTEMA GLOBAL DE TEXTOS CINEMÁTICOS ---
 var in_cinematic_cutscene: bool = false
@@ -425,6 +430,10 @@ func _ready() -> void:
 	var arquivos_de_inimigos: Node = load("res://scripts/systems/arquivos_de_inimigos.gd").new()
 	arquivos_de_inimigos.name = "ArquivosDeInimigos"
 	add_child(arquivos_de_inimigos)
+	# todo inimigo derrotado devolve 2-4% da magia (2026-12-07)
+	var magia_por_abate: Node = load("res://scripts/systems/magia_por_abate.gd").new()
+	magia_por_abate.name = "MagiaPorAbate"
+	add_child(magia_por_abate)
 	# a trilha do Capítulo 5 (teclado do amuleto -> metal dos infernos -> metal
 	# da última luta), escolhida a cada cena e a cada evento
 	var trilha_cap5: Node = load("res://scripts/systems/trilha_capitulo_5.gd").new()
@@ -468,6 +477,10 @@ func show_center_message(message_id: String, text: String, font_size: int = 18, 
 
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
+	if duration <= 0.0:
+		_mensagens_fixas[message_id] = true
+	else:
+		_mensagens_fixas.erase(message_id)
 	
 	if duration > 0.0:
 		# Verifica se a label ainda existe e se o ID não foi sobrescrito ou apagado nesse meio tempo
@@ -475,6 +488,9 @@ func show_center_message(message_id: String, text: String, font_size: int = 18, 
 		hide_center_message(message_id)
 
 func hide_center_message(message_id: String) -> void:
+	if _mensagens_fixas.has(message_id):
+		_mensagens_fixas.erase(message_id)
+		_prompt_sumiu_ms = Time.get_ticks_msec()
 	if active_messages.has(message_id):
 		var label = active_messages[message_id]
 		active_messages.erase(message_id)
@@ -513,7 +529,24 @@ func _em_cutscene() -> bool:
 	return GlobalEvents.in_cutscene or in_cinematic_cutscene
 
 
+## Prompt que a cena desenha por conta própria (o "Entrar?" da cidade): conta
+## como mensagem fixa pro `tem_prompt_na_tela`.
+func marcar_prompt(id: String, ligado: bool) -> void:
+	if ligado:
+		_mensagens_fixas[id] = true
+	elif _mensagens_fixas.has(id):
+		_mensagens_fixas.erase(id)
+		_prompt_sumiu_ms = Time.get_ticks_msec()
+
+
+## Há um prompt (mensagem fixa) na tela — ou acabou de sumir, porque quem
+## aceitou o apaga no mesmo quadro em que o player lê o botão.
+func tem_prompt_na_tela() -> bool:
+	return not _mensagens_fixas.is_empty() or Time.get_ticks_msec() - _prompt_sumiu_ms < 250
+
+
 func clear_all_messages() -> void:
+	_mensagens_fixas.clear()
 	for id in active_messages.keys():
 		var label = active_messages[id]
 		if is_instance_valid(label):

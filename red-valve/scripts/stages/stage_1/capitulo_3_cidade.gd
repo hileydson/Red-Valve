@@ -562,7 +562,8 @@ func _physics_process(delta: float) -> void:
 	if GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene or get_tree().paused:
 		return
 	# a cidade fica escondida (e o parasita é quem joga) enquanto a arena roda
-	if not cidade.visible or not GlobalEvents.is_maycow_normal:
+	# — no Capítulo 5 o parasita anda na cidade, e a beira da mata vale pra ele
+	if not cidade.visible or (not GlobalEvents.is_maycow_normal and not Eventos.maycow_amaldicoado()):
 		return
 	_aviso_preso = maxf(0.0, _aviso_preso - delta)
 	var p := player.global_position
@@ -574,10 +575,12 @@ func _physics_process(delta: float) -> void:
 	if not _dentro:
 		if _no_chao(p, _f) < RAIO_DO_PONTO:
 			# levando o Jimmy (fim do Capítulo 5) o caminho é só até o hospital
-			if Eventos.levando_jimmy():
+			# e antes disso, só até a oficina (atrás do Jimmy)
+			if Eventos.levando_jimmy() or Eventos.atras_do_jimmy():
 				if _aviso_preso <= 0.0:
 					_aviso_preso = 8.0
-					GlobalUtils.show_center_message("floresta_hospital", tr("AVISO_CAP5_HOSPITAL"), 18, 3.2)
+					GlobalUtils.show_center_message("floresta_hospital",
+						tr("AVISO_CAP5_HOSPITAL" if Eventos.levando_jimmy() else "AVISO_CAP5_JIMMY"), 18, 3.2)
 				return
 			_entrar_na_floresta()
 		return

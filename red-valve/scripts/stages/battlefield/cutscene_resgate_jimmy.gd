@@ -4,10 +4,11 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 ##
 ## Cortes, como pedido: o Maycow parasita (um dublê de `maycow_lopes.glb` com
 ## os clipes de `npc/capitulo_5/maycow_parasita_clipes.glb`) atravessa a praça
-## até o pilar da jaula; o Jimmy o vê lá de cima; corte, e o Maycow já está
-## no capitel, na frente da porta: agarra as barras e ARRANCA a porta, que voa
-## e cai do pilar; o Jimmy sai e os dois se abraçam; e, no último corte, os
-## dois vão embora juntos pela ponte por onde ele chegou — o caminho de volta.
+## até o pilar da jaula; o Jimmy o vê lá de cima, as mãos nas barras,
+## respirando fundo, com a música do reencontro entrando; corte seco pros dois
+## abraçados na frente da jaula aberta, em câmera lenta (2026-12-07: saiu o
+## "tremer de felicidade" dos dois e o arrancar da porta em quadro); e, no
+## último corte, os dois vão embora juntos pela ponte por onde ele chegou.
 ## A tela se apaga neles; quem troca de cena (a oficina) é a arena.
 ##
 ## O jogador (primeira pessoa: só as mãos, filhas da câmera dele) some e fica
@@ -26,6 +27,10 @@ const PONTE_DE := Vector3(0.0, 0.0, 57.0)
 const PASSO := 1.3
 ## O "andar" do Jimmy pisa a 1,68 m/s: no passo do Maycow ele toca mais lento.
 const RITMO_JIMMY := PASSO / 1.68
+## (2026-12-07) O reencontro: música própria e o abraço em câmera lenta.
+const MUSICA_REENCONTRO := "res://assets/sounds/capitulo_5/reencontro.ogg"
+const LENTO_DO_ABRACO := 0.5
+const RespiracaoOfegante := preload("res://scripts/cutscenes/respiracao_ofegante.gd")
 
 var jaula: Node3D
 var maycow: Node3D
@@ -82,77 +87,64 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	if not vale():
 		return
 
-	# --- 2. o Jimmy, lá em cima, vê quem vem
+	# --- 2. o Jimmy, lá em cima, vê quem vem (2026-12-07: nada de tremer de
+	# felicidade): as mãos paradas nas barras, olhando, respirando fundo, e a
+	# música do reencontro entrando. Tudo devagar.
 	jaula.parar()
-	jimmy.tocar(&"jaula_sacudir", 0.4)
+	jimmy.tocar(&"jaula_sacudir", 0.6, 0.0)
+	jimmy.anim.seek(0.0, true)
+	var folego := _respiracao_do_jimmy(jimmy)
+	GlobalUtils.tocar_musica(MUSICA_REENCONTRO, -9.0, 3.0)
 	var rosto: Vector3 = jimmy.cabeca()
-	var de_frente := rosto + porta_dir * 2.4 + Vector3.DOWN * 0.5
+	var de_frente := rosto + porta_dir * 2.2 + Vector3.DOWN * 0.35
 	# o rosto dele nítido, o abismo no desfoque atrás
-	foco(3.4, 6.0, 0.05)
+	foco(2.6, 6.0, 0.06)
 	if filtro:
-		filtro.mao = 0.8
-	await plano(de_frente + jaula.global_basis.x * 0.6, rosto, de_frente - jaula.global_basis.x * 0.3, rosto, 2.8)
+		filtro.mao = 0.45
+		filtro.ajustar("luz_tint", Color(1.0, 0.9, 0.78), 4.0)
+		filtro.ajustar("vignette_amount", 0.55, 4.0)
+	await plano(de_frente + jaula.global_basis.x * 0.45, rosto,
+		rosto + porta_dir * 1.3 - jaula.global_basis.x * 0.15 + Vector3.DOWN * 0.15, rosto, 7.0)
 	if not vale():
 		return
 
-	# --- 3. corte: ele já está no capitel, e arranca a porta
+	# --- 3. corte seco pro abraço, em câmera lenta. A porta já foi (arrancada
+	# fora de quadro, no preto do corte).
+	await escurecer(1.0, 0.7)
+	if is_instance_valid(jaula.porta):
+		jaula.porta.queue_free()
+	if is_instance_valid(folego):
+		folego.forca = 0.0
 	var na_porta: Vector3 = jaula.frente_da_porta(0.75)
+	var abraco_jimmy: Vector3 = jaula.frente_da_porta(0.45)
 	maycow.global_position = na_porta
 	maycow.global_rotation.y = atan2(-porta_dir.x, -porta_dir.z)
-	_tocar(&"cap5/arrancar_porta", 0.0)
-	var lado := jaula.global_basis.x
-	var cam_lado := na_porta + lado * 3.0 + porta_dir * 1.2 + Vector3.UP * 1.5
-	clarao(0.35, 0.3)
-	foco(4.5, 8.0, 0.045)
-	if filtro:
-		filtro.mao = 1.2
-	# lambda copia variável local: a flag vai num Dictionary
-	var feito := {"arrancou": false, "apagando": false}
-	await fase(3.0, func(k: float) -> void:
-		plantar(cam_lado + porta_dir * (0.4 * k), na_porta - porta_dir * 0.4 + Vector3.UP * 1.2)
-		if not feito["arrancou"] and k * 3.0 >= 1.85:
-			feito["arrancou"] = true
-			jaula.arrancar_porta(maycow.global_position + porta_dir * 2.0)
-			if filtro:
-				# a porta arrancada: pancada de cinema, o ferro gritando
-				impacto(1.0, Color(1.0, 0.82, 0.62), true)
-			else:
-				GlobalUtils.vibrate_controller(null, 0.8, 0.6, 0.5)
-				GlobalUtils.shake_camera(0.6, 0.35))
-	if not vale():
-		return
-
-	# --- 4. o Jimmy sai da jaula, e os dois se abraçam
-	var abraco_jimmy: Vector3 = jaula.frente_da_porta(0.45)
-	var de_jimmy := jimmy.global_position
-	jimmy.tocar(&"andar", 0.25)
-	_tocar(&"Idle_11", 0.4)
-	await fase(1.3, func(k: float) -> void:
-		jimmy.global_position = de_jimmy.lerp(abraco_jimmy, k)
-		plantar(na_porta + lado * 2.4 + porta_dir * 1.6 + Vector3.UP * 1.5,
-			(na_porta + abraco_jimmy) * 0.5 + Vector3.UP * 1.3))
-	jimmy.tocar(&"abraco", 0.35)
-	_tocar(&"cap5/abraco", 0.35)
-	foco(3.0, 5.0, 0.05)
+	jimmy.global_position = abraco_jimmy
+	jimmy.tocar(&"abraco", 0.0, LENTO_DO_ABRACO)
+	_tocar(&"cap5/abraco", 0.0, LENTO_DO_ABRACO)
+	foco(2.8, 5.0, 0.05)
 	if filtro:
 		# o abraço: a câmera quieta e a luz esquentando, o resto some no escuro
-		filtro.mao = 0.6
+		filtro.mao = 0.4
 		filtro.ajustar("luz_tint", Color(1.0, 0.84, 0.66), 3.0)
-		filtro.ajustar("halation", 0.55, 3.0)
-		filtro.ajustar("vignette_amount", 0.58, 3.0)
+		filtro.ajustar("halation", 0.6, 3.0)
+		filtro.ajustar("vignette_amount", 0.6, 3.0)
 	var meio := (na_porta + abraco_jimmy) * 0.5 + Vector3.UP * 1.35
 	# a volta fica do lado de fora da jaula (do lado da praça): de um flanco
-	# até quase de frente
+	# até quase de frente, devagar
 	var g0 := atan2(porta_dir.x, porta_dir.z) - deg_to_rad(75.0)
-	# (2026-12-04: "bem mais rápido e mais natural") o abraço é curto
-	await fase(3.2, func(k: float) -> void:
-		var g := g0 + deg_to_rad(40.0) * suave(k)
-		var r := 2.3 - 0.4 * k
-		plantar(meio + Vector3(sin(g) * r, 0.25 - 0.15 * k, cos(g) * r), meio))
+	plantar(meio + Vector3(sin(g0) * 2.3, 0.25, cos(g0) * 2.3), meio)
+	escurecer(0.0, 1.2)
+	await fase(7.0, func(k: float) -> void:
+		var g := g0 + deg_to_rad(45.0) * suave(k)
+		var r := 2.3 - 0.55 * k
+		plantar(meio + Vector3(sin(g) * r, 0.25 - 0.18 * k, cos(g) * r), meio))
 	if not vale():
 		return
 
 	# --- 5. os dois vão embora juntos, pela ponte por onde ele chegou
+	# lambda copia variável local: a flag vai num Dictionary
+	var feito := {"apagando": false}
 	await escurecer(1.0, 0.6)
 	var ida := Vector3(0.0, 0.0, 1.0)
 	var m0 := PONTE_DE + Vector3(-0.55, 0.0, 0.0)
@@ -181,6 +173,7 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 			feito["apagando"] = true
 			escurecer(1.0, 2.0))
 	await escurecer(1.0, 0.3)
+	GlobalUtils.parar_musica(2.0)
 	# a tela já está no preto: quem troca de cena é a arena
 	if is_instance_valid(filtro):
 		filtro.desligar()
@@ -215,11 +208,29 @@ func _montar_maycow() -> void:
 	fonte.free()
 
 
-func _tocar(clipe: StringName, mistura: float) -> void:
+func _tocar(clipe: StringName, mistura: float, velocidade: float = 1.0) -> void:
 	if _ap == null or not _ap.has_animation(clipe):
 		push_warning("resgate: sem o clipe %s" % clipe)
 		return
-	_ap.play(clipe, mistura)
+	_ap.play(clipe, mistura, velocidade)
+
+
+## O fôlego fundo do Jimmy nas grades (a pose parada, só o peito e os ombros).
+func _respiracao_do_jimmy(jimmy: Node3D) -> SkeletonModifier3D:
+	var sk: Skeleton3D = jimmy.esqueleto()
+	if sk == null:
+		return null
+	var r := RespiracaoOfegante.new()
+	r.name = "respiracao_funda"
+	r.peito_ossos = ["spine", "chest", "upper_chest"]
+	r.cabeca_ossos = ["neck", "head"]
+	r.ombros = ["shoulder.L", "shoulder.R"]
+	r.frequencia = 0.24
+	r.calma = 0.22
+	sk.add_child(r)
+	r.preparar(jimmy.global_basis.x, jimmy.global_basis.z)
+	create_tween().tween_property(r, "forca", 1.5, 1.5).set_trans(Tween.TRANS_SINE)
+	return r
 
 
 ## Põe o dublê em `p` olhando pra `alvo` (o .glb olha pro +Z).

@@ -1,0 +1,13 @@
+Pontos dos infernos 1-4 (2026-12-07) -> red-valve/scripts/stages/infernos_pontos.gd
+
+  1. copie exportar_nav.gd pra red-valve/tools/checagem_tmp/ e rode, de dentro de red-valve:
+       godot --headless --path . -s res://tools/checagem_tmp/exportar_nav.gd
+     (gera red-valve/tools/checagem_tmp/nav.json)
+  2. de dentro de red-valve:
+       python3 ../tools/godot/inferno/pontos/gerar_pontos.py ../tools/godot/inferno/pontos
+     (le tools/checagem_tmp/nav.json e reescreve scripts/stages/infernos_pontos.gd)
+  3. apague red-valve/tools/checagem_tmp.
+
+Itens fixos puxados >= 2,5 m da beira do navmesh; extras espalhados por
+"farthest point" (55 no inferno 1, 64 no 2, 30 no 3, 20 no 4); marcadores de
+inimigo puxados >= 3,5 m da beira. Regerar quando o navmesh de um inferno mudar.

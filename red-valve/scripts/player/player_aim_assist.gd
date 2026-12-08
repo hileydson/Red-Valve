@@ -52,11 +52,20 @@ func _physics_process(delta: float) -> void:
 func get_current_target() -> Node3D:
 	return _target
 
+## O parasita (2026-12-07: "o assistente não está funcionando com ele"): ele
+## mira correndo, girando e em primeira pessoa, e no nível padrão do menu (10%)
+## o puxão era de ~5 graus por segundo num cone de 3,5 — some no meio da briga.
+## Pra ele o cone dobra e o puxão triplica; o menu continua escalando os dois.
+const PARASITA_CONE := 2.0
+const PARASITA_PUXAO := 3.0
+
 func _strength() -> float:
-	return clampf(float(SaveManager.config.get("aim_assist_strength", MIN_STRENGTH)), MIN_STRENGTH, 2.0)
+	var s := clampf(float(SaveManager.config.get("aim_assist_strength", MIN_STRENGTH)), MIN_STRENGTH, 2.0)
+	return s * (1.0 if GlobalEvents.is_maycow_normal else PARASITA_PUXAO)
 
 func _cone_deg() -> float:
-	return BASE_ANGLE_DEG * maxf(_strength(), MIN_CONE_STRENGTH)
+	var s := clampf(float(SaveManager.config.get("aim_assist_strength", MIN_STRENGTH)), MIN_STRENGTH, 2.0)
+	return BASE_ANGLE_DEG * maxf(s, MIN_CONE_STRENGTH) * (1.0 if GlobalEvents.is_maycow_normal else PARASITA_CONE)
 
 func _is_active() -> bool:
 	if not SaveManager.config.get("aim_assist", true): return false

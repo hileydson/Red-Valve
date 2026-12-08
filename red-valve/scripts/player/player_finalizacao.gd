@@ -40,6 +40,12 @@ const PASTAS_DE_CHEFE := ["/dona_nice/", "/drizzi/", "/grizzolito/", "/pastor/",
 const MASCARA_CENARIO := 3
 ## Tempo do bote: o jogador anda ate o inimigo e a camera vira pra ele.
 const TEMPO_BOTE := 0.16
+## Depois do último evento (o corpo largado), o rabo da animação — câmera e
+## lâmina voltando pro lugar — anda `RABO_ACELERA` vezes mais rápido: era quase
+## um segundo parado com o inimigo já no chão (2026-12-07).
+const RABO_FOLGA := 0.12
+const RABO_ACELERA := 3.5
+var _fim_dos_eventos := 0.0
 ## Onde o pulso esquerdo fica em relacao ao ponto agarrado (espaco da camera).
 const PULSO_NA_PEGA := Vector3(-0.075, -0.045, 0.055)
 
@@ -392,6 +398,9 @@ func _comecar(inimigo: Node3D) -> void:
 		return
 	_rodando = true
 	_anim = Dados.animacao(_sortear())
+	_fim_dos_eventos = 0.0
+	for ev in _anim.get("eventos", []):
+		_fim_dos_eventos = maxf(_fim_dos_eventos, float(ev[0]))
 	_t = 0.0
 	_pausa = 0.0
 	_proximo_evento = 0
@@ -613,6 +622,10 @@ func _passo(delta: float) -> void:
 			_ini.process_mode = Node.PROCESS_MODE_DISABLED
 	if _pausa > 0.0:
 		_pausa -= delta
+	elif _t > _fim_dos_eventos + RABO_FOLGA:
+		# o golpe já aconteceu: o resto (câmera e lâmina voltando) corre
+		# depressa, pra ele poder se mexer logo (2026-12-07)
+		_t += delta * RABO_ACELERA
 	else:
 		_t += delta
 	_tremor = maxf(0.0, _tremor - delta)
