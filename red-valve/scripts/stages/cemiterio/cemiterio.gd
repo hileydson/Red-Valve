@@ -40,6 +40,9 @@ const Povoamento := preload("res://scripts/stages/povoamento_cenarios.gd")
 ## de costas pra porta.
 const CENA_CAPELA := "res://scenes/stages/capela/capela.tscn"
 const CHEGADA_DA_CAPELA := "porta_da_capela"
+## Marcado (como pickup) quando o Maycow entra no inferno 5 pela red valve da
+## capela. O mesmo id em `inferno_5.gd`.
+const INFERNO_5_VISITADO := "i5_visitado"
 const PORTA_DA_CAPELA := Vector3(0.0, 1.5, -44.2)
 const PORTA_DA_CAPELA_AREA := Vector3(6.0, 3.0, 3.6)
 const VOLTA_DA_CAPELA := Vector3(0.0, 0.6, -40.4)
@@ -80,16 +83,31 @@ func _preparar() -> void:
 	_montar_porta_da_capela()
 	if ViagemPortal.pegar_chegada(scene_file_path) == CHEGADA_DA_CAPELA:
 		_voltar_da_capela.call_deferred()
+	_dica_da_capela.call_deferred()
 
 
 func _exit_tree() -> void:
 	if Eventos.mudou.is_connected(_ao_mudar_evento):
 		Eventos.mudou.disconnect(_ao_mudar_evento)
+	GlobalUtils.esconder_orientacao_local()
 
 
 func _ao_mudar_evento(id: String, feito: bool) -> void:
 	if feito and id == Eventos.CAP3_DRIZZI_DERROTADA:
 		Povoamento.lekrosos_pos_chefe(self)
+		_dica_da_capela()
+
+
+## A DICA DA CAPELA (2026-12-08): a Drizzi, nas últimas palavras, fala do que
+## está escondido na capela. Daí em diante, AQUI no cemitério, uma orientação
+## a mais embaixo do objetivo — até o Maycow atravessar a red valve dela
+## (`inferno_5.gd` marca `INFERNO_5_VISITADO`). Fora do cemitério não aparece.
+## A cena da Drizzi esconde a camada; a orientação entra quando ela acaba.
+func _dica_da_capela() -> void:
+	if not is_inside_tree() or not Eventos.feito(Eventos.CAP3_DRIZZI_DERROTADA) \
+			or SaveManager.pickup_ja_pego(INFERNO_5_VISITADO):
+		return
+	GlobalUtils.mostrar_orientacao_local(tr("ORI_CEMITERIO_CAPELA"))
 
 
 func _passo(delta: float) -> void:

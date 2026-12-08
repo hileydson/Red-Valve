@@ -96,15 +96,35 @@ static func nivel_geral() -> int:
 	return total
 
 
+## O ÚLTIMO NÍVEL SELADO (2026-12-08): o último nível de toda habilidade que
+## tem mais de um aparece no menu, mas trancado, até o amuleto absorver a AURA
+## RUBRA no altar do santuário do inferno 5 (a red valve da capela do
+## cemitério, depois dos três selos — `aura_rubra.gd`). O dash de impacto (um
+## nível só) fica de fora. Quem já tinha comprado o último nível antes disto
+## continua com ele.
+const PICKUP_AURA := "i5_aura_rubra"
+
+static func ultimos_liberados() -> bool:
+	return SaveManager.pickup_ja_pego(PICKUP_AURA)
+
+
+## O PRÓXIMO nível desta habilidade é o último e ainda está selado.
+static func trancado(id: String) -> bool:
+	if ultimos_liberados():
+		return false
+	var lista: Array = CUSTOS.get(_grupo(id), [])
+	return lista.size() >= 2 and nivel(id) == nivel_maximo(id) - 1
+
+
 static func pode_comprar(id: String) -> bool:
 	var c := custo(id)
-	return c > 0 and SaveManager.iron_rusks >= c
+	return c > 0 and SaveManager.iron_rusks >= c and not trancado(id)
 
 
-## Gasta os rusks e sobe um nível. false = sem rusks ou já no máximo.
+## Gasta os rusks e sobe um nível. false = sem rusks, selado ou já no máximo.
 static func comprar(id: String) -> bool:
 	var c := custo(id)
-	if c <= 0 or not SaveManager.gastar_iron_rusks(c):
+	if c <= 0 or trancado(id) or not SaveManager.gastar_iron_rusks(c):
 		return false
 	SaveManager.habilidades[id] = nivel(id) + 1
 	SaveManager.gravar_ajuste()

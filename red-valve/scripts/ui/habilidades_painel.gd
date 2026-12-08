@@ -28,6 +28,8 @@ const SEGURAR := 0.75
 const ESPERA := 0.45
 ## O tamanho do cartão (menor que a coluna: o "respirar" do escolhido não corta).
 const CARTAO := Vector2(520, 80)
+## O último nível selado (até a Válvula Rubra do inferno 5).
+const COR_SELADO := Color(0.75, 0.16, 0.14)
 
 const SUB_ABAS := ["armas", "poderes", "cogblade", "fisico"]
 const ROTULO_SUB := {"armas": "SKILL_SUB_ARMAS", "poderes": "SKILL_SUB_PODERES",
@@ -341,6 +343,10 @@ func _encher_pips(caixa: HBoxContainer, id: String, cor: Color, lado: int) -> vo
 			cor_pip = Habilidades.COR_COGBLADE[i]
 		e.bg_color = cor_pip if cheio else Color(0.12, 0.12, 0.15)
 		e.border_color = cor_pip
+		if not cheio and i == n and Habilidades.trancado(id):
+			# o último nível, selado até a Válvula Rubra
+			e.bg_color = Color(0.08, 0.05, 0.05)
+			e.border_color = COR_SELADO
 		e.set_border_width_all(2)
 		pip.add_theme_stylebox_override("panel", e)
 		caixa.add_child(pip)
@@ -377,6 +383,8 @@ func _texto_custo(id: String, curto: bool) -> String:
 	var c := Habilidades.custo(id)
 	if c < 0:
 		return tr("SKILL_MAXIMO")
+	if Habilidades.trancado(id):
+		return tr("SKILL_SELADO")
 	return tr("SKILL_CUSTO") % c if not curto else "%d" % c
 
 
@@ -447,7 +455,8 @@ func _atualizar() -> void:
 		var preco := _cartoes[i].find_child("preco", true, false) as Label
 		if preco:
 			preco.text = _texto_custo(id, true)
-			preco.add_theme_color_override("font_color", Color(1.0, 0.8, 0.35) if barato or Habilidades.custo(id) < 0
+			preco.add_theme_color_override("font_color", COR_SELADO if Habilidades.trancado(id)
+				else Color(1.0, 0.8, 0.35) if barato or Habilidades.custo(id) < 0
 				else Color(0.6, 0.4, 0.35))
 	if _itens.is_empty():
 		return
@@ -460,9 +469,11 @@ func _atualizar() -> void:
 	_desc.text = _desc_de(id_sel)
 	var c := Habilidades.custo(id_sel)
 	_custo.text = _texto_custo(id_sel, false)
-	_custo.add_theme_color_override("font_color", Color(1.0, 0.8, 0.35) if c < 0 or Habilidades.pode_comprar(id_sel)
+	_custo.add_theme_color_override("font_color", COR_SELADO if Habilidades.trancado(id_sel)
+		else Color(1.0, 0.8, 0.35) if c < 0 or Habilidades.pode_comprar(id_sel)
 		else Color(0.85, 0.35, 0.3))
-	_ajuda.text = "" if c < 0 else tr("SKILL_MELHORAR_PAD" if GlobalEvents.usando_controle else "SKILL_MELHORAR_KEY")
+	_ajuda.text = "" if c < 0 else tr("SKILL_SELADO_AJUDA") if Habilidades.trancado(id_sel) \
+		else tr("SKILL_MELHORAR_PAD" if GlobalEvents.usando_controle else "SKILL_MELHORAR_KEY")
 	# a cogblade mostra as cores de cada nível (a aura que a lâmina veste)
 	for x in _cores.get_children():
 		x.queue_free()
@@ -533,6 +544,11 @@ func _comecar_a_segurar() -> void:
 	var id := String(_itens[_sel])
 	if Habilidades.custo(id) < 0:
 		_som(SOM_NAO, 0.0, 1.0)
+		return
+	if Habilidades.trancado(id):
+		_som(SOM_NAO, 0.0, 1.0)
+		_tremer(_custo)
+		GlobalUtils.show_center_message("habilidade_selada", tr("SKILL_SELADO_AJUDA"), 20, 2.4)
 		return
 	if not Habilidades.pode_comprar(id):
 		_som(SOM_NAO, 0.0, 1.0)

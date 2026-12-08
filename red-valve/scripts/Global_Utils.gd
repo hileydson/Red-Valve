@@ -275,9 +275,16 @@ func _posicionar_objetivo() -> void:
 			topo = maxf(topo, c.global_position.y + c.size.y * c.scale.y + 16.0)
 	if is_instance_valid(_objetivo_label):
 		_objetivo_label.position.y = topo
+	var com_objetivo := is_instance_valid(_objetivo_label) and _objetivo_label.modulate.a > 0.01 \
+		and _objetivo_label.text != ""
+	var abaixo_local := 0.0
+	if is_instance_valid(_local_label):
+		_local_label.position.y = topo + (_objetivo_label.size.y + 6.0 if com_objetivo else 0.0)
+		if _local_label.modulate.a > 0.01 and _local_texto != "":
+			abaixo_local = _local_label.position.y - topo + _local_label.size.y + 6.0
 	if is_instance_valid(_aviso_mapa_label):
 		var abaixo := 24.0 if is_instance_valid(_objetivo_label) and _objetivo_label.modulate.a > 0.01 else 0.0
-		_aviso_mapa_label.position.y = topo + abaixo
+		_aviso_mapa_label.position.y = topo + maxf(abaixo, abaixo_local)
 
 
 func esconder_objetivo() -> void:
@@ -311,6 +318,98 @@ func _montar_objetivo() -> void:
 	_objetivo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_objetivo_label.modulate.a = 0.0
 	_objetivo_layer.add_child(_objetivo_label)
+
+
+## O texto do objetivo na tela ("" sem nenhum). Quem esconde o objetivo pra uma
+## cena (o `travar` das cutscenes) guarda isto e devolve depois.
+func objetivo_texto() -> String:
+	if not is_instance_valid(_objetivo_label) or _objetivo_label.modulate.a <= 0.01:
+		return ""
+	return _objetivo_label.text
+
+
+# ---------------------------------------------------------------------------
+# ORIENTAÇÃO DO LUGAR — uma orientação a mais, logo abaixo do objetivo
+# ---------------------------------------------------------------------------
+## O que fazer DENTRO de um mapa com regra própria (os selos do inferno 5).
+## Não troca o objetivo da história: entra embaixo dele, com o mesmo aviso de
+## orientação nova (desliza, acende e toca o som), e quem pôs tira ao sair do
+## mapa (`esconder_orientacao_local` no `_exit_tree`) — o objetivo de antes
+## fica como estava. Enquanto ela existe a camada acende com qualquer Maycow
+## (o inferno 5 é com o parasita). Aceita BBCode (o selo rompido riscado).
+##
+## Uso: GlobalUtils.mostrar_orientacao_local("[b]Rompa os selos[/b]\n...")
+##      GlobalUtils.esconder_orientacao_local()
+const LOCAL_LARGURA := 470.0
+
+var _local_label: RichTextLabel
+## O texto pedido ("" = nenhuma orientação do lugar).
+var _local_texto: String = ""
+var _local_novo: bool = false
+
+
+func mostrar_orientacao_local(texto: String) -> void:
+	_montar_objetivo()
+	if not is_instance_valid(_local_label):
+		_local_label = RichTextLabel.new()
+		_local_label.bbcode_enabled = true
+		_local_label.fit_content = true
+		_local_label.scroll_active = false
+		_local_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_local_label.custom_minimum_size = Vector2(LOCAL_LARGURA, 0.0)
+		_local_label.size = Vector2(LOCAL_LARGURA, 0.0)
+		_local_label.position = Vector2(OBJETIVO_MARGEM_ESQ, OBJETIVO_MARGEM_TOPO)
+		_local_label.add_theme_font_size_override("normal_font_size", 15)
+		_local_label.add_theme_font_size_override("bold_font_size", 16)
+		# um tom de brasa: é a regra do lugar, não a da história
+		_local_label.add_theme_color_override("default_color", Color(0.93, 0.74, 0.62))
+		_local_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		_local_label.add_theme_constant_override("outline_size", 4)
+		_local_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_local_label.modulate.a = 0.0
+		_objetivo_layer.add_child(_local_label)
+	if texto != _local_texto:
+		_local_novo = true
+	_local_texto = texto
+	_local_label.text = texto
+	var entrada := create_tween()
+	entrada.bind_node(_local_label)
+	entrada.tween_property(_local_label, "modulate:a", 1.0, OBJETIVO_FADE)
+
+
+func esconder_orientacao_local() -> void:
+	_local_texto = ""
+	_local_novo = false
+	if not is_instance_valid(_local_label):
+		return
+	var saida := create_tween()
+	saida.bind_node(_local_label)
+	saida.tween_property(_local_label, "modulate:a", 0.0, OBJETIVO_FADE)
+
+
+func orientacao_local() -> String:
+	return _local_texto
+
+
+## A orientação do lugar mudou: desliza da esquerda e acende, como o objetivo
+## novo, com o mesmo som.
+func _animar_local_novo() -> void:
+	var l := _local_label
+	l.position.x = OBJETIVO_MARGEM_ESQ - 46.0
+	l.modulate = Color(1.5, 1.15, 0.7, 0.0)
+	var tw := create_tween().set_parallel(true)
+	tw.bind_node(l)
+	tw.tween_property(l, "position:x", OBJETIVO_MARGEM_ESQ, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate", Color(1.5, 1.15, 0.7, 1.0), 0.25)
+	tw.chain().tween_property(l, "modulate", Color.WHITE, 1.2).set_delay(0.5)
+	if ResourceLoader.exists(SOM_OBJETIVO_NOVO):
+		var som := AudioStreamPlayer.new()
+		som.stream = load(SOM_OBJETIVO_NOVO)
+		som.volume_db = -6.0
+		som.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(som)
+		som.play()
+		som.finished.connect(som.queue_free)
 
 
 ## Aviso curto logo abaixo do minimapa — a resposta a um botao que nao fez nada
@@ -893,14 +992,24 @@ func _process(delta: float) -> void:
 	# combate) e durante cutscene, em vez de ficar pendurado por cima delas.
 	# Some, nao apaga — um objetivo permanente continua la' quando ele voltar.
 	if is_instance_valid(_objetivo_layer):
-		_objetivo_layer.visible = (GlobalEvents.is_maycow_normal or Eventos.maycow_amaldicoado()) \
-			and not _em_cutscene()
+		# a orientação do lugar não vai pra arena (o cemitério fica na árvore
+		# enquanto o amuleto leva a briga pra lá)
+		var cena_atual := get_tree().current_scene
+		var na_arena := cena_atual != null and cena_atual.scene_file_path.contains("battlefield")
+		if is_instance_valid(_local_label):
+			_local_label.visible = not na_arena
+		_objetivo_layer.visible = (GlobalEvents.is_maycow_normal or Eventos.maycow_amaldicoado() \
+			or (_local_texto != "" and not na_arena)) and not _em_cutscene()
 		if _objetivo_layer.visible:
 			_posicionar_objetivo()
 		if _objetivo_novo and _objetivo_layer.visible and is_instance_valid(_objetivo_label) \
 				and _objetivo_label.text != "":
 			_objetivo_novo = false
 			_animar_objetivo_novo()
+		if _local_novo and _objetivo_layer.visible and is_instance_valid(_local_label) \
+				and _local_texto != "":
+			_local_novo = false
+			_animar_local_novo()
 
 	if in_cinematic_cutscene:
 		if Input.is_action_just_pressed("ui_accept"):

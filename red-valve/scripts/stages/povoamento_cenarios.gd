@@ -324,9 +324,11 @@ static func _marcadores_livres(cena: Node3D, usados: Dictionary) -> Array:
 	return livres
 
 
-## INFERNOS 1 E 2: o item se anuncia de longe sem a "?" do mapa — um facho
-## fino de luz dourada saindo do chão e um anel que respira em volta dele
-## (2026-12-07: "mais visíveis, com algo visual não exagerado"). Tudo
+## INFERNOS 1 E 2: o item se anuncia de longe sem a "?" do mapa — o PRÓPRIO
+## item brilha (contorno dourado respirando, `brilho_proprio` no
+## `item_de_balcao.gd`) e um anel sutil respira no chão em volta dele
+## (2026-12-07: "mais visíveis, com algo visual não exagerado"; 2026-12-08:
+## sem o facho de luz em cima, anel mais sutil, mais luz no item). Tudo
 ## emissivo e sem luz de verdade: o renderer Mobile só aceita 8 luzes por
 ## malha, e 50 itens apagariam a lava.
 const CENAS_ITENS_REALCADOS := ["res://scenes/stages/inferno/inferno.tscn",
@@ -335,58 +337,37 @@ const SHADER_REALCE := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 uniform vec4 cor : source_color = vec4(1.0, 0.78, 0.38, 1.0);
-uniform float forca = 0.55;
-uniform bool anel = false;
+uniform float forca = 0.35;
 void fragment() {
 	float pulso = 0.72 + 0.28 * sin(mod(TIME, 6.2831853) * 2.4);
-	float a;
-	if (anel) {
-		float r = length(UV - vec2(0.5)) * 2.0;
-		a = smoothstep(1.0, 0.82, r) * smoothstep(0.45, 0.8, r);
-	} else {
-		// o facho: forte no pé, sumindo pra cima, mais denso no meio
-		a = pow(1.0 - UV.y, 1.6) * (1.0 - abs(UV.x - 0.5) * 2.0);
-	}
+	float r = length(UV - vec2(0.5)) * 2.0;
+	float a = smoothstep(1.0, 0.88, r) * smoothstep(0.62, 0.86, r);
 	ALBEDO = cor.rgb * a * forca * pulso;
 }
 """
-static var _mat_facho: ShaderMaterial
 static var _mat_anel: ShaderMaterial
 
 static func _espalhar_realcados(cena: Node3D, itens: Array) -> void:
 	await Municao.espalhar(cena, itens, false, true)
 	if not is_instance_valid(cena):
 		return
-	if _mat_facho == null:
+	if _mat_anel == null:
 		var sh := Shader.new()
 		sh.code = SHADER_REALCE
-		_mat_facho = ShaderMaterial.new()
-		_mat_facho.shader = sh
 		_mat_anel = ShaderMaterial.new()
 		_mat_anel.shader = sh
-		_mat_anel.set_shader_parameter("anel", true)
-		_mat_anel.set_shader_parameter("forca", 0.8)
 	for it in itens:
 		var no := cena.get_node_or_null(String(it[0])) as Node3D
 		if no == null or no.get_node_or_null("realce_do_item") != null:
 			continue
+		# a luz é do item: o contorno dourado dele fica aceso de longe
+		no.set_meta("brilho_proprio", true)
 		var raiz := Node3D.new()
 		raiz.name = "realce_do_item"
 		no.add_child(raiz)
-		# dois planos cruzados: o facho se vê de qualquer lado
-		for giro in [0.0, PI * 0.5]:
-			var facho := MeshInstance3D.new()
-			var q := QuadMesh.new()
-			q.size = Vector2(0.55, 2.4)
-			facho.mesh = q
-			facho.material_override = _mat_facho
-			facho.position = Vector3(0.0, 1.2, 0.0)
-			facho.rotation.y = giro
-			facho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			raiz.add_child(facho)
 		var anel := MeshInstance3D.new()
 		var p := PlaneMesh.new()
-		p.size = Vector2(1.3, 1.3)
+		p.size = Vector2(1.0, 1.0)
 		anel.mesh = p
 		anel.material_override = _mat_anel
 		anel.position = Vector3(0.0, 0.04, 0.0)

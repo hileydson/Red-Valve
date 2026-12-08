@@ -12,8 +12,11 @@ extends "res://scripts/stages/cenario_aberto.gd"
 ##    devolve sangue); o que ele mata deixa o que falta (`drops_do_parasita`);
 ##  - OS TRÊS SELOS (cisterna, fornalha, coro do órgão): chegar na sala FECHA
 ##    as grades e a sala cospe inimigos em ondas (a emboscada). Limpou, as
-##    grades sobem e o selo pode ser rompido. Os três rompidos, o PORTÃO da
-##    nave sobe e o santuário (a saída) abre;
+##    grades sobem e o selo pode ser rompido (uma cena curta: o selo estoura
+##    e o sigilo dele acende no portão — `cutscene_selo.gd`). Os três
+##    rompidos, o PORTÃO da nave sobe e o santuário (a saída) abre, com a AURA
+##    RUBRA no altar (`aura_rubra.gd`). O que fazer aqui vai numa orientação
+##    própria, embaixo do objetivo (`_orientacao`);
 ##  - inimigos do capítulo nascem por PROXIMIDADE, em salas e corredores; os
 ##    lekrosos patrulham (id no save, por capítulo);
 ##  - só AQUI os inimigos são mais lentos e cautelosos e não dão golpe que pula
@@ -28,6 +31,9 @@ const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
 const MortesDoInferno := preload("res://scripts/stages/inferno/mortes_do_inferno.gd")
 const DropsDoParasita := preload("res://scripts/stages/inferno/drops_do_parasita.gd")
 const Magia := preload("res://scripts/enemies/criaturas/criatura_magias.gd")
+const CutsceneSelo := preload("res://scripts/stages/inferno_5/cutscene_selo.gd")
+## O mesmo id em `cemiterio.gd` (a dica da capela some depois da primeira vez aqui).
+const INFERNO_5_VISITADO := "i5_visitado"
 
 ## Os dados da planta (salas, selos, grades, inimigos, itens, olhos).
 @export_file("*.json") var dados_json: String = ""
@@ -99,6 +105,7 @@ var _emboscadas := {}
 var _portao: Node3D
 var _portao_aberto := false
 var _sigilos_do_portao: Array = []
+var _sigilos_nos: Array = []
 var _rompidos := 0
 var _selo_perto := ""
 var _olhos_prazo := 0.0
@@ -116,9 +123,12 @@ func _preparar() -> void:
 	_dados = _ler_dados()
 	_precarregar()
 	if not _visita_de_cutscene():
+		# entrou pela red valve da capela: a dica do cemitério (`cemiterio.gd`) some
+		SaveManager.marcar_pickup(INFERNO_5_VISITADO)
 		add_child(_no("mortes_do_inferno", MortesDoInferno.new()))
 		add_child(_no("drops_do_parasita", DropsDoParasita.new()))
 		_espalhar_itens()
+		_por_a_aura()
 		_espalhar_lekrosos()
 		_montar_inimigos()
 	_montar_selos()
@@ -134,7 +144,8 @@ func _preparar() -> void:
 		var porta := get_node_or_null(ponto)
 		if porta and porta.has_method("chegar") and _player:
 			porta.chegar(_player)
-	_mostrar_objetivo.call_deferred()
+	if not _visita_de_cutscene():
+		_orientacao.call_deferred()
 
 
 func _no(nome: String, no: Node) -> Node:
@@ -244,6 +255,26 @@ func _espalhar_itens() -> void:
 		else:
 			itens.append([id, pos, 1, tipo])
 	Municao.espalhar(self, itens, false, true)
+
+
+## A AURA RUBRA (2026-12-08): o prêmio de quem rompeu os três selos. Flutua
+## numa bacia na pedra do altar, na frente do coração do santuário (que só se
+## alcança com o portão aberto), e libera o último nível de toda habilidade
+## (`Habilidades.ultimos_liberados`). Pegar é o ritual dos poderes da cogblade
+## (`aura_rubra.gd`). Pegou uma vez, não volta.
+const AuraRubra := preload("res://scripts/stages/inferno_5/aura_rubra.gd")
+const Habilidades := preload("res://scripts/systems/habilidades.gd")
+## Na pedra do altar (63-67 x 24-28, topo a 1 m), do lado de quem entra.
+const LUGAR_DA_AURA := Vector3(65.0, 1.0, 27.4)
+
+func _por_a_aura() -> void:
+	if Habilidades.ultimos_liberados():
+		return
+	var aura := AuraRubra.new()
+	aura.name = "aura_rubra"
+	aura.position = LUGAR_DA_AURA
+	add_child(aura)
+	aura.absorvida.connect(_orientacao)
 
 
 func _espalhar_lekrosos() -> void:
@@ -413,6 +444,7 @@ func _montar_selos() -> void:
 		add_child(q)
 		q.global_position = Vector3(x, 6.75, 46.62)
 		_sigilos_do_portao.append(m)
+		_sigilos_nos.append(q)
 
 
 func _aviso_do_selo() -> void:
@@ -434,34 +466,69 @@ func _romper(id: String) -> void:
 	s["rompido"] = true
 	_rompidos += 1
 	GlobalUtils.hide_center_message("i5_selo")
-	var raiz: Node3D = s["raiz"]
-	var mat: StandardMaterial3D = s["mat"]
-	var luz: OmniLight3D = s["luz"]
-	Magia.estouro(self, raiz.global_position + Vector3.UP * 0.5, COR_SELO, Color(0.2, 0.0, 0.0, 0.0), 60, 2.2)
-	_som_em(SOM_SELO, raiz.global_position, 0.7)
-	GlobalUtils.shake_camera(0.35, 0.5)
-	var t := create_tween().set_parallel(true)
-	t.tween_property(mat, "albedo_color", COR_SELO_ROMPIDO, 1.2)
-	t.tween_property(mat, "emission_energy_multiplier", 0.0, 1.2)
-	t.tween_property(luz, "light_energy", 0.0, 1.2)
-	if _rompidos - 1 < _sigilos_do_portao.size():
-		var sm: StandardMaterial3D = _sigilos_do_portao[_rompidos - 1]
-		t.tween_property(sm, "albedo_color", COR_SELO * 2.0, 1.5)
-	if _rompidos >= _selos.size():
-		_abrir_portao()
+	var ultimo := _rompidos >= _selos.size()
+	var k := _rompidos - 1
+	# a cena do selo rompendo (o selo estoura, o sigilo do portão acende; no
+	# último o portão sobe no mesmo plano)
+	var cs = CutsceneSelo.new()
+	cs.name = "cutscene_selo"
+	cs.selo = s["raiz"]
+	cs.anel = s["anel"]
+	cs.mat_selo = s["mat"]
+	cs.luz_selo = s["luz"]
+	cs.cor = COR_SELO
+	cs.cor_apagada = COR_SELO_ROMPIDO
+	if k < _sigilos_do_portao.size():
+		cs.mat_sigilo = _sigilos_do_portao[k]
+		cs.sigilo = _sigilos_nos[k]
+	cs.centro_dos_sigilos = Vector3(65.0, 6.75, 46.62)
+	cs.ultimo = ultimo
+	cs.abrir_portao = _abrir_portao
+	var antes := GlobalUtils.objetivo_texto()
+	add_child(cs)
+	cs.rodar(self, _player)
+	await cs.terminou
+	if not is_inside_tree():
+		return
+	# a cena escondeu a orientação de cima: ela volta como estava
+	if antes != "":
+		GlobalUtils.mostrar_objetivo(antes)
+	if ultimo:
+		GlobalUtils.show_center_message("i5_aviso", tr("AVISO_I5_PORTAO"), 18, 5.0)
 	else:
 		GlobalUtils.show_center_message("i5_aviso", tr("AVISO_I5_SELO_ROMPIDO") % [_rompidos, _selos.size()], 18, 4.0)
+	_orientacao()
 
 
-## O objetivo vai como MENSAGEM no meio da tela: a camada de objetivo do
-## GlobalUtils só aparece com o Maycow normal, e aqui ele é o parasita.
-func _mostrar_objetivo() -> void:
-	if GlobalEvents.in_cutscene:
-		await get_tree().create_timer(2.5, false).timeout
-	if _portao_aberto:
-		GlobalUtils.show_center_message("i5_objetivo", tr("OBJ_I5_SAIDA"), 18, 6.0)
+## A ORIENTAÇÃO DO LUGAR, embaixo do objetivo (`GlobalUtils.mostrar_orientacao_local`):
+## os selos que faltam, um por linha (o rompido riscado), e a dica de como;
+## com o portão aberto, a aura do santuário; com ela no amuleto, a saída. Sai
+## junto com o mapa (`_exit_tree`) e o objetivo de antes continua lá.
+func _orientacao() -> void:
+	if not is_inside_tree():
+		return
+	var linhas: Array[String] = []
+	if not _portao_aberto:
+		linhas.append("[b]%s[/b]" % (tr("ORI_I5_SELOS") % [_rompidos, maxi(_selos.size(), 3)]))
+		for id in _selos:
+			var s: Dictionary = _selos[id]
+			var nome := tr("ORI_I5_SELO_" + String(s["sala"]).to_upper())
+			if s["rompido"]:
+				linhas.append("[color=#7a716b]   [s]%s[/s][/color]" % nome)
+			else:
+				linhas.append("   • %s" % nome)
+		linhas.append("[color=#b9aea5][i]%s[/i][/color]" % tr("ORI_I5_DICA_SELOS"))
+	elif not Habilidades.ultimos_liberados():
+		linhas.append("[b]%s[/b]" % tr("ORI_I5_AURA"))
+		linhas.append("[color=#b9aea5][i]%s[/i][/color]" % tr("ORI_I5_DICA_AURA"))
 	else:
-		GlobalUtils.show_center_message("i5_objetivo", tr("OBJ_I5_SELOS") % [_rompidos, maxi(_selos.size(), 3)], 18, 6.0)
+		linhas.append("[b]%s[/b]" % tr("ORI_I5_SAIR"))
+	GlobalUtils.mostrar_orientacao_local("\n".join(linhas))
+
+
+func _exit_tree() -> void:
+	# saiu do mapa: volta só a orientação de antes
+	GlobalUtils.esconder_orientacao_local()
 
 
 # ==============================================================================
@@ -556,8 +623,6 @@ func _abrir_portao() -> void:
 	_som_em(SOM_PORTAO, _portao.global_position + Vector3.UP * 3.0, 0.6)
 	GlobalUtils.shake_camera(0.6, 1.4)
 	_subir(_portao, true, 4.0)
-	GlobalUtils.show_center_message("i5_aviso", tr("AVISO_I5_PORTAO"), 18, 5.0)
-	_mostrar_objetivo()
 
 
 func _na_sala(sala: Dictionary, p: Vector3, margem: float) -> bool:

@@ -53,6 +53,9 @@ var chama: Node3D
 var evento: String = Eventos.CAP1_AURA_AMULETO
 ## A cor do brilho no amuleto quando a chama entra (alfa 0 = o roxo da aura).
 var cor_aura: Color = Color(0, 0, 0, 0)
+## A chama já entrou no amuleto. É o que diz se a cena valeu quando `evento`
+## vem vazio (a aura rubra do inferno 5, que não é evento da história).
+var entrou := false
 ## Onde a chama flutuava: se a cena cair antes dela entrar no amuleto, volta.
 var _chama_origem := Vector3.ZERO
 var _pose: SkeletonModifier3D
@@ -232,7 +235,9 @@ func _gesto() -> void:
 			AuraDoAmuleto.vestir(_amuleto, true, false, cor_aura, cor_aura.lerp(Color.WHITE, 0.45))
 		else:
 			AuraDoAmuleto.vestir(_amuleto, true)
-	Eventos.concluir(evento)
+	entrou = true
+	if evento != "":
+		Eventos.concluir(evento)
 	await esperar(0.5)
 	if not vale():
 		return
@@ -377,8 +382,13 @@ func _soltar() -> void:
 		_amuleto.queue_free()
 	# a cena caiu antes da chama entrar no amuleto: ela volta pro altar e
 	# continua lá pra ser pega (o dono religa a seleção)
-	if is_instance_valid(chama) and not Eventos.feito(evento):
+	if is_instance_valid(chama) and not feita():
 		chama.global_position = _chama_origem
+
+
+## A chama entrou de vez (o evento dela concluído, ou — sem evento — `entrou`).
+func feita() -> bool:
+	return entrou if evento == "" else Eventos.feito(evento)
 
 
 func _tocar(caminho: String, tom: float, volume: float) -> void:

@@ -50,6 +50,10 @@ const FALAS := [
 	["d", "CAP3_FIM_DRIZZI_5", 4.4],
 	["d", "CAP3_FIM_DRIZZI_6", 4.4],
 	["d", "CAP3_FIM_DRIZZI_7", 3.8],
+	# a capela (2026-12-08): o que está escondido nela (a red valve atrás do
+	# retábulo, o inferno 5 e a aura rubra)
+	["d", "CAP3_FIM_DRIZZI_CAPELA_1", 4.4],
+	["d", "CAP3_FIM_DRIZZI_CAPELA_2", 4.8],
 	["d", "CAP3_FIM_DRIZZI_8", 3.2],
 ]
 

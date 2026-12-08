@@ -20,9 +20,17 @@ const MENU_AUDIO_SCALE: float = 0.5
 const SELECT_DEADZONE: float = 0.35
 const SOM_EMPUNHAR := "res://assets/sounds/player/blade_in.mp3"
 ## No círculo cada poder é o AMULETO com a aura da cor dele (a da chama que o
-## liberou, `AuraDoAmuleto.COR_DO_PODER`).
+## liberou, `AuraDoAmuleto.COR_DO_PODER`). Sempre o desenho de sempre: depois
+## do amuleto quebrado (Cap. 5) o círculo NÃO troca pro amuleto rachado
+## (2026-12-08, pedido do usuário).
 const ICONE_AMULETO := "res://assets/images/menu/itens/amuleto_2d.png"
 const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
+## Os poderes que saltam (o Slain mergulha do céu, o Fire Cross pula pra marcar
+## o X) não cabem debaixo do teto baixo da capela do cemitério e do inferno 5
+## (2026-12-08): lá aparecem apagados no círculo. Thrown e Cut valem.
+const PODERES_QUE_PULAM := ["slain", "fire_cross"]
+const CENAS_SEM_PULO := ["res://scenes/stages/capela/capela.tscn",
+	"res://scenes/stages/inferno_5/inferno_5.tscn"]
 
 # Os quatro poderes, na ordem em que aparecem no círculo (começa no topo). Só
 # entram no círculo os já LIBERADOS (`Eventos.poder_liberado`): o jogo começa
@@ -208,7 +216,7 @@ func _open_menu() -> void:
 			"id": p["id"],
 			"name": tr(Eventos.rotulo_poder(str(p["id"]))),
 			"desc": p["desc"],
-			"enabled": _is_power_available(p),
+			"enabled": _is_power_available(p) and not _pulo_proibido(str(p["id"])),
 			"cor": AuraDoAmuleto.COR_DO_PODER.get(str(p["id"]), AuraDoAmuleto.ROXO),
 		})
 	
@@ -220,8 +228,8 @@ func _open_menu() -> void:
 	
 	_menu = load("res://scripts/ui/cogblade_radial_menu.gd").new()
 	_menu.options = _options
-	if ResourceLoader.exists(AuraDoAmuleto.icone_atual()):
-		_menu.icon_texture = load(AuraDoAmuleto.icone_atual())
+	if ResourceLoader.exists(ICONE_AMULETO):
+		_menu.icon_texture = load(ICONE_AMULETO)
 	_menu_layer.add_child(_menu)
 	
 	GlobalUtils.vibrate_controller(Input, 0.15, 0.15, 0.1)
@@ -291,11 +299,22 @@ func _close_menu(execute: bool) -> void:
 	
 	if chosen < 0 or chosen >= _options.size(): return
 	var opt: Dictionary = _options[chosen]
-	if not bool(opt.get("enabled", false)): return
+	if not bool(opt.get("enabled", false)):
+		if _pulo_proibido(str(opt.get("id", ""))):
+			GlobalUtils.show_center_message("poder_sem_pulo", tr("AVISO_PODER_SEM_ESPACO"), 18, 2.4)
+		return
 	_execute_power(str(opt.get("id", "")))
+
+## O poder `id` salta e a cena atual não deixa (`CENAS_SEM_PULO`).
+func _pulo_proibido(id: String) -> bool:
+	if not PODERES_QUE_PULAM.has(id):
+		return false
+	var cena := get_tree().current_scene
+	return cena != null and CENAS_SEM_PULO.has(cena.scene_file_path)
 
 func _execute_power(id: String) -> void:
 	if player.is_using_ultimate: return
+	if _pulo_proibido(id): return
 	match id:
 		"thrown":
 			if not player.is_magic_attacking and not player.cogblade_melee_active:

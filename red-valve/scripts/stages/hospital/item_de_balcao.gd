@@ -106,6 +106,7 @@ static var _selecionado: Node = null
 static var _quadro_arbitrado: int = -1
 static var _mat_realce: ShaderMaterial = null
 static var _mat_selecao: ShaderMaterial = null
+static var _mat_brilho: ShaderMaterial = null
 
 var _player_perto: bool = false
 var _pegando: bool = false
@@ -178,6 +179,9 @@ func _process(delta: float) -> void:
 	if _na_outra_realidade():
 		return
 	if _por_cima:
+		# infernos 1 e 2: o item grande girando também brilha sozinho
+		if has_meta("brilho_proprio"):
+			_pintar(_material_brilho())
 		_flutuar(delta)
 		return
 	_arbitrar(get_tree(), get_viewport().get_camera_3d())
@@ -185,6 +189,9 @@ func _process(delta: float) -> void:
 	var escolhido: bool = _selecionado == self
 	if escolhido:
 		_pintar(_material_selecao())
+	elif has_meta("brilho_proprio"):
+		# infernos 1 e 2: o item brilha sozinho, de longe (`povoamento_cenarios`)
+		_pintar(_material_brilho())
 	elif _disputando():
 		_pintar(_material_realce())
 	else:
@@ -290,6 +297,16 @@ static func _material_realce() -> ShaderMaterial:
 	return _mat_realce
 
 
+## O brilho próprio de quem tem a meta `brilho_proprio` (itens dos infernos 1
+## e 2, sem a "?" do mapa): dourado, mais fraco que o da seleção, respirando,
+## e aceso de qualquer distância — é ele que mostra o item no cenário.
+static func _material_brilho() -> ShaderMaterial:
+	if is_instance_valid(_mat_brilho):
+		return _mat_brilho
+	_mat_brilho = _novo_material(Color(1.0, 0.8, 0.42), 1.0, 0.12, 0.35)
+	return _mat_brilho
+
+
 static func _novo_material(cor: Color, intensidade: float, preenchimento: float,
 		pulso: float) -> ShaderMaterial:
 	var shader: Shader = load(SHADER_REALCE)
@@ -318,7 +335,7 @@ func _pintar(desejado: ShaderMaterial) -> void:
 		if not is_instance_valid(m):
 			continue
 		if not (m.material_overlay == null or m.material_overlay == _mat_realce
-				or m.material_overlay == _mat_selecao):
+				or m.material_overlay == _mat_selecao or m.material_overlay == _mat_brilho):
 			continue
 		m.material_overlay = desejado
 
@@ -411,10 +428,12 @@ func _preparar_passar_por_cima() -> void:
 		modelo.scale *= ESCALA_POR_CIMA
 		_modelo_base = modelo.position
 	_giro = randf() * TAU
+	# (2026-12-08: "mais a luz do item mesmo") mais forte e mais larga — é ela
+	# que mostra o item no cenário, agora que o facho dos infernos saiu
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.85, 0.55)
-	luz.light_energy = 0.9
-	luz.omni_range = 1.6
+	luz.light_energy = 1.5
+	luz.omni_range = 2.4
 	luz.position.y = ALTURA_POR_CIMA + 0.2
 	add_child(luz)
 
