@@ -305,6 +305,10 @@ locale/translations=PackedStringArray("res://assets/textos/cutscene_prologo_text
 locale/test="pt_BR"
 locale/fallback="pt_BR"
 
+[physics]
+
+common/max_physics_steps_per_frame=3
+
 [rendering]
 
 renderer/rendering_method="mobile"

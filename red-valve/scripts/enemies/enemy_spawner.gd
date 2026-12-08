@@ -215,11 +215,23 @@ func _ready() -> void:
 ## (2026-12-07: "ficou pouco, não precisa aumentar muito, mas aumente um
 ## pouco" — 0,85.)
 const FREQUENCIA := 0.85
-const RITMO_CAP1 := 1.4
+## (2026-12-08: "aumente levemente a incidência do restante") era 1,4.
+const RITMO_CAP1 := 1.25
+## Os lekrosos do Capítulo 1 têm relógio próprio (2026-12-08: "os lekrosos
+## aumente mesmo"): respiro, segundo, andarilho e ausência correm neste ritmo,
+## dois sempre por perto e teto de 4.
+const RITMO_LEK_CAP1 := 0.6
+const LEK_MINIMO_CAP1 := 2
+const LEK_TETO_CAP1 := 4
+const LEK_ESPERA_INICIAL_CAP1 := 18.0
 ## Espera antes do primeiro inimigo no Capítulo 1 (no lugar do `initial_delay`).
 const ESPERA_INICIAL_CAP1 := 45.0
 ## Multiplica os intervalos (1 = normal; o Capítulo 1 usa `RITMO_CAP1`).
 var _ritmo := 1.0
+## O ritmo dos relógios dos lekrosos (igual ao `_ritmo`, menos no Cap. 1).
+var _ritmo_lek := 1.0
+var _lek_minimo := 1
+var _lek_teto := 3
 ## Os lekrosos saem de `lekrosos_postos.gd` (todos os que existem, em rodizio).
 const LekrososPostos := preload("res://scripts/enemies/lekrosos/lekrosos_postos.gd")
 
@@ -263,6 +275,9 @@ const LEK_AUSENCIA := Vector2(8.0, 26.0)
 func _monta_tipos() -> void:
 	var cap := Eventos.capitulo_atual()
 	_ritmo = (RITMO_CAP1 if cap == Eventos.CAPITULO_1 else 1.0) / FREQUENCIA
+	_ritmo_lek = RITMO_LEK_CAP1 / FREQUENCIA if cap == Eventos.CAPITULO_1 else _ritmo
+	_lek_minimo = LEK_MINIMO_CAP1 if cap == Eventos.CAPITULO_1 else LEK_MINIMO
+	_lek_teto = LEK_TETO_CAP1 if cap == Eventos.CAPITULO_1 else LEK_TETO
 	if cap == Eventos.CAPITULO_1:
 		initial_delay = maxf(initial_delay, ESPERA_INICIAL_CAP1)
 	_registra_tipo("lekroso", null, LekrososPostos.PASTA + "lekroso_1.tscn",
@@ -276,6 +291,8 @@ func _monta_tipos() -> void:
 			if pc: cenas.append(pc)
 		_tipos[0]["cenas"] = cenas
 		_tipos[0]["indice"] = _rng.randi() % maxi(cenas.size(), 1)
+		if cap == Eventos.CAPITULO_1:
+			_tipos[0]["cooldown"] = minf(float(_tipos[0]["cooldown"]), LEK_ESPERA_INICIAL_CAP1)
 	if cap >= Eventos.CAPITULO_2:
 		_registra_tipo("vizinho", vizinho_scene, "res://scenes/enemies/folded_neighbor.tscn",
 			vizinho_max_active, vizinho_min_interval, vizinho_max_interval, vizinho_aproximacao)
@@ -792,7 +809,7 @@ func _limpa_e_recolhe(ppos: Vector3, cam: Camera3D) -> void:
 			# o proximo espera um respiro sorteado em vez de nascer na hora
 			for t in _tipos:
 				if t["nome"] == "lekroso":
-					t["cooldown"] = maxf(float(t["cooldown"]), _rng.randf_range(LEK_AUSENCIA.x, LEK_AUSENCIA.y) * _ritmo)
+					t["cooldown"] = maxf(float(t["cooldown"]), _rng.randf_range(LEK_AUSENCIA.x, LEK_AUSENCIA.y) * _ritmo_lek)
 			_libera(raiz, corpo)
 			_spawned.remove_at(i)
 			continue
@@ -915,22 +932,22 @@ func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 			# matou um: o proximo espera um respiro (uma vez por morte)
 			if not reg.get("morte_vista", false):
 				reg["morte_vista"] = true
-				tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(LEK_RESPIRO.x, LEK_RESPIRO.y) * _ritmo)
+				tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(LEK_RESPIRO.x, LEK_RESPIRO.y) * _ritmo_lek)
 			continue
 		vivos += 1
 		if ppos.distance_to(corpo.global_position) <= LEK_PERTO:
 			perto += 1
-	tipo["segundo"] = float(tipo.get("segundo", _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y) * _ritmo)) - passo
-	var quer := LEK_MINIMO
+	tipo["segundo"] = float(tipo.get("segundo", _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y) * _ritmo_lek)) - passo
+	var quer := _lek_minimo
 	# do Capitulo 2 em diante o segundo lekroso da' lugar aos outros tipos
-	if perto >= LEK_MINIMO and float(tipo["segundo"]) <= 0.0 and _capitulo < Eventos.CAPITULO_2:
-		quer = LEK_MINIMO + 1
+	if perto >= _lek_minimo and float(tipo["segundo"]) <= 0.0 and _capitulo < Eventos.CAPITULO_2:
+		quer = _lek_minimo + 1
 	if _passo_do_andarilho(tipo, ppos, cam, passo, vivos):
 		return true
-	if perto >= quer or vivos >= LEK_TETO or float(tipo["cooldown"]) > 0.0:
+	if perto >= quer or vivos >= _lek_teto or float(tipo["cooldown"]) > 0.0:
 		return false
-	if quer > LEK_MINIMO:
-		tipo["segundo"] = _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y) * _ritmo
+	if quer > _lek_minimo:
+		tipo["segundo"] = _rng.randf_range(LEK_SEGUNDO.x, LEK_SEGUNDO.y) * _ritmo_lek
 	var pos := _ponto_do_lekroso(ppos, cam)
 	if pos == NO_SPOT:
 		tipo["cooldown"] = 0.5
@@ -948,9 +965,9 @@ func _passo_dos_lekrosos(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 ## O andarilho (ver `LEK_ANDARILHO`): true = nasceu um neste tick.
 func _passo_do_andarilho(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: float, vivos: int) -> bool:
 	if not tipo.has("andarilho"):
-		tipo["andarilho"] = maxf(float(tipo["cooldown"]), _rng.randf_range(LEK_ANDARILHO.x, LEK_ANDARILHO.y) * _ritmo)
+		tipo["andarilho"] = maxf(float(tipo["cooldown"]), _rng.randf_range(LEK_ANDARILHO.x, LEK_ANDARILHO.y) * _ritmo_lek)
 	tipo["andarilho"] = float(tipo["andarilho"]) - passo
-	if float(tipo["andarilho"]) > 0.0 or vivos >= LEK_TETO:
+	if float(tipo["andarilho"]) > 0.0 or vivos >= _lek_teto:
 		return false
 	for reg in _spawned:
 		if reg.get("andarilho", false):
@@ -973,7 +990,7 @@ func _passo_do_andarilho(tipo: Dictionary, ppos: Vector3, cam: Camera3D, passo: 
 			corpo.distancia_coleira = maxf(float(corpo.distancia_coleira), LEK_ANDARILHO_SOME + 10.0)
 		if corpo.has_method("cacar_ja"):
 			corpo.cacar_ja()
-	tipo["andarilho"] = _rng.randf_range(LEK_ANDARILHO.x, LEK_ANDARILHO.y) * _ritmo
+	tipo["andarilho"] = _rng.randf_range(LEK_ANDARILHO.x, LEK_ANDARILHO.y) * _ritmo_lek
 	return true
 
 
@@ -1153,7 +1170,7 @@ func respiro_pos_batalha() -> void:
 	var espera := _rng.randf_range(RESPIRO_POS_BATALHA.x, RESPIRO_POS_BATALHA.y) * _ritmo
 	for tipo in _tipos:
 		if tipo["nome"] == "lekroso":
-			tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(RESPIRO_LEKROSO.x, RESPIRO_LEKROSO.y) * _ritmo)
+			tipo["cooldown"] = maxf(float(tipo["cooldown"]), _rng.randf_range(RESPIRO_LEKROSO.x, RESPIRO_LEKROSO.y) * _ritmo_lek)
 			tipo["andarilho"] = maxf(float(tipo.get("andarilho", 0.0)), float(tipo["cooldown"]) + 6.0)
 		else:
 			tipo["cooldown"] = maxf(float(tipo["cooldown"]), espera * _rng.randf_range(1.0, 1.25))

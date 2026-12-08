@@ -81,6 +81,7 @@ func _process(_delta: float) -> void:
 	if escolhido and Input.is_action_just_pressed("ui_accept"):
 		disponivel = false
 		Balcao._selecionado = null
+		Balcao._quadro_do_pegar = Engine.get_process_frames()
 		_pintar(null)
 		_mostrar_prompt(false)
 		if som_de_pegar:

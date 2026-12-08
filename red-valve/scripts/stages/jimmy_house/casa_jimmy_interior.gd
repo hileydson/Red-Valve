@@ -11,6 +11,7 @@ const CENA_MAPA := "res://scenes/stages/stage_1/stage_1.tscn"
 const DiarioJimmy := preload("res://scripts/stages/jimmy_house/diario_jimmy.gd")
 const GavetaPistola := preload("res://scripts/stages/jimmy_house/gaveta_pistola.gd")
 const Municao := preload("res://scripts/stages/escola/municao_espalhada.gd")
+const Balcao := preload("res://scripts/stages/hospital/item_de_balcao.gd")
 
 ## Balas da pistola espalhadas pela casa, além da caixa da gaveta:
 ## [id do save, (x, altura do raio, z), balas]. O raio desce até o tampo.
@@ -26,6 +27,11 @@ const MUNICAO_CASA := [
 
 var player_na_porta: bool = false
 var _saindo: bool = false
+## O prompt da porta está na tela agora (some enquanto um item ao lado está
+## selecionado, e enquanto o Maycow não tem a pistola).
+var _prompt_da_porta := false
+## A sugestão de procurar uma arma está embaixo do objetivo.
+var _sugerindo_arma := false
 
 ## Lâmpadas com metadata "piscar"; cada uma guarda a energia original para o
 ## piscar oscilar em torno dela em vez de um valor fixo.
@@ -89,12 +95,53 @@ func _preparar_lampadas() -> void:
 
 func _process(delta: float) -> void:
 	_atualizar_lampadas(delta)
+	_sugerir_arma()
 
 	if _saindo or GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene:
 		return
 
-	if player_na_porta and Input.is_action_just_pressed("ui_accept"):
+	# (2026-12-08) a bala do aparador fica do lado da porta: com os dois
+	# prompts, o aperto é do item; a porta só responde quando nada está
+	# selecionado. E sem a pistola a porta não abre (nem mostra o prompt).
+	var porta_livre := player_na_porta and _pode_sair() and not Balcao.aperto_do_item()
+	_mostrar_prompt_da_porta(porta_livre)
+	if porta_livre and Input.is_action_just_pressed("ui_accept"):
 		_sair_da_casa()
+
+
+func _exit_tree() -> void:
+	if _sugerindo_arma:
+		GlobalUtils.esconder_orientacao_local()
+
+
+## Só se sai da casa com a pistola do Jimmy (a gaveta do quarto dele): lá fora
+## é o Capítulo 1, cheio de lekroso.
+func _pode_sair() -> bool:
+	return SaveManager.tem_item("pistol")
+
+
+## Lida a pista (o diário) e ainda sem a pistola: embaixo do objetivo, a
+## sugestão de procurar com o que se defender. Some quando ele acha a arma.
+func _sugerir_arma() -> void:
+	var sugerir := not _pode_sair() and (Eventos.feito(Eventos.CAP1_DIARIO_JIMMY) \
+		or Eventos.capitulo_atual() != Eventos.CAPITULO_1)
+	if sugerir == _sugerindo_arma:
+		return
+	_sugerindo_arma = sugerir
+	if sugerir:
+		GlobalUtils.mostrar_orientacao_local(tr("ORI_JIMMY_PROCURAR_ARMA"))
+	else:
+		GlobalUtils.esconder_orientacao_local()
+
+
+func _mostrar_prompt_da_porta(ligado: bool) -> void:
+	if ligado == _prompt_da_porta:
+		return
+	_prompt_da_porta = ligado
+	if ligado:
+		GlobalUtils.show_center_message("interacao_casa_jimmy", tr("PROMPT_LEAVE_HOUSE"), 16)
+	else:
+		GlobalUtils.hide_center_message("interacao_casa_jimmy")
 
 
 ## Duas falhas diferentes: a "nervosa" é uma lâmpada velha que treme; a
@@ -119,8 +166,8 @@ func _atualizar_lampadas(delta: float) -> void:
 func _sair_da_casa() -> void:
 	_saindo = true
 	player_na_porta = false
+	_mostrar_prompt_da_porta(false)
 	GlobalEvents.in_cutscene = true
-	GlobalUtils.hide_center_message("interacao_casa_jimmy")
 
 	# Marca a volta antes de trocar de cena: o stage_1 usa isto para pôr o
 	# jogador de volta na porta, e não no spawn padrão do mapa.
@@ -135,14 +182,13 @@ func _ao_entrar_na_porta(body: Node3D) -> void:
 	if not _eh_player(body):
 		return
 	player_na_porta = true
-	GlobalUtils.show_center_message("interacao_casa_jimmy", tr("PROMPT_LEAVE_HOUSE"), 16)
 
 
 func _ao_sair_da_porta(body: Node3D) -> void:
 	if not _eh_player(body):
 		return
 	player_na_porta = false
-	GlobalUtils.hide_center_message("interacao_casa_jimmy")
+	_mostrar_prompt_da_porta(false)
 
 
 func _eh_player(body: Node3D) -> bool:

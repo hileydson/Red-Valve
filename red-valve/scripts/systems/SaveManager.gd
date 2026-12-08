@@ -710,6 +710,8 @@ func _pode_virar_checkpoint(caminho: String) -> bool:
 func save_game(scene_path: String = "", empilhar: bool = true):
 	if sem_slot_escolhido:
 		return
+	# onde o save anterior parou: diz se este é a ENTRADA num mapa (histórico)
+	var palco_antes := String(current_stage)
 	var temp_stage = current_stage
 	
 	if scene_path != "":
@@ -783,7 +785,7 @@ func save_game(scene_path: String = "", empilhar: bool = true):
 		_ajuste_pendente = false
 		print("Game Saved in slot ", current_slot, "! Stage: ", current_stage)
 		if empilhar:
-			_empilhar_no_historico(save_data)
+			_empilhar_no_historico(save_data, palco_antes)
 
 
 # ------------------------------------------------- historico e ajustes
@@ -859,7 +861,57 @@ func apagar_historico(slot_id: int) -> void:
 		DirAccess.remove_absolute(caminho)
 
 
-func _empilhar_no_historico(dado: Dictionary) -> void:
+## SÓ OS SAVES QUE IMPORTAM (2026-12-08: "não é qualquer save"). O jogo
+## salva a todo instante (item pego, evento, entrar e sair de casa), e a lista
+## do pause virava os quatro últimos quaisquer. Agora entra no histórico:
+##   - a ENTRADA num lugar ou mapa (igreja, escola, inferno 4 pelo portal...).
+##     A cidade é o corredor entre eles: voltar pra ela (sair da igreja) não
+##     conta;
+##   - o save logo depois de um CHEFE derrotado (`EVENTOS_DE_CHEFE`), onde for;
+##   - o primeiro save de um CAPÍTULO novo (e o primeiro do slot).
+## E não entra o que já está lá: entrou na escola, saiu, entrou de novo sem
+## pegar nada nem fazer nada (`_assinatura` igual a um ponto da lista) — é o
+## mesmo save. O save do mesmo lugar logo em seguida (a cena salva ao abrir e
+## o Maycow 6 quadros depois) continua substituindo o ponto que ele criou.
+const EVENTOS_DE_CHEFE := ["cap1_grizzolito_derrotado", "cap2_dona_nice_derrotada",
+	"cap3_drizzi_derrotada", "cap4_arena_2", "cap5_jimmy_resgatado"]
+
+
+func _save_importante(dado: Dictionary, palco_antes: String, lista: Array) -> bool:
+	if lista.is_empty():
+		return true
+	var palco := String(dado.get("current_stage", ""))
+	if palco != palco_antes and palco != CENA_CIDADE:
+		return true
+	var ultimo: Dictionary = lista[0]
+	var feitos_antes: Array = ultimo.get("eventos_concluidos", [])
+	for chefe in EVENTOS_DE_CHEFE:
+		if (dado.get("eventos_concluidos", []) as Array).has(chefe) and not feitos_antes.has(chefe):
+			return true
+	return _capitulo_do_save(dado) != _capitulo_do_save(ultimo)
+
+
+## O que diz se dois saves são "o mesmo" pro histórico: o lugar, os eventos e
+## os itens (o que se tem e o que já se pegou do cenário). Bala gasta e sangue
+## não contam — andar e voltar com um tiro a menos é o mesmo ponto.
+func _assinatura(d: Dictionary) -> String:
+	var ids: Array = []
+	for chave in ["inventory_normal", "inventory_combat"]:
+		for it in d.get(chave, []):
+			if typeof(it) == TYPE_DICTIONARY and int(it.get("amount", 0)) > 0:
+				ids.append("%s:%s" % [chave, String(it.get("id", ""))])
+	ids.sort()
+	var feitos: Array = (d.get("eventos_concluidos", []) as Array).duplicate()
+	feitos.sort()
+	var pegos: Array = (d.get("pickups_pegos", []) as Array).duplicate()
+	pegos.sort()
+	var poderes: Array = (d.get("poderes_cogblade", []) as Array).duplicate()
+	poderes.sort()
+	return JSON.stringify([String(d.get("current_stage", "")), ids, feitos, pegos, poderes,
+		d.get("habilidades", {})], "", true)
+
+
+func _empilhar_no_historico(dado: Dictionary, palco_antes: String = "") -> void:
 	var agora := Time.get_ticks_msec()
 	var palco := String(dado.get("current_stage", ""))
 	if _carregou_ms >= 0:
@@ -876,9 +928,19 @@ func _empilhar_no_historico(dado: Dictionary) -> void:
 	var junta := not lista.is_empty() and _ultimo_empilhado_ms >= 0 \
 		and agora - _ultimo_empilhado_ms < HISTORICO_JUNTAR_MS \
 		and String((lista[0] as Dictionary).get("current_stage", "")) == palco
+	var assinatura := _assinatura(copia)
 	if junta:
+		# o mesmo ponto, um pouco depois: substitui (se não virou cópia de outro)
+		for i in range(1, lista.size()):
+			if _assinatura(lista[i]) == assinatura:
+				return
 		lista[0] = copia
 	else:
+		if not _save_importante(copia, palco_antes, lista):
+			return
+		for antigo in lista:
+			if _assinatura(antigo) == assinatura:
+				return
 		lista.push_front(copia)
 	while lista.size() > HISTORICO_MAX:
 		lista.pop_back()

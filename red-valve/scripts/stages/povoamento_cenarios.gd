@@ -251,7 +251,7 @@ static func povoar(cena: Node3D) -> void:
 		return
 	cena.set_meta("cenario_povoado", true)
 	var tudo := _do_cenario(cena.scene_file_path)
-	tudo[0] = _itens_puxados(tudo[0])
+	tudo[0] = _metade_da_pistola(cena, _itens_puxados(tudo[0]))
 	if not tudo[0].is_empty():
 		if CENAS_ITENS_ACESOS.has(cena.scene_file_path):
 			_espalhar_acesos(cena, tudo[0])
@@ -459,10 +459,32 @@ static func _reforco_dos_infernos_3_e_4(cena: Node3D) -> void:
 			tipo = tipos[k % tipos.size()]
 		itens.append(["%s_p%d" % [prefixo, k], p, int(tipo[1]), String(tipo[0])])
 		k += 1
+	itens = _metade_da_pistola(cena, itens)
 	if CENAS_ITENS_ACESOS.has(cena.scene_file_path):
 		_espalhar_acesos(cena, itens)
 	else:
 		Municao.espalhar(cena, itens, false, true)
+
+
+## INFERNO 3 COM MEIA BALA DE PISTOLA (2026-12-08: "diminua bastante o número
+## de balas de pistola que você espalhou lá, pode colocar a metade"): das
+## caixas de bala da pistola de uma lista, uma sim, uma não. Os ids das que
+## ficam não mudam (o save continua valendo).
+const CENAS_MEIA_PISTOLA := ["res://scenes/stages/inferno_3/inferno_3.tscn"]
+
+static func _metade_da_pistola(cena: Node3D, itens: Array) -> Array:
+	if not CENAS_MEIA_PISTOLA.has(cena.scene_file_path):
+		return itens
+	var saida: Array = []
+	var pistolas := 0
+	for it in itens:
+		var tipo := String(it[3]) if (it as Array).size() > 3 else "municao"
+		if tipo == "municao":
+			pistolas += 1
+			if pistolas % 2 == 0:
+				continue
+		saida.append(it)
+	return saida
 
 
 ## Os marcadores que sobraram, um a cada `CAP5_A_CADA`, com os tipos girando.

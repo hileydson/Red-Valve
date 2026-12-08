@@ -26,6 +26,7 @@ signal morreu
 
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 const FiltroCinema := preload("res://scripts/cutscenes/filtro_cinema.gd")
+const Poderes := preload("res://scripts/enemies/pastor/pastor_poderes.gd")
 
 ## Por forma: vida, velocidades, dano de cada golpe, altura da cápsula.
 const FORMAS := [
@@ -468,12 +469,134 @@ func _ajoelhar() -> void:
 	if _anim:
 		_anim.pause()
 	_som(som_voz, "res://assets/sounds/igreja/grito_transformacao.ogg", 1.3)
+	_vomitar(AJOELHADO)
 	await get_tree().create_timer(AJOELHADO, false).timeout
 	if not _golpe_vale():
 		return
 	_clipe = &""
 	_tocar(&"rugido", 0.25)
 	await _fim_do_golpe(0.7)
+
+
+## O VÔMITO ÁCIDO (2026-12-08): ajoelhado, parado na pose, ele golfa pela
+## boca um jorro verde-amarelado pra frente — o tempo todo em que fica no
+## chão. O jorro cai a ~1-2,5 m na frente dele e faz uma poça que chia; quem
+## estiver ali (na frente, no jorro ou na poça) toma um pouco de dano. A hora
+## de bater continua sendo esta: pelos lados ou por trás.
+const VOMITO_COR := Color(0.62, 0.95, 0.08)
+const VOMITO_COR_FUNDO := Color(0.22, 0.34, 0.02, 0.0)
+const VOMITO_DANO := 3
+const VOMITO_TIQUE := 0.4
+const VOMITO_ALCANCE := Vector2(0.4, 2.9)
+const VOMITO_LARGURA := 0.9
+
+
+func _vomitar(duracao: float) -> void:
+	var cena := get_tree().current_scene
+	if cena == null:
+		return
+	var jorro := Poderes.particulas(VOMITO_COR, VOMITO_COR_FUNDO, 180, 0.75, 0.06, 0.2, 4.2, false, false)
+	jorro.name = "vomito_acido"
+	jorro.emission_sphere_radius = 0.04
+	jorro.spread = 7.0
+	jorro.initial_velocity_min = 2.8
+	jorro.initial_velocity_max = 4.4
+	jorro.gravity = Vector3(0.0, -9.8, 0.0)
+	jorro.damping_min = 0.0
+	jorro.damping_max = 0.4
+	cena.add_child(jorro)
+	var respingo := Poderes.particulas(VOMITO_COR.lightened(0.2), VOMITO_COR_FUNDO, 24, 0.5, 0.04, 0.1, 1.6, false, false)
+	respingo.name = "vomito_respingo"
+	respingo.emission_sphere_radius = 0.35
+	respingo.spread = 50.0
+	respingo.gravity = Vector3(0.0, -4.0, 0.0)
+	cena.add_child(respingo)
+	var poca := _poca_de_acido(cena)
+	var esqueleto := _modelos[forma].find_child("Skeleton3D", true, false) as Skeleton3D
+	var osso := esqueleto.find_bone("head") if esqueleto else -1
+	var chiado := AudioStreamPlayer3D.new()
+	chiado.stream = load("res://assets/sounds/igreja/baba.ogg")
+	chiado.volume_db = 2.0
+	chiado.pitch_scale = 0.7
+	chiado.max_distance = 30.0
+	add_child(chiado)
+	chiado.position = Vector3.UP * 1.2
+	chiado.play()
+	_som(som_impacto, "res://assets/sounds/igreja/cuspe.ogg", 0.6)
+	var t := 0.0
+	var tique := VOMITO_TIQUE
+	while t < duracao and _golpe_vale():
+		var frente := Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+		var boca := global_position + Vector3.UP * float(FORMAS[forma]["altura"]) * 0.78
+		if osso >= 0:
+			# a boca: na cabeça, um palmo pra frente e um pouco abaixo do osso
+			boca = (esqueleto.global_transform * esqueleto.get_bone_global_pose(osso)).origin \
+				+ frente * 0.16 + Vector3.DOWN * 0.04
+		jorro.global_position = boca
+		# pra frente e pra baixo: o jorro bate no chão a um passo e meio dele
+		var dir := (frente + Vector3.DOWN * 0.55).normalized()
+		jorro.direction = dir
+		var chao := global_position + frente * 1.5 + Vector3.UP * 0.05
+		respingo.global_position = chao
+		if is_instance_valid(poca):
+			poca.global_position = chao + Vector3.UP * 0.01
+			var k := clampf(t / 0.8, 0.0, 1.0)
+			poca.scale = Vector3(lerpf(0.05, 1.0, k), 1.0, lerpf(0.05, 1.0, k))
+		tique -= get_physics_process_delta_time()
+		if tique <= 0.0:
+			tique = VOMITO_TIQUE
+			_acido_no_jogador(frente)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	jorro.emitting = false
+	respingo.emitting = false
+	if is_instance_valid(chiado):
+		var tw_som := chiado.create_tween()
+		tw_som.tween_property(chiado, "volume_db", -40.0, 0.5)
+		tw_som.tween_callback(chiado.queue_free)
+	jorro.get_tree().create_timer(1.2).timeout.connect(jorro.queue_free)
+	respingo.get_tree().create_timer(1.0).timeout.connect(respingo.queue_free)
+	if is_instance_valid(poca):
+		var tw := poca.create_tween()
+		tw.tween_interval(1.2)
+		tw.tween_property(poca, "scale", Vector3(0.05, 1.0, 0.05), 1.2)
+		tw.tween_callback(poca.queue_free)
+
+
+## A poça verde que chia no chão (sem luz: a arena já tem as dela).
+func _poca_de_acido(cena: Node) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var disco := CylinderMesh.new()
+	disco.top_radius = 0.75
+	disco.bottom_radius = 0.75
+	disco.height = 0.015
+	disco.radial_segments = 24
+	m.mesh = disco
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 0.3, 0.03, 0.82)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.05
+	mat.emission_enabled = true
+	mat.emission = VOMITO_COR
+	mat.emission_energy_multiplier = 0.25
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cena.add_child(m)
+	m.scale = Vector3(0.05, 1.0, 0.05)
+	return m
+
+
+func _acido_no_jogador(frente: Vector3) -> void:
+	if not is_instance_valid(player) or _jogador_intocavel():
+		return
+	var d := player.global_position - global_position
+	d.y = 0.0
+	var adiante := d.dot(frente)
+	var lado := absf(d.dot(frente.cross(Vector3.UP)))
+	if adiante < VOMITO_ALCANCE.x or adiante > VOMITO_ALCANCE.y or lado > VOMITO_LARGURA:
+		return
+	if player.has_method("take_damage"):
+		player.take_damage(VOMITO_DANO)
 
 
 ## Longe da voadora (o jogador colado nele): salta longe pra tras e ja' emenda.

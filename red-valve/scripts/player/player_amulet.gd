@@ -1146,12 +1146,14 @@ func _forced_battle_sequence() -> void:
 	# conta segundos de verdade.
 	Engine.time_scale = TOQUE_TIME_SCALE
 	AudioServer.playback_speed_scale = TOQUE_TIME_SCALE
+	_em_camera_lenta = true
 	GlobalUtils.vibrate_controller(null, 0.9, 0.9, 0.5)
 
 	await tree.create_timer(TOQUE_SLOWMO_SEGUNDOS, true, false, true).timeout
 
 	Engine.time_scale = 1.0
 	AudioServer.playback_speed_scale = 1.0
+	_em_camera_lenta = false
 
 	# Deixa a animação de dano terminar em velocidade normal antes da viagem.
 	await tree.create_timer(TOQUE_ESPERA_FIM_DANO, true, false, true).timeout
@@ -1182,6 +1184,25 @@ func _forced_battle_sequence() -> void:
 	await _on_amulet_magic_released()
 
 	GlobalEvents.forced_battle_running = false
+
+
+## A câmera lenta do toque está no ar (ver `_exit_tree`).
+var _em_camera_lenta := false
+
+
+## (2026-12-08) A cena saiu no meio da batalha forçada (entrou na igreja na
+## câmera lenta): a corrotina morre junto com este nó e ninguém devolvia o
+## tempo — o jogo seguia a 25% (pause lento, som arrastado) e a batalha ficava
+## "rodando" pra sempre. Antes da viagem começar, desfaz tudo aqui.
+func _exit_tree() -> void:
+	if _em_camera_lenta:
+		_em_camera_lenta = false
+		Engine.time_scale = 1.0
+		AudioServer.playback_speed_scale = 1.0
+	if GlobalEvents.forced_battle_running and _toque_aceita_companhia:
+		_toque_aceita_companhia = false
+		_toque_inimigos.clear()
+		GlobalEvents.forced_battle_running = false
 
 
 ## Grava o ponto da cidade de onde o jogador partiu pra arena.

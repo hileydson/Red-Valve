@@ -283,8 +283,13 @@ func _vigiar_tutoriais(delta: float) -> void:
 				tr("TUTORIAL_COGBLADE_LB_PAD" if GlobalEvents.usando_controle else "TUTORIAL_COGBLADE_LB_KEY"),
 				tr("TUTORIAL_COGBLADE_LB_2")])
 		return
+	# (2026-12-08) a roda só se explica com uma arma de fogo no bolso (a
+	# pistola do Jimmy é a primeira); até lá o relógio fica parado no do LB
+	if not SaveManager.tem_item("pistol"):
+		_luta = minf(_luta, LB_DEPOIS)
+		return
 	if _luta >= LB_DEPOIS + RODA_DEPOIS:
-		_mostrar_tutorial(TUTORIAL_RODA, "pistol" if SaveManager.tem_item("pistol") else "cogblade", [
+		_mostrar_tutorial(TUTORIAL_RODA, "pistol", [
 			tr("TUTORIAL_RODA_1_PAD" if GlobalEvents.usando_controle else "TUTORIAL_RODA_1_KEY"),
 			tr("TUTORIAL_RODA_2_PAD" if GlobalEvents.usando_controle else "TUTORIAL_RODA_2_KEY"),
 			tr("TUTORIAL_RODA_3")])

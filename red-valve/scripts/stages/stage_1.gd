@@ -342,6 +342,11 @@ func _process(delta: float) -> void:
 	
 	if not Input.is_action_just_pressed("ui_accept"):
 		return
+	# (2026-12-08) entrar com a batalha forçada rodando (o inimigo encostou:
+	# câmera lenta e viagem pra arena) deixava a cidade pela metade dentro da
+	# igreja — tempo lento, HUD da cidade, som de lekroso. Não entra no meio.
+	if _entrada_bloqueada():
+		return
 	# com o Jonny no colo o unico lugar pra entrar e' o hospital
 	if _jonny_no_colo() and not player_no_hospital:
 		return
@@ -354,7 +359,7 @@ func _process(delta: float) -> void:
 			player_na_oficina = false
 			_esconder_prompt()
 			GlobalUtils.esconder_objetivo()
-			$fade.fade_out()
+			_comecar_entrada()
 			await get_tree().create_timer(2.0).timeout
 			LoadingScreen.load_scene(CENA_OFICINA)
 			return
@@ -362,7 +367,7 @@ func _process(delta: float) -> void:
 		_esconder_prompt()
 		GlobalUtils.esconder_objetivo()
 		GlobalUtils.hide_center_message("intro_stage_1")
-		$fade.fade_out()
+		_comecar_entrada()
 		await get_tree().create_timer(2.0).timeout
 		get_tree().change_scene_to_file("res://scenes/stages/prolog/oficina_jimmy.tscn")
 	elif player_na_casa_jimmy:
@@ -370,7 +375,7 @@ func _process(delta: float) -> void:
 			return
 		player_na_casa_jimmy = false
 		_esconder_prompt()
-		$fade.fade_out()
+		_comecar_entrada()
 		await get_tree().create_timer(2.0).timeout
 		LoadingScreen.load_scene("res://scenes/stages/jimmy_house/casa_jimmy_interior.tscn")
 	elif player_na_casa_nice:
@@ -379,7 +384,7 @@ func _process(delta: float) -> void:
 			return
 		player_na_casa_nice = false
 		_esconder_prompt()
-		$fade.fade_out()
+		_comecar_entrada()
 		await get_tree().create_timer(2.0).timeout
 		LoadingScreen.load_scene(CENA_CASA_NICE)
 	elif player_na_casa_maycow:
@@ -389,7 +394,7 @@ func _process(delta: float) -> void:
 		player_na_casa_maycow = false
 		GlobalEvents.entrando_na_casa_maycow = true
 		_esconder_prompt()
-		$fade.fade_out()
+		_comecar_entrada()
 		await get_tree().create_timer(2.0).timeout
 		LoadingScreen.load_scene("res://scenes/stages/prolog/the_house.tscn")
 	elif player_na_igreja:
@@ -409,7 +414,7 @@ func _process(delta: float) -> void:
 			return
 		player_na_igreja = false
 		_esconder_prompt()
-		$fade.fade_out()
+		_comecar_entrada()
 		await get_tree().create_timer(2.0).timeout
 		LoadingScreen.load_scene(CENA_IGREJA)
 	elif player_no_hospital:
@@ -417,7 +422,7 @@ func _process(delta: float) -> void:
 			return
 		player_no_hospital = false
 		_esconder_prompt()
-		$fade.fade_out()
+		_comecar_entrada()
 		await get_tree().create_timer(2.0).timeout
 		LoadingScreen.load_scene(CENA_HOSPITAL)
 	elif player_na_escola:
@@ -425,9 +430,31 @@ func _process(delta: float) -> void:
 			return
 		player_na_escola = false
 		_esconder_prompt()
-		$fade.fade_out()
+		_comecar_entrada()
 		await get_tree().create_timer(2.0).timeout
 		LoadingScreen.load_scene(CENA_ESCOLA)
+
+
+## Já entrando, ou com a batalha forçada / a viagem da arena em curso.
+func _entrada_bloqueada() -> bool:
+	if _entrando or GlobalEvents.forced_battle_running or GlobalEvents.agarrao_rodando:
+		return true
+	var jogador := get_node_or_null("Player")
+	return jogador != null and (jogador.get("is_teleporting_enemies") == true
+		or jogador.get("is_playing_return_effect") == true)
+
+
+## O começo de toda entrada (casa, igreja, escola, hospital, oficina): o fade
+## e, durante ele, o Maycow intocável — um encostão nesses 2 s soltaria a
+## batalha forçada com a cena já de saída.
+var _entrando := false
+
+func _comecar_entrada() -> void:
+	_entrando = true
+	var jogador := get_node_or_null("Player")
+	if jogador and "invulnerable" in jogador:
+		jogador.invulnerable = true
+	$fade.fade_out()
 
 
 func _mostrar_prompt(texto: String) -> void:

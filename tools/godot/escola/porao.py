@@ -130,7 +130,7 @@ OLHAR_SAIDA = math.atan2(78.0 - 70.0, 74.0 - 70.0)
 # o resto do tunel atravessavel. A cena
 # (`gerar_cena_porao.py`) e o mapa (`make_mapa_escola.py`, a interrogacao)
 # leem daqui.
-LANTERNA = (11.0, 8.6)
+LANTERNA = (15.0, 8.9)
 
 
 def lanterna():

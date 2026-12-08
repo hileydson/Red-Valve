@@ -104,6 +104,10 @@ const ALTURA_DA_MIRA := 0.06
 ## itens de uma vez.
 static var _selecionado: Node = null
 static var _quadro_arbitrado: int = -1
+## O quadro do último `ui_accept` que pegou um item (de balcão ou selecionável):
+## quem também escuta o `ui_accept` (a porta da casa do Jimmy) lê isto pra não
+## agir no mesmo aperto.
+static var _quadro_do_pegar: int = -1
 static var _mat_realce: ShaderMaterial = null
 static var _mat_selecao: ShaderMaterial = null
 static var _mat_brilho: ShaderMaterial = null
@@ -402,6 +406,12 @@ var _por_cima := false
 var _modelo_base := Vector3.ZERO
 var _giro := 0.0
 
+## Tem item selecionado agora, ou um acabou de ser pego neste quadro? Aí o
+## `ui_accept` é do item, não de quem mais estiver escutando o botão.
+static func aperto_do_item() -> bool:
+	return is_instance_valid(_selecionado) or _quadro_do_pegar == Engine.get_process_frames()
+
+
 static func passar_por_cima() -> bool:
 	return not GlobalEvents.is_maycow_normal and Eventos.capitulo_atual() == Eventos.CAPITULO_5
 
@@ -465,9 +475,11 @@ const ARMAS := ["pistol", "shotgun", "mk3", "granola", "cogblade"]
 const PontoNoMapa := preload("res://scripts/ui/ponto_no_mapa.gd")
 
 ## Nos infernos 1 e 2 o item não ganha "?" (2026-12-07): ele se anuncia pelo
-## facho de luz (`povoamento_cenarios.gd`, CENAS_ITENS_REALCADOS).
+## facho de luz (`povoamento_cenarios.gd`, CENAS_ITENS_REALCADOS). Nos 3 e 4
+## também não (2026-12-08: "deixe o player explorar mesmo").
 const SEM_PONTO_NO_MAPA := ["res://scenes/stages/inferno/inferno.tscn",
-	"res://scenes/stages/inferno_2/inferno_2.tscn"]
+	"res://scenes/stages/inferno_2/inferno_2.tscn", "res://scenes/stages/inferno_3/inferno_3.tscn",
+	"res://scenes/stages/inferno_4/inferno_4.tscn"]
 
 func _ponto_no_mapa() -> void:
 	# a cena dona (no _ready o current_scene ainda pode ser a anterior)
@@ -487,6 +499,7 @@ func _ponto_no_mapa() -> void:
 
 func _pegar() -> void:
 	_pegando = true
+	_quadro_do_pegar = Engine.get_process_frames()
 	_player_perto = false
 	if _selecionado == self:
 		_selecionado = null

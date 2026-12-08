@@ -995,7 +995,9 @@ func _configurar_lanterna() -> void:
 	# 1,5 viraram 5,5 / 18 m / 1,3.)
 	# (2026-12-03: "mais distante e mais focado, igual no Resident" — o facho
 	# fecha de 18 para 15 graus, vai de 18 a 30 m e cai mais devagar.)
-	lanterna.light_energy = 6.5
+	# (2026-12-08: "um pouquinho mais forte, já tá quase perfeito" — 6,5 → 7,0
+	# no miolo e 1,35 → 1,45 no halo.)
+	lanterna.light_energy = 7.0
 	lanterna.light_indirect_energy = 0.55
 	lanterna.light_volumetric_fog_energy = 1.1
 	lanterna.spot_range = 30.0
@@ -1021,7 +1023,7 @@ func _configurar_lanterna() -> void:
 	_lanterna_halo.position = Vector3.ZERO
 	_lanterna_halo.rotation = Vector3.ZERO
 	_lanterna_halo.light_color = Color(0.92, 0.94, 1.0)
-	_lanterna_halo.light_energy = 1.35
+	_lanterna_halo.light_energy = 1.45
 	_lanterna_halo.light_indirect_energy = 0.35
 	_lanterna_halo.light_volumetric_fog_energy = 0.6
 	_lanterna_halo.spot_range = 14.0
@@ -1273,9 +1275,23 @@ func _tutorial_do_dash_de_impacto() -> void:
 ## na escada do portal do inferno). O corpo do Maycow é uma cápsula com escala
 ## 1,45 em Z no .tscn — e o Godot Physics não suporta escala NÃO uniforme em
 ## cápsula: ela enganchava em toda quina e dobra do chão (medido: a mesma
-## cápsula sem escala passava liso nos mesmos lugares). Troca por um polígono
-## convexo com a MESMA forma (o tamanho e as portas não mudam). A altura
-## original fica na meta `altura_da_capsula` (o resgate da gárgula mede por ela).
+## cápsula sem escala passava liso nos mesmos lugares).
+##
+## (2026-12-08: "encostando nas quinas da casa da Dona Nice cai pra 2 fps")
+## A primeira troca foi por um polígono convexo de 176 pontos com a mesma
+## forma — e polígono convexo contra malha de cenário é teste de separação por
+## eixo, triângulo a triângulo, com todos os pontos em cada eixo. Medido na casa
+## da Dona Nice: 8 testes de 12 cm num ponto encostado custavam 50 ms em média
+## (pior 109 ms); o `move_and_slide` faz vários desses por quadro e a física
+## ainda roda mais de um passo por quadro quando atrasa — o jogo despencava.
+## Agora são CINCO cápsulas SEM escala em fila no Z, todas INSCRITAS no corpo
+## original (a do meio com o raio cheio, as das pontas cada vez mais finas e
+## mais baixas, a última encostando na ponta do corpo). Nenhuma passa do corpo
+## de antes — três cápsulas de raio cheio engordavam as diagonais e fechavam
+## passagens da casa do Jimmy. Cápsula contra triângulo é conta fechada: os
+## mesmos 8 testes caíram pra 0,2 ms. A do meio é a própria `CollisionShape3D`
+## (o resgate da gárgula mede a altura por ela); a altura original fica na
+## meta `altura_da_capsula`.
 func _trocar_capsula_esticada() -> void:
 	var cs := get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if cs == null or not (cs.shape is CapsuleShape3D):
@@ -1284,27 +1300,45 @@ func _trocar_capsula_esticada() -> void:
 	if b.get_scale().is_equal_approx(Vector3.ONE):
 		return
 	var cap := cs.shape as CapsuleShape3D
-	var meio := maxf(cap.height * 0.5 - cap.radius, 0.0)
-	var pts := PackedVector3Array()
-	for anel in 9:
-		var lat := -PI * 0.5 + PI * anel / 8.0
-		for k in 16:
-			var lon := TAU * k / 16.0
-			var v := Vector3(cos(lat) * cos(lon), sin(lat), cos(lat) * sin(lon)) * cap.radius
-			if v.y > 0.0001:
-				v.y += meio
-			elif v.y < -0.0001:
-				v.y -= meio
-			pts.append(b * v)
-	for k in 16:
-		var lon := TAU * k / 16.0
-		for lado: float in [-1.0, 1.0]:
-			pts.append(b * Vector3(cos(lon) * cap.radius, lado * meio, sin(lon) * cap.radius))
-	var forma := ConvexPolygonShape3D.new()
-	forma.points = pts
-	cs.set_meta("altura_da_capsula", cap.height * b.get_scale().y)
-	cs.shape = forma
-	cs.transform = Transform3D(Basis(), cs.transform.origin)
+	var escala := b.get_scale()
+	var centro := cs.transform.origin
+	# o corpo: elipse de semieixos `lado` (X) e `fundo` (Z) vista de cima. Os
+	# 2% a menos são os do polígono de 16 lados que valia antes (as cordas
+	# ficam por dentro do círculo): sem eles a casa da Dona Nice perdia
+	# passagem rente
+	var lado := cap.radius * escala.x * 0.98
+	var fundo := cap.radius * escala.z * 0.98
+	var meio := maxf(cap.height * 0.5 - cap.radius, 0.0) * escala.y
+	var foco2 := maxf(fundo * fundo - lado * lado, 0.0)
+	cs.set_meta("altura_da_capsula", cap.height * escala.y)
+	cs.shape = _capsula_inscrita(0.0, lado, foco2, meio, escala.z)
+	cs.transform = Transform3D(Basis(), centro)
+	if foco2 < 0.0001:
+		return
+	# o centro da última: o raio dela é o raio de curvatura da ponta
+	var ponta := foco2 / fundo
+	var k := 1
+	for c: float in [ponta * 0.5, ponta]:
+		for sinal: float in [-1.0, 1.0]:
+			var extra := CollisionShape3D.new()
+			extra.name = "CollisionShape3D_%d" % k
+			k += 1
+			extra.shape = _capsula_inscrita(c, lado, foco2, meio, escala.z)
+			add_child(extra)
+			move_child(extra, cs.get_index() + 1)
+			extra.transform = Transform3D(Basis(), centro + Vector3(0.0, 0.0, sinal * c))
+
+
+## A maior cápsula de pé, centrada em `c` no eixo Z, que cabe no corpo
+## esticado: o raio é a distância de (0, c) até a elipse; a altura vai até o
+## fundo do corpo naquele ponto.
+static func _capsula_inscrita(c: float, lado: float, foco2: float, meio: float, escala_z: float) -> CapsuleShape3D:
+	var nova := CapsuleShape3D.new()
+	nova.radius = lado * sqrt(maxf(1.0 - c * c / foco2, 0.0)) if foco2 > 0.0001 else lado
+	var z_orig := c / maxf(escala_z, 0.001)
+	var baixo := meio + sqrt(maxf(lado * lado - z_orig * z_orig, 0.0))
+	nova.height = maxf(baixo * 2.0, nova.radius * 2.0)
+	return nova
 
 
 ## O facho segue o pitch da câmera que estiver valendo. Em terceira pessoa quem

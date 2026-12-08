@@ -117,8 +117,8 @@ func _andar_ate(alvo: Vector3, limite: float, chegou: float, camera: Callable) -
 
 
 func _a_porta_bate() -> void:
-	# ele se vira pra porta aberta (o +Z, o pátio), de costas pro corredor
-	player.rotation.y = PI
+	# (2026-12-08) ele continua como entrou, de costas pra porta (olhando o
+	# corredor, o -Z): a porta bate atrás dele, e só então ele se vira
 	var de := Vector3(23.6, 1.6, 11.0)
 	var olha := Vector3(20.0, 1.4, 15.5)
 	plantar(de, olha)
@@ -151,9 +151,22 @@ func _a_porta_bate() -> void:
 		GlobalUtils.shake_camera(0.6, 0.4)
 	GlobalUtils.vibrate_controller(null, 0.9, 0.8, 0.5)
 	Realidade.nuvem(cena, PORTA + Vector3(0.0, 1.2, -0.6), 2.4, false)
-	await esperar(0.6)
+	await esperar(0.3)
+	if not vale():
+		return
+	await _virar_pra_porta()
 	legenda("CAP1_CENA_PORTA_FECHOU", 3.4)
 	await plano(de, olha, de + Vector3(-1.4, 0.3, 0.6), olha + Vector3(0.0, -0.2, 0.0), 3.2)
+
+
+## O susto depois da batida: ele gira pra porta fechada (o +Z, o pátio).
+func _virar_pra_porta() -> void:
+	var de_giro := player.rotation.y
+	var para_giro := de_giro + angle_difference(de_giro, PI)
+	await fase(0.7, func(k: float) -> void:
+		player.rotation.y = lerpf(de_giro, para_giro, suave(k)))
+	player.rotation.y = PI
+	await esperar(0.3)
 
 
 ## A escola vira prisão: evento, o portão do pátio trancado de novo e o mapa
