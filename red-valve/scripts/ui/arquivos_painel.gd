@@ -12,6 +12,14 @@ class_name ArquivosPainel
 const COR_ITEM := Color(0.78, 0.78, 0.78)
 const COR_ITEM_SEL := Color(1.0, 1.0, 0.0)
 const COR_BORDA := Color(0.35, 0.35, 0.35, 1.0)
+## As sub-abas (2026-12-09), no jeito das de Habilidades: a fileira de nomes
+## em cima, esquerda/direita trocam, cima/baixo continuam trocando de arquivo.
+const SUB_ABAS := [ArquivosDados.SUB_ANOTACOES, ArquivosDados.SUB_CARTAS, ArquivosDados.SUB_INIMIGOS]
+const ROTULO_SUB := {ArquivosDados.SUB_ANOTACOES: "FILES_SUB_ANOTACOES",
+	ArquivosDados.SUB_CARTAS: "FILES_SUB_CARTAS", ArquivosDados.SUB_INIMIGOS: "FILES_SUB_INIMIGOS"}
+const COR_SUB := {ArquivosDados.SUB_ANOTACOES: Color(1.0, 0.85, 0.35),
+	ArquivosDados.SUB_CARTAS: Color(1.0, 0.6, 0.45), ArquivosDados.SUB_INIMIGOS: Color(1.0, 0.3, 0.3)}
+const SOM_ABA := "res://assets/sounds/menu_itens/mudar_selecao.mp3"
 
 var _lista_vbox: VBoxContainer
 var _titulo_label: Label
@@ -26,6 +34,8 @@ var _ids: Array = []
 var _botoes: Array[Button] = []
 var _indice: int = 0
 var _ativo: bool = false
+var _sub: int = 0
+var _abas: Array[Label] = []
 
 
 func _ready() -> void:
@@ -36,10 +46,28 @@ func _ready() -> void:
 
 
 func _montar() -> void:
+	var raiz := VBoxContainer.new()
+	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
+	raiz.add_theme_constant_override("separation", 18)
+	add_child(raiz)
+
+	var abas_box := HBoxContainer.new()
+	abas_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	abas_box.add_theme_constant_override("separation", 46)
+	raiz.add_child(abas_box)
+	for s in SUB_ABAS:
+		var l := Label.new()
+		l.text = tr(ROTULO_SUB[s])
+		l.add_theme_font_size_override("font_size", 26)
+		l.add_theme_constant_override("outline_size", 5)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		abas_box.add_child(l)
+		_abas.append(l)
+
 	var hbox := HBoxContainer.new()
-	hbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hbox.add_theme_constant_override("separation", 30)
-	add_child(hbox)
+	raiz.add_child(hbox)
 
 	# --- lado esquerdo: os nomes dos arquivos
 	var esquerda := PanelContainer.new()
@@ -131,7 +159,19 @@ func ativar() -> void:
 	_ativo = true
 	set_process_input(true)
 	set_process(true)
-	_ids = ArquivosDados.desbloqueados()
+	_trocar_sub()
+
+
+## Relista a sub-aba atual e pinta a fileira de nomes.
+func _trocar_sub() -> void:
+	for i in _abas.size():
+		var l := _abas[i]
+		var ativa := i == _sub
+		l.text = tr(ROTULO_SUB[SUB_ABAS[i]])
+		l.add_theme_color_override("font_color", COR_SUB[SUB_ABAS[i]] if ativa else Color(0.55, 0.55, 0.6))
+		l.scale = Vector2.ONE * (1.15 if ativa else 1.0)
+		l.pivot_offset = l.size * 0.5
+	_ids = ArquivosDados.desbloqueados_de(String(SUB_ABAS[_sub]))
 	_indice = clampi(_indice, 0, maxi(_ids.size() - 1, 0))
 	_montar_lista()
 	_mostrar_selecionado()
@@ -150,7 +190,8 @@ func _process(_delta: float) -> void:
 
 
 func _atualizar_ajuda() -> void:
-	_ajuda_label.text = tr("FILES_HELP_PAD" if GlobalEvents.usando_controle else "FILES_HELP")
+	_ajuda_label.text = tr("FILES_HELP_SUB") + "  |  " \
+		+ tr("FILES_HELP_PAD" if GlobalEvents.usando_controle else "FILES_HELP")
 
 
 func _montar_lista() -> void:
@@ -181,7 +222,7 @@ func _montar_lista() -> void:
 
 	var vazio := _ids.is_empty()
 	_vazio_label.visible = vazio
-	_vazio_label.text = tr("FILES_EMPTY")
+	_vazio_label.text = tr("FILES_EMPTY" if ArquivosDados.desbloqueados().is_empty() else "FILES_SUB_EMPTY")
 	_titulo_label.visible = not vazio
 	_corpo_scroll.visible = not vazio
 	_ajuda_label.visible = not vazio
@@ -226,9 +267,17 @@ func _mostrar_selecionado() -> void:
 ## propria ScrollContainer. As abas (L1/R1) e o fechar do menu continuam com o
 ## in_game_menu — nao marcamos esses eventos como tratados.
 func _input(event: InputEvent) -> void:
-	if not _ativo or _ids.size() <= 1:
+	if not _ativo or event is InputEventJoypadMotion:
 		return
-	if event is InputEventJoypadMotion:
+	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_left"):
+		get_viewport().set_input_as_handled()
+		var passo := 1 if event.is_action_pressed("ui_right") else -1
+		_sub = (_sub + passo + SUB_ABAS.size()) % SUB_ABAS.size()
+		_indice = 0
+		GlobalUtils.play_ui_sound(SOM_ABA)
+		_trocar_sub()
+		return
+	if _ids.size() <= 1:
 		return
 	if event.is_action_pressed("ui_down"):
 		get_viewport().set_input_as_handled()

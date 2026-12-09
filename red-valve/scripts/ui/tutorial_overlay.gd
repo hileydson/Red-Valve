@@ -40,10 +40,17 @@ var _tempo: float = 0.0
 
 ## Monta e exibe o tutorial. `textos` sao as frases ja traduzidas, na ordem.
 ## Devolve quando tudo saiu da tela (o no se destroi sozinho em seguida).
+## (2026-12-09) So' aparece na GAMEPLAY: chamado com o Maycow morto, a tela de
+## load, o game over, uma cutscene ou o jogo pausado na frente, ele espera —
+## o no' mora na root, entao atravessa o load e aparece quando o jogo voltar
+## (morreu antes do aviso do Capitulo 5 e ele saia no meio do load).
 func mostrar(textura: Texture2D, textos: Array) -> void:
 	if _rodando:
 		return
 	_rodando = true
+	if not await _esperar_gameplay():
+		queue_free()
+		return
 	_montar(textura)
 	get_tree().paused = true
 
@@ -70,6 +77,47 @@ func mostrar(textura: Texture2D, textos: Array) -> void:
 	GlobalEvents.bloquear_dash_por()
 	finalizado.emit()
 	queue_free()
+
+
+## Quanto tempo seguido de gameplay livre antes de aparecer (nao pula na
+## cara no primeiro quadro depois do load).
+const GAMEPLAY_ANTES := 0.6
+const MENU_PRINCIPAL := "main_menu"
+
+func _esperar_gameplay() -> bool:
+	var livre := 0.0
+	while livre < GAMEPLAY_ANTES:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return false
+		var cena := get_tree().current_scene
+		# voltou pro menu: o aviso perdeu o sentido
+		if cena and cena.scene_file_path.contains(MENU_PRINCIPAL):
+			return false
+		if gameplay_livre(get_tree()):
+			livre += get_process_delta_time() / maxf(Engine.time_scale, 0.01)
+		else:
+			livre = 0.0
+	return true
+
+
+## O jogo esta' na gameplay mesmo: nada de pause/menu, load, game over,
+## cutscene, e o Maycow vivo na cena.
+static func gameplay_livre(arvore: SceneTree) -> bool:
+	if arvore.paused or GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene:
+		return false
+	var load_tela := arvore.root.get_node_or_null("LoadingScreen")
+	if load_tela and (bool(load_tela.get("is_loading")) or bool(load_tela.get("visible"))):
+		return false
+	for filho in arvore.root.get_children():
+		var sc = filho.get_script()
+		if sc is Script and (sc as Script).resource_path.ends_with("game_over.gd"):
+			return false
+	var jogador := arvore.get_first_node_in_group("player")
+	if jogador == null or not jogador.is_inside_tree():
+		return false
+	var vida = jogador.get("current_health")
+	return vida == null or int(vida) > 0
 
 
 func _montar(textura: Texture2D) -> void:
@@ -190,7 +238,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _rodando:
+	# esperando a gameplay o cartão ainda não está na tela: não come o botão
+	if not _rodando or _veu == null:
 		return
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_dash"):
 		_avancar = true

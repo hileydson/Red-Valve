@@ -200,7 +200,8 @@ func _rodar() -> void:
 	_som.play()
 	create_tween().tween_property(_som, "volume_db", -10.0, 2.5)
 
-	_posicionar_camera(0.0)
+	_plano_atual = PLANOS[0]
+	_posicionar_camera(_plano_atual, 0.0)
 	var abre := create_tween()
 	abre.tween_property(_cortina, "color:a", 0.0, 1.6)
 	await abre.finished
@@ -216,21 +217,24 @@ func _rodar() -> void:
 	vai_falar.emit()
 	var dialogo = load("res://scripts/ui/dialogo_re.gd").new()
 	add_child(dialogo)
-	var alvo := [0.0]
+	# (2026-12-09) Cada frase tem o seu close (`PLANOS`): mais perto, ora de
+	# cima, ora do meio, ora de baixo — sempre pelas costas; a câmera
+	# escorrega de um pro outro.
+	var alvo := [0]
 	dialogo.frase.connect(func(i: int) -> void:
-		alvo[0] = float(i + 1) / float(FALAS.size()))
+		alvo[0] = clampi(i, 0, PLANOS.size() - 1))
 	var acabou := [false]
 	dialogo.acabou.connect(func() -> void: acabou[0] = true)
 	dialogo.falar(falas)
-	var k := 0.0
+	var t := 0.0
 	while not acabou[0]:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
 		var dt := get_process_delta_time()
-		# chega perto do passo da frase e segue escorregando bem devagar
-		k = move_toward(k, alvo[0], dt * 0.12)
-		_posicionar_camera(clampf(k, 0.0, 1.0))
+		t += dt
+		_plano_atual = _plano_atual.lerp(PLANOS[alvo[0]], 1.0 - exp(-dt * 1.1))
+		_posicionar_camera(_plano_atual, t)
 	var fecha := create_tween().set_parallel(true)
 	fecha.tween_property(_cortina, "color:a", 1.0, 1.6)
 	fecha.tween_property(_som, "volume_db", -40.0, 1.6)
@@ -248,16 +252,32 @@ func _mostrar_fala(texto: String) -> void:
 	t.tween_property(_legenda, "modulate:a", 1.0, 0.35)
 
 
-## A câmera em `k` (0..1): nas costas dela, ela inteira no quadro e a
-## cabeça no meio; girando de um ombro pro outro e descendo até a altura da
-## cintura — sempre mirando a cabeça. Um leve giro em torno do próprio eixo vai
-## entortando o quadro.
-func _posicionar_camera(k: float) -> void:
-	var e := k * k * (3.0 - 2.0 * k)
-	var angulo := deg_to_rad(lerpf(-34.0, 36.0, e))
-	var raio := lerpf(2.5, 2.05, e)
-	var altura := lerpf(_cabeca.y + 0.12, 0.35, e)
+## Os closes da conversa, um por frase (2026-12-09: "mais perto, e ela mais
+## pra cima na tela"): [ângulo em volta dela (graus, 0 = bem nas costas),
+## distância, altura da câmera em relação à cabeça, onde mira em relação à
+## cabeça]. Mirar ABAIXO da cabeça põe a cabeça no terço de cima do quadro.
+const PLANOS := [
+	Vector4(-26.0, 1.35, 0.10, -0.20),
+	Vector4(-12.0, 1.15, 0.32, -0.24),
+	Vector4(8.0, 1.05, -0.26, -0.12),
+	Vector4(22.0, 1.25, 0.0, -0.20),
+	Vector4(32.0, 1.10, 0.30, -0.24),
+	Vector4(12.0, 0.95, -0.30, -0.10),
+	Vector4(-8.0, 1.20, 0.06, -0.20),
+	Vector4(-30.0, 1.05, -0.22, -0.12),
+	Vector4(0.0, 1.30, 0.26, -0.22),
+]
+var _plano_atual := Vector4.ZERO
+
+
+## A câmera no plano `p` (ver `PLANOS`), pelas costas dela; `t` dá um
+## respiro lento (ela nunca fica parada) e um tiquinho de giro no eixo.
+func _posicionar_camera(p: Vector4, t: float) -> void:
+	var angulo := deg_to_rad(p.x + sin(t * 0.35) * 3.0)
+	var raio := p.y + sin(t * 0.27 + 1.0) * 0.04
+	var altura := _cabeca.y + p.z + sin(t * 0.41) * 0.03
 	# ela olha pro -Z: as costas estão no +Z
 	var pos := Vector3(sin(angulo) * raio, altura, cos(angulo) * raio)
-	_cam.look_at_from_position(pos, _cabeca, Vector3.UP)
-	_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(lerpf(0.0, -12.0, e)))
+	var mira := _cabeca + Vector3(0.0, p.w, 0.0)
+	_cam.look_at_from_position(pos, mira, Vector3.UP)
+	_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(sin(t * 0.22) * 3.0 - p.x * 0.08))

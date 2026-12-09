@@ -199,6 +199,28 @@ const CATALOGO := [
 ]
 
 
+## AS SUB-ABAS (2026-12-09): o que ja' estava na aba, separado em tres —
+## ANOTACOES (o que o Maycow foi vivendo), CARTAS (os papeis achados pelo
+## jogo: a da Dona Nice, a da enfermeira, o diario na casa do Jimmy) e
+## INIMIGOS (os arquivos com foto, inimigo_* e chefe_*).
+const SUB_ANOTACOES := "anotacoes"
+const SUB_CARTAS := "cartas"
+const SUB_INIMIGOS := "inimigos"
+const CARTAS := ["diario_do_jimmy", "carta_da_dona_nice", "carta_da_enfermeira"]
+
+static func categoria(id: String) -> String:
+	if id.begins_with("inimigo_") or id.begins_with("chefe_"):
+		return SUB_INIMIGOS
+	if CARTAS.has(id):
+		return SUB_CARTAS
+	return SUB_ANOTACOES
+
+
+## Os desbloqueados de uma sub-aba, na ordem do catalogo.
+static func desbloqueados_de(sub: String) -> Array:
+	return desbloqueados().filter(func(id) -> bool: return categoria(String(id)) == sub)
+
+
 ## O arquivo inteiro, ou um dicionario vazio se o id nao existir.
 static func por_id(id: String) -> Dictionary:
 	for arq in CATALOGO:

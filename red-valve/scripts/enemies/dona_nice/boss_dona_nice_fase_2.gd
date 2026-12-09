@@ -94,6 +94,8 @@ const FOLGA_DA_CABECA := 0.95
 
 const CENA_POCA := "res://scenes/enemies/dona_nice/gosma_poca.tscn"
 const CENA_PROJETIL := "res://scenes/enemies/dona_nice/gosma_projetil.tscn"
+const Vomito := preload("res://scripts/enemies/dona_nice/vomito_nice.gd")
+const SOM_VOMITO_GRITO := "res://assets/sounds/igreja/vomito_grito.ogg"
 
 @export var enemy_name: String = "IGR_BOSS_NOME_2"
 ## Lidos pelo agarrao (player_grab.gd, ramo "cabeca"): quanto dura, em quanto
@@ -301,23 +303,41 @@ func _dentro_da_nave(p: Vector3) -> Vector3:
 
 
 # ------------------------------------------------------------------ ataques
+## (2026-12-09) Não é mais a bola de gosma: ela solta um som esquisito,
+## e VOMITA — o jato começa embaixo dela e vai levantando até onde o Maycow
+## estava no começo do ataque (`vomito_nice.gd`). Ela fica virada pra lá até
+## o jato acabar.
 func _cuspir(j: Node3D) -> void:
 	_ocupada = true
 	var intervalo := INTERVALO_CUSPE_LONGE if _jeito == "longe" else INTERVALO_CUSPE
-	_prox_cuspe = _tempo + randf_range(intervalo.x, intervalo.y)
+	_prox_cuspe = _tempo + randf_range(intervalo.x, intervalo.y) + Vomito.DURACAO
+	var alvo := Vector3(j.global_position.x, 0.0, j.global_position.z)
+	_giro_fixo = atan2(alvo.x - global_position.x, alvo.z - global_position.z)
+	if ResourceLoader.exists(SOM_VOMITO_GRITO):
+		som_cuspe.stream = load(SOM_VOMITO_GRITO)
+	som_cuspe.pitch_scale = randf_range(0.92, 1.06)
+	som_cuspe.play()
 	visual.tocar(&"cuspir", 0.15)
 	await get_tree().create_timer(CUSPE_SAI, false).timeout
 	if dead:
+		_giro_fixo = NAN
 		return
-	som_cuspe.play()
-	var boca := _boca()
-	var alvo := j.global_position + Vector3(0, -0.6, 0)
-	var proj: Node3D = load(CENA_PROJETIL).instantiate()
-	get_parent().add_child(proj)
-	proj.dono = self
-	proj.lancar(boca, alvo, clampf(boca.distance_to(alvo) / 13.0, 0.45, 1.1))
-	_projeteis.append(proj)
-	await get_tree().create_timer(0.8, false).timeout
+	var vomito: Node3D = Vomito.new()
+	vomito.name = "vomito"
+	vomito.dono = self
+	get_parent().add_child(vomito)
+	vomito.jorrar(_boca(), alvo)
+	_projeteis.append(vomito)
+	var resta := Vomito.DURACAO
+	while resta > 0.0 and is_instance_valid(vomito):
+		await get_tree().physics_frame
+		if dead:
+			_giro_fixo = NAN
+			return
+		vomito.boca = _boca()
+		resta -= get_physics_process_delta_time()
+	_giro_fixo = NAN
+	await get_tree().create_timer(0.4, false).timeout
 	if dead:
 		return
 	visual.tocar(&"flutuar", 0.4)

@@ -24,3 +24,8 @@ lingua, e sim silabas em sequencia, invertidas e graves, com reverb.
 A chave na porta da igreja (destrancar_porta.ogg) junta dois sons do
 "RPG Sound Pack" de artisticdude (CC0), inventory/metal-small2.wav e
 world/door.wav: https://opengameart.org/content/rpg-sound-pack
+
+suspense_praca.ogg, vomito_grito.ogg e vomito_jorro.ogg (2026-12-09) saem de
+tools/audio/gerar_sons_nice_ajustes.py: o suspense e' sintetizado do zero; o
+grito e o jorro do vomito sao compostos a partir de grito_monstro, baba,
+cuspe e gosma_cai (os sons CC0 desta pasta).

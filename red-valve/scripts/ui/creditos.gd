@@ -151,11 +151,18 @@ func rolar() -> void:
 	_rolo = VBoxContainer.new()
 	_rolo.add_theme_constant_override("separation", 10)
 	_rolo.custom_minimum_size = Vector2(minf(1100.0, tela.x * 0.9), 0.0)
+	# (2026-12-09) escondido até ser medido e posto no lugar: no primeiro
+	# quadro o rolo nascia pequeno no canto de cima à esquerda e piscava na tela
+	_rolo.modulate.a = 0.0
+	_rolo.position = Vector2(-10000.0, tela.y)
 	add_child(_rolo)
 	for linha in LINHAS:
 		_rolo.add_child(_linha(String(linha[0]), String(linha[1])))
 	await get_tree().process_frame
+	await get_tree().process_frame
 	_rolo.position = Vector2((tela.x - _rolo.size.x) * 0.5, tela.y)
+	# e entra devagar
+	create_tween().tween_property(_rolo, "modulate:a", 1.0, 3.0).set_trans(Tween.TRANS_SINE)
 	_y = tela.y
 	_velocidade = (tela.y + _rolo.size.y) / DURACAO
 	_dica = Label.new()
@@ -164,7 +171,9 @@ func rolar() -> void:
 	_dica.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5, 0.7))
 	_dica.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_dica.position = Vector2(tela.x - 360.0, tela.y - 40.0)
+	_dica.modulate.a = 0.0
 	add_child(_dica)
+	create_tween().tween_property(_dica, "modulate:a", 1.0, 3.0)
 	_rolando = true
 
 

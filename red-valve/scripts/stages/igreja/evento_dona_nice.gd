@@ -190,8 +190,12 @@ func _luta_1(recomeco: bool) -> void:
 ## O SUSPENSE DA LUTA (2026-12-05): a trilha de tensão da Dona Nice por baixo
 ## das duas fases (a mesma faixa não reinicia na troca); para quando ela morre
 ## de vez. Dona = esta cena: saindo da igreja, ela para.
+## (2026-12-09) Trocada por um instrumental esquisito (caixinha de música
+## desafinada, serrote, piano preparado — `gerar_sons_nice_ajustes.py`).
+const MUSICA_DA_LUTA := "res://assets/sounds/musicas/luta_nice_esquisita.ogg"
+
 func _musica_da_luta() -> void:
-	GlobalUtils.tocar_musica(GlobalUtils.MUSICA_NICE, -9.0, 2.0, self)
+	GlobalUtils.tocar_musica(MUSICA_DA_LUTA, -8.0, 2.0, self)
 
 
 func _fim_da_fase_1() -> void:

@@ -36,3 +36,9 @@ orgao_gotico.ogg          — original do projeto (2026-12-07), sintetizado por
     lamento, coro por formantes, sino de bronze e cauda de catedral. Toca na
     capela dos ossos (baixo) e no inferno 5. Laco sem emenda (a cauda da
     reverberacao volta pro comeco).
+
+luta_nice_esquisita.ogg   — original do projeto (2026-12-09), sintetizado por
+    tools/audio/gerar_sons_nice_ajustes.py (numpy + ffmpeg): caixinha de
+    musica desafinada em tons inteiros com wow de fita, serrote arqueado em
+    glissando, piano preparado, cello invertido e um grave que pulsa fora do
+    tempo. Toca na luta com a Dona Nice. Laco perfeito de 48 s.

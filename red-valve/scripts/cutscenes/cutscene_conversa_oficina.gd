@@ -8,7 +8,13 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 ## Maycow conta TUDO — sem texto nenhum na tela, só os gestos: ele fala com a
 ## mão aberta, o Jimmy ouve, pergunta, leva a mão à cabeça.
 ##
-## Enquanto ele conta, vêm os FLASHES do que aconteceu, não nos lugares de
+## (2026-12-09) Mudou: logo que os dois saem, o fogo do inferno vem atrás
+## pela porta aberta e eles a batem com força (`_fogo_e_porta_batida`); e os
+## flashes saíram da conversa — no lugar deles, os dois conversam nas caixas
+## de diálogo, o Maycow contando bem breve o que aconteceu
+## (`_conversa_nos_baloes`). O palco dos flashes ficou aqui sem uso.
+##
+## (Antes:) Enquanto ele conta, vinham os FLASHES do que aconteceu, não nos lugares de
 ## verdade e sim num "universo paralelo": só os protagonistas de cada momento,
 ## soltos num fundo de nebulosa que gira (`universo_paralelo.gdshader`), um
 ## redemoinho roxo atrás (`portal_vortice.gdshader`), partículas rodando em
@@ -102,7 +108,6 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	_chao_y = _chao(MAYCOW_AQUI)
 	if is_instance_valid(player) and player.has_method("apagar_lanterna_agora"):
 		player.apagar_lanterna_agora()
-	_montar_palco()
 	jimmy = AtorJimmy.new()
 	jimmy.name = "jimmy_conversa"
 	cena.add_child(jimmy)
@@ -114,21 +119,12 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	if not vale():
 		return
 
-	# --- a conversa e os flashes
+	# --- a conversa (2026-12-09: no lugar dos flashes, os dois conversando nas
+	# caixas de diálogo — o Maycow conta, bem breve, o que aconteceu)
 	_corpo = CorpoDoMaycow.assumir(player)
 	_virar_um_pro_outro()
-	_corpo.tocar(&"normal/Talk_with_Right_Hand_Open", 0.4)
-	# o Jimmy só ouve: parado, respirando, sem reagir a cada lembrança
 	jimmy.tocar(&"parado", 0.4)
-	_preparar_set(FLASHES[0])
-	await _plano_oficina(0, 2.0)
-	for i in FLASHES.size():
-		if not vale():
-			return
-		await _flash()
-		if i + 1 < FLASHES.size():
-			_preparar_set(FLASHES[i + 1])
-		await _plano_oficina((i + 1) % 4, DUR_CONVERSA)
+	await _conversa_nos_baloes()
 	if not vale():
 		return
 	await _fecho_da_conversa()
@@ -181,11 +177,11 @@ func _chegada() -> void:
 		return
 	# o Jimmy para e olha a oficina dele, de volta
 	jimmy.tocar(&"parado", 0.4)
-	var porta_portal = porta.get("_portal")
-	if porta_portal:
-		porta_portal.ventar(false)
-	porta.call("_fechar", 1.2)
-	await esperar(1.6)
+	while estado["maycow"] and is_instance_valid(_amaldicoado) and _amaldicoado.has_meta("andando"):
+		await get_tree().process_frame
+		if not vale():
+			return
+	await _fogo_e_porta_batida(j_ate, m_ate)
 
 
 ## O Maycow Amaldiçoado sai da boca da red valve e anda até o lugar dele (um
@@ -204,10 +200,13 @@ func _maycow_sai(alvo: Vector3) -> void:
 	_amaldicoado.global_rotation.y = atan2(d.x, d.z)
 	var dur := maxf(d.length() / PASSO_AMALDICOADO, 0.3)
 	var t := 0.0
+	_amaldicoado.set_meta("andando", true)
 	while t < dur and vale() and is_instance_valid(_amaldicoado):
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		_amaldicoado.global_position = de.lerp(alvo, clampf(t / dur, 0.0, 1.0))
+	if is_instance_valid(_amaldicoado):
+		_amaldicoado.remove_meta("andando")
 	if is_instance_valid(_amaldicoado) and ap and ap.has_animation(&"Listening_Gesture"):
 		var olha := jimmy.global_position - alvo
 		_amaldicoado.global_rotation.y = atan2(olha.x, olha.z)
@@ -337,6 +336,275 @@ func _reacao_do_jimmy(flash: String) -> void:
 			jimmy.tocar(&"ouvindo", 0.4)
 
 
+# ==============================================================================
+# O FOGO NA PORTA (2026-12-09)
+# ==============================================================================
+
+const SOM_FOGO := "res://assets/sounds/capitulo_4/erupcao_fogo.ogg"
+const SOM_FOGO_RUGINDO := "res://assets/sounds/capitulo_4/fogo_rugindo.ogg"
+const SOM_BATIDA := "res://assets/sounds/capitulo_5/porta_arrancada.ogg"
+const SOM_BATIDA_GRADE := "res://assets/sounds/capitulo_5/grade_pancada.ogg"
+## O instante do chute (`Spartan_Kick`) em que o pé bate na porta.
+const CHUTE_BATE := 0.55
+
+## Os dois saíram, e lá de trás da porta o fogo do inferno vem atrás: as
+## labaredas saem pela porta aberta. O Maycow e o Jimmy correm pra porta e a
+## batem com força — ele de chute, o Jimmy com as duas mãos — e voltam pro
+## meio do galpão. Daí a cena segue como era.
+func _fogo_e_porta_batida(j_ate: Vector3, m_ate: Vector3) -> void:
+	var frente := porta.global_basis.z
+	frente.y = 0.0
+	frente = frente.normalized()
+	var lado := frente.cross(Vector3.UP).normalized()
+	var boca: Vector3 = porta.call("centro_do_vortice")
+	# o fogo começa lá dentro e vem saindo pela porta
+	var fogo := _labaredas(boca, frente)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.45, 0.12)
+	luz.light_energy = 0.0
+	luz.omni_range = 9.0
+	cena.add_child(luz)
+	luz.global_position = boca + frente * 1.2 + Vector3.UP * 0.4
+	create_tween().tween_property(luz, "light_energy", 6.0, 0.4)
+	_som(SOM_FOGO, -1.0)
+	var rugido := AudioStreamPlayer.new()
+	rugido.stream = load(SOM_FOGO_RUGINDO)
+	rugido.volume_db = -4.0
+	add_child(rugido)
+	rugido.play()
+	tremer(0.35, 1.0)
+	if filtro:
+		filtro.pulso("halation", 0.9, 1.2)
+	jimmy.olhar_para(porta.global_position)
+	if is_instance_valid(_amaldicoado):
+		var d0 := porta.global_position - _amaldicoado.global_position
+		_amaldicoado.global_rotation.y = atan2(d0.x, d0.z)
+	# a câmera: os dois de costas, a porta cuspindo fogo na frente deles
+	var meio := (j_ate + m_ate) * 0.5
+	var cam_de := meio - (porta.global_position - meio).normalized() * 2.6 + Vector3.UP * 1.7
+	cam_de.y = maxf(cam_de.y, m_ate.y + 1.5)
+	var olhar := porta.global_position + Vector3.UP * 1.1
+	plantar(cam_de, olhar)
+	var tremula := {"t": 0.0}
+	await fase(1.4, func(k: float) -> void:
+		tremula["t"] += get_process_delta_time()
+		luz.light_energy = 5.0 + 1.5 * sin(float(tremula["t"]) * 23.0) * sin(float(tremula["t"]) * 7.0)
+		plantar(cam_de.lerp(cam_de + (olhar - cam_de).normalized() * 0.6, suave(k)), olhar))
+	if not vale():
+		return
+	# os dois vão pra porta: onde a folha aberta está, empurrando ela de volta
+	var dobradica := porta.get_node_or_null("dobradica") as Node3D
+	var eixo := dobradica.global_position if dobradica else porta.global_position - lado * 0.5
+	var folha := dobradica.global_basis.x if dobradica else frente
+	folha.y = 0.0
+	folha = folha.normalized()
+	# pra onde a ponta da folha anda quando ela fecha (o giro da dobradiça
+	# sobe de `giro_aberta` até 0: a derivada do eixo x em volta do +Y)
+	var fecha := Vector3.UP.cross(folha).normalized()
+	var m_porta := eixo + folha * 0.8 - fecha * 0.75
+	var j_porta := eixo + folha * 0.35 - fecha * 0.7
+	m_porta.y = _chao(m_porta)
+	j_porta.y = _chao(j_porta)
+	var m_de := _amaldicoado.global_position if is_instance_valid(_amaldicoado) else m_ate
+	var j_de := jimmy.global_position
+	var ap := _amaldicoado.find_child("AnimationPlayer", true, false) as AnimationPlayer \
+		if is_instance_valid(_amaldicoado) else null
+	if ap and ap.has_animation(&"cap5/andar"):
+		ap.play(&"cap5/andar", 0.2, 1.5)
+	jimmy.tocar(&"andar", 0.2, 1.4)
+	var vai_m := m_porta - m_de
+	var vai_j := j_porta - j_de
+	if is_instance_valid(_amaldicoado):
+		_amaldicoado.global_rotation.y = atan2(vai_m.x, vai_m.z)
+	jimmy.olhar_para(j_porta)
+	var cam_lado := (m_porta + j_porta) * 0.5 - fecha * 3.2 + lado * 1.4 + Vector3.UP * 1.5
+	cam_lado.y = maxf(cam_lado.y, m_porta.y + 1.4)
+	var mira_porta := (m_porta + j_porta) * 0.5 + fecha * 0.6 + Vector3.UP * 1.1
+	await fase(1.1, func(k: float) -> void:
+		var e := suave(k)
+		if is_instance_valid(_amaldicoado):
+			_amaldicoado.global_position = m_de.lerp(m_porta, e)
+		jimmy.global_position = j_de.lerp(j_porta, e)
+		luz.light_energy = 5.0 + 1.5 * sin(k * 40.0)
+		plantar(cam_lado, mira_porta))
+	if not vale():
+		return
+	# a batida: ele chuta, o Jimmy empurra com as duas mãos
+	if is_instance_valid(_amaldicoado):
+		_amaldicoado.global_rotation.y = atan2(fecha.x, fecha.z)
+	jimmy.olhar_para(j_porta + fecha)
+	if ap and ap.has_animation(&"Spartan_Kick"):
+		ap.play(&"Spartan_Kick", 0.12, 1.25)
+	jimmy.tocar(&"jaula_bater", 0.15, 1.2)
+	await esperar(CHUTE_BATE / 1.25)
+	if not vale():
+		return
+	var porta_portal = porta.get("_portal")
+	if porta_portal:
+		porta_portal.ventar(false)
+	porta.call("_fechar", 0.16)
+	await esperar(0.16)
+	for p in fogo:
+		(p as CPUParticles3D).emitting = false
+	_som(SOM_BATIDA, 2.0, 0.8)
+	_som(SOM_BATIDA_GRADE, -2.0, 0.7)
+	impacto(0.8, Color(1.0, 0.5, 0.3), true)
+	tremer(0.6, 1.3)
+	GlobalUtils.vibrate_controller(null, 1.0, 1.0, 0.4)
+	var apaga := create_tween().set_parallel(true)
+	apaga.tween_property(luz, "light_energy", 0.0, 0.5)
+	apaga.tween_property(rugido, "volume_db", -40.0, 0.8)
+	await esperar(1.1)
+	if not vale():
+		return
+	# o fôlego, e de volta pro meio do galpão
+	jimmy.tocar(&"parado", 0.4)
+	if ap and ap.has_animation(&"cap5/andar"):
+		ap.play(&"cap5/andar", 0.3)
+	jimmy.tocar(&"andar", 0.3, 1.35 / 1.68)
+	var volta_m := m_ate - m_porta
+	if is_instance_valid(_amaldicoado):
+		_amaldicoado.global_rotation.y = atan2(volta_m.x, volta_m.z)
+	jimmy.olhar_para(j_ate)
+	var cam_volta := (m_ate + j_ate) * 0.5 - fecha * 2.2 - lado * 2.6 + Vector3.UP * 1.6
+	cam_volta.y = maxf(cam_volta.y, m_ate.y + 1.5)
+	await fase(1.6, func(k: float) -> void:
+		var e := suave(k)
+		if is_instance_valid(_amaldicoado):
+			_amaldicoado.global_position = m_porta.lerp(m_ate, e)
+		jimmy.global_position = j_porta.lerp(j_ate, e)
+		plantar(cam_volta, (jimmy.global_position + (_amaldicoado.global_position if is_instance_valid(_amaldicoado) else m_ate)) * 0.5 + Vector3.UP * 1.2))
+	jimmy.tocar(&"parado", 0.4)
+	if is_instance_valid(_amaldicoado):
+		var olha := jimmy.global_position - _amaldicoado.global_position
+		_amaldicoado.global_rotation.y = atan2(olha.x, olha.z)
+		if ap and ap.has_animation(&"Listening_Gesture"):
+			ap.play(&"Listening_Gesture", 0.4)
+	luz.queue_free()
+	rugido.queue_free()
+	for p in fogo:
+		if is_instance_valid(p):
+			(p as Node).queue_free()
+	await esperar(0.5)
+
+
+## As labaredas saindo pela porta: fogo grosso (aditivo) e brasas.
+func _labaredas(boca: Vector3, frente: Vector3) -> Array:
+	var out := []
+	for i in 2:
+		var p := CPUParticles3D.new()
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.billboard_keep_scale = true
+		mat.disable_receive_shadows = true
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * (0.9 if i == 0 else 0.08)
+		quad.material = mat
+		p.mesh = quad
+		p.amount = 160 if i == 0 else 90
+		p.lifetime = 0.9 if i == 0 else 1.6
+		p.local_coords = false
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = Vector3(0.45, 0.9, 0.2)
+		p.direction = frente + Vector3.UP * 0.25
+		p.spread = 22.0 if i == 0 else 35.0
+		p.initial_velocity_min = 3.5 if i == 0 else 2.5
+		p.initial_velocity_max = 6.5 if i == 0 else 7.0
+		p.gravity = Vector3(0.0, 2.2 if i == 0 else -1.0, 0.0)
+		p.damping_min = 1.5
+		p.damping_max = 3.0
+		p.scale_amount_min = 0.6
+		p.scale_amount_max = 1.5
+		var curva := Curve.new()
+		curva.add_point(Vector2(0.0, 0.5))
+		curva.add_point(Vector2(0.3, 1.0))
+		curva.add_point(Vector2(1.0, 0.2))
+		p.scale_amount_curve = curva
+		var cores := Gradient.new()
+		if i == 0:
+			cores.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+			cores.colors = PackedColorArray([Color(1.0, 0.9, 0.5, 0.9), Color(1.0, 0.5, 0.1, 0.8),
+				Color(0.8, 0.15, 0.02, 0.5), Color(0.2, 0.02, 0.0, 0.0)])
+		else:
+			cores.offsets = PackedFloat32Array([0.0, 0.7, 1.0])
+			cores.colors = PackedColorArray([Color(1.0, 0.8, 0.3, 1.0), Color(1.0, 0.35, 0.05, 0.8),
+				Color(0.5, 0.05, 0.0, 0.0)])
+		p.color_ramp = cores
+		cena.add_child(p)
+		p.global_position = boca - frente * 0.3
+		p.emitting = true
+		out.append(p)
+	return out
+
+
+# ==============================================================================
+# A CONVERSA NOS BALÕES (2026-12-09)
+# ==============================================================================
+
+## [quem ("m" o Maycow, "j" o Jimmy), chave, ângulo do `_plano_oficina`]
+const CONVERSA := [
+	["j", "CAP5_OFICINA_CONVERSA_1", 3],
+	["m", "CAP5_OFICINA_CONVERSA_2", 1],
+	["m", "CAP5_OFICINA_CONVERSA_3", 0],
+	["j", "CAP5_OFICINA_CONVERSA_4", 2],
+	["m", "CAP5_OFICINA_CONVERSA_5", 1],
+	["m", "CAP5_OFICINA_CONVERSA_6", 0],
+	["j", "CAP5_OFICINA_CONVERSA_7", 3],
+]
+
+func _conversa_nos_baloes() -> void:
+	for f in CONVERSA:
+		if not vale():
+			return
+		var quem: String = f[0]
+		if quem == "m":
+			_corpo.tocar(&"normal/Talk_with_Right_Hand_Open", 0.4)
+			jimmy.tocar(&"ouvindo", 0.4)
+		else:
+			_corpo.tocar(&"normal/Long_Breathe_and_Look_Around", 0.5)
+			jimmy.tocar(&"falando", 0.4)
+		if String(f[1]) == "CAP5_OFICINA_CONVERSA_2":
+			jimmy.tocar(&"mao_na_cabeca", 0.4)
+		fala("Maycow" if quem == "m" else "Jimmy", String(f[1]))
+		var tomada := _tomada_oficina(int(f[2]))
+		var t0: Vector3 = tomada[0]
+		var t1: Vector3 = tomada[1]
+		var t2: Vector3 = tomada[2]
+		var t3: Vector3 = tomada[3]
+		var ate_quem: float = (t0.distance_to(t1) + t2.distance_to(t3)) * 0.5
+		foco(ate_quem + 0.9, 3.0, 0.05)
+		plantar(t0, t1)
+		await esperar_fala(func(k: float) -> void:
+			plantar(t0.lerp(t2, suave(k)), t1.lerp(t3, suave(k))), 5.0)
+	await fechar_falas()
+
+
+## [de, olhar_de, ate, olhar_ate] dos mesmos ângulos do `_plano_oficina`.
+func _tomada_oficina(angulo: int) -> Array:
+	var m := _modelo_pos()
+	var j := jimmy.global_position
+	var u := Vector3(j.x - m.x, 0.0, j.z - m.z).normalized()
+	var p := Vector3(u.z, 0.0, -u.x)
+	var cab_m := m + Vector3.UP * 1.6
+	var cab_j: Vector3 = jimmy.cabeca()
+	var meio := (cab_m + cab_j) * 0.5
+	match angulo:
+		0:
+			return [meio - p * 3.0 + Vector3.DOWN * 0.1, meio, meio - p * 2.5 + u * 0.2, meio]
+		1:
+			return [cab_j + u * 0.7 - p * 0.4 + Vector3.UP * 0.05, cab_m - Vector3.UP * 0.1,
+				cab_j + u * 0.55 - p * 0.32, cab_m]
+		2:
+			return [cab_m - u * 0.7 + p * 0.4 + Vector3.UP * 0.05, cab_j - Vector3.UP * 0.1,
+				cab_m - u * 0.55 + p * 0.32, cab_j]
+		_:
+			return [cab_j - u * 1.0 - p * 0.35, cab_j, cab_j - u * 0.8 - p * 0.25, cab_j - Vector3.UP * 0.03]
+
+
 ## O FECHO (2026-12-06): passados os flashes, o Maycow fecha a conversa numa
 ## caixa de diálogo — o Jonny está no hospital, o pior passou, vamos vê-lo.
 func _fecho_da_conversa() -> void:
@@ -386,9 +654,11 @@ func _final() -> void:
 		if not estado["calou"] and k > 0.35:
 			estado["calou"] = true
 			_corpo.tocar(&"normal/Long_Breathe_and_Look_Around", 0.6)
-		if not estado["apagando"] and k > 0.25:
+		if not estado["apagando"] and k > 0.15:
 			estado["apagando"] = true
-			escurecer(1.0, 4.0))
+			# (2026-12-09) bem devagar
+			escurecer(1.0, 6.5))
+	await esperar(1.2)
 	await escurecer(1.0, 0.5)
 	if _corpo:
 		_corpo.soltar()

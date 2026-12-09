@@ -10,6 +10,12 @@ extends Control
 ## `ativar()`/`desativar()` do `in_game_menu.gd`.
 
 const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
+const Habilidades := preload("res://scripts/systems/habilidades.gd")
+## (2026-12-09) A AURA RUBRA (o artefato secreto do santuário da capela,
+## `aura_rubra.gd`) entra como o quinto: não é poder da cogblade, é a aura do
+## amuleto que libera o último nível de todas as habilidades.
+const AURA_RUBRA := "aura_rubra"
+const COR_AURA_RUBRA := Color(0.86, 0.02, 0.16)
 const GIRO := 0.8
 ## [id do poder, chave da descrição, de onde sai o custo]
 const DESCRICOES := {
@@ -17,6 +23,7 @@ const DESCRICOES := {
 	"slain": ["COGBLADE_DESC_SLAIN", "COGBLADE_CUSTO_MEDIDOR"],
 	"cut": ["COGBLADE_DESC_CUT", "COGBLADE_CUSTO_MEDIDOR"],
 	"fire_cross": ["COGBLADE_DESC_FIRE_CROSS", "COGBLADE_CUSTO_MEDIDOR"],
+	AURA_RUBRA: ["PODER_AURA_RUBRA_DESC", "PODER_AURA_RUBRA_TIPO"],
 }
 
 var _pivo: Node3D
@@ -140,6 +147,8 @@ func ativar() -> void:
 	for p in Eventos.PODERES_COGBLADE:
 		if SaveManager.poderes_cogblade.has(String(p["id"])):
 			_ids.append(String(p["id"]))
+	if Habilidades.ultimos_liberados():
+		_ids.append(AURA_RUBRA)
 	_indice = clampi(_indice, 0, maxi(_ids.size() - 1, 0))
 	set_process_input(true)
 	set_process(true)
@@ -179,9 +188,10 @@ func _mostrar() -> void:
 	if not tem:
 		return
 	var id := String(_ids[_indice])
-	var cor: Color = AuraDoAmuleto.COR_DO_PODER.get(id, AuraDoAmuleto.ROXO)
+	var cor: Color = COR_AURA_RUBRA if id == AURA_RUBRA \
+		else AuraDoAmuleto.COR_DO_PODER.get(id, AuraDoAmuleto.ROXO)
 	_cor_alvo = cor
-	var rotulo := ""
+	var rotulo := "PODER_AURA_RUBRA" if id == AURA_RUBRA else ""
 	for p in Eventos.PODERES_COGBLADE:
 		if String(p["id"]) == id:
 			rotulo = String(p["rotulo"])

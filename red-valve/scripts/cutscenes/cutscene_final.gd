@@ -114,8 +114,10 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	cena.add_child(_aura)
 	_aura.global_position = Vector3((abraco.x + lugar_jonny.x) * 0.5, y, (abraco.z + lugar_jonny.z) * 0.5)
 	_aura.acender(2.5)
+	# (2026-12-09) o filme entra JUNTO com a magia, já forte (antes subia a
+	# 0,2 aqui e só aparecia de verdade no close do rosto)
 	_filme = FiltroDeFilme.criar(self, 85)
-	_filme.subir(0.2, 3.0)
+	_filme.subir(0.5, 2.5)
 	var centro := (abraco + lugar_jonny) * 0.5 + Vector3.UP * 1.25
 	foco(3.0, 4.0, 0.05)
 	if filtro:
@@ -142,7 +144,7 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	if filtro:
 		filtro.mao = 0.4
 	if is_instance_valid(_filme):
-		_filme.subir(0.45, 6.0)
+		_filme.subir(0.65, 6.0)
 	await plano(cab + frente_j * 0.75 + lado_j * 0.55, (cab + cab_jonny) * 0.5,
 		cab + frente_j * 0.6 + lado_j * 0.4, (cab + cab_jonny) * 0.5 + Vector3.DOWN * 0.04, 3.2)
 	if not vale():

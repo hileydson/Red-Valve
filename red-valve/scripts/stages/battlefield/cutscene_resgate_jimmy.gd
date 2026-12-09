@@ -96,56 +96,44 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	var folego := _respiracao_do_jimmy(jimmy)
 	GlobalUtils.tocar_musica(MUSICA_REENCONTRO, -9.0, 3.0)
 	var rosto: Vector3 = jimmy.cabeca()
-	var de_frente := rosto + porta_dir * 2.2 + Vector3.DOWN * 0.35
 	# o rosto dele nítido, o abismo no desfoque atrás
-	foco(2.6, 6.0, 0.06)
+	foco(5.3, 6.0, 0.06)
 	if filtro:
 		filtro.mao = 0.45
 		filtro.ajustar("luz_tint", Color(1.0, 0.9, 0.78), 4.0)
 		filtro.ajustar("vignette_amount", 0.55, 4.0)
-	await plano(de_frente + jaula.global_basis.x * 0.45, rosto,
-		rosto + porta_dir * 1.3 - jaula.global_basis.x * 0.15 + Vector3.DOWN * 0.15, rosto, 7.0)
+	# (2026-12-09) Os tempos pedidos: ele lá em cima ~5 s; um zoom (mais
+	# perto, sem colar) e mais ~4 s; ele na cela ~2 s; e corte direto pros
+	# dois indo embora (o abraço saiu).
+	var lado_j := jaula.global_basis.x
+	var longe := rosto + porta_dir * 5.2 + Vector3.DOWN * 1.1 + lado_j * 0.8
+	await plano(longe, rosto, longe - lado_j * 0.5 + porta_dir * -0.3, rosto, 5.0)
 	if not vale():
 		return
-
-	# --- 3. corte seco pro abraço, em câmera lenta. A porta já foi (arrancada
-	# fora de quadro, no preto do corte).
-	await escurecer(1.0, 0.7)
-	if is_instance_valid(jaula.porta):
-		jaula.porta.queue_free()
+	var perto := rosto + porta_dir * 2.4 + Vector3.DOWN * 0.3 + lado_j * 0.25
+	foco(2.5, 3.0, 0.06)
+	await plano(cam.global_position, rosto, perto, rosto, 1.3)
+	if not vale():
+		return
+	await plano(perto, rosto, perto - lado_j * 0.12 + porta_dir * -0.15, rosto, 4.0)
+	if not vale():
+		return
+	# ele na cela: a jaula inteira no alto do pilar, de lado
+	var centro_jaula := jaula.global_position + Vector3.UP * 1.2
+	var cela := centro_jaula + porta_dir * 6.5 + lado_j * 3.5 + Vector3.DOWN * 1.6
+	foco(cela.distance_to(centro_jaula), 6.0, 0.04)
+	await plano(cela, centro_jaula, cela + lado_j * -0.4, centro_jaula, 2.0)
+	if not vale():
+		return
 	if is_instance_valid(folego):
 		folego.forca = 0.0
-	var na_porta: Vector3 = jaula.frente_da_porta(0.75)
-	var abraco_jimmy: Vector3 = jaula.frente_da_porta(0.45)
-	maycow.global_position = na_porta
-	maycow.global_rotation.y = atan2(-porta_dir.x, -porta_dir.z)
-	jimmy.global_position = abraco_jimmy
-	jimmy.tocar(&"abraco", 0.0, LENTO_DO_ABRACO)
-	_tocar(&"cap5/abraco", 0.0, LENTO_DO_ABRACO)
-	foco(2.8, 5.0, 0.05)
-	if filtro:
-		# o abraço: a câmera quieta e a luz esquentando, o resto some no escuro
-		filtro.mao = 0.4
-		filtro.ajustar("luz_tint", Color(1.0, 0.84, 0.66), 3.0)
-		filtro.ajustar("halation", 0.6, 3.0)
-		filtro.ajustar("vignette_amount", 0.6, 3.0)
-	var meio := (na_porta + abraco_jimmy) * 0.5 + Vector3.UP * 1.35
-	# a volta fica do lado de fora da jaula (do lado da praça): de um flanco
-	# até quase de frente, devagar
-	var g0 := atan2(porta_dir.x, porta_dir.z) - deg_to_rad(75.0)
-	plantar(meio + Vector3(sin(g0) * 2.3, 0.25, cos(g0) * 2.3), meio)
-	escurecer(0.0, 1.2)
-	await fase(7.0, func(k: float) -> void:
-		var g := g0 + deg_to_rad(45.0) * suave(k)
-		var r := 2.3 - 0.55 * k
-		plantar(meio + Vector3(sin(g) * r, 0.25 - 0.18 * k, cos(g) * r), meio))
-	if not vale():
-		return
+	if is_instance_valid(jaula.porta):
+		jaula.porta.queue_free()
 
 	# --- 5. os dois vão embora juntos, pela ponte por onde ele chegou
 	# lambda copia variável local: a flag vai num Dictionary
 	var feito := {"apagando": false}
-	await escurecer(1.0, 0.6)
+	await escurecer(1.0, 0.4)
 	var ida := Vector3(0.0, 0.0, 1.0)
 	var m0 := PONTE_DE + Vector3(-0.55, 0.0, 0.0)
 	var j0 := PONTE_DE + Vector3(0.55, 0.0, 0.0)
@@ -163,15 +151,16 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	if filtro:
 		filtro.mao = 1.4
 	escurecer(0.0, 0.8)
-	await fase(6.0, func(k: float) -> void:
-		var anda := ida * (PASSO * 6.0 * k)
+	await fase(9.0, func(k: float) -> void:
+		var anda := ida * (PASSO * 9.0 * k)
 		maycow.global_position = m0 + anda
 		jimmy.global_position = j0 + anda
 		var meio_ponte := (maycow.global_position + jimmy.global_position) * 0.5
 		plantar(meio_ponte - ida * (4.5 + 1.5 * k) + Vector3.UP * (1.9 + 0.8 * k), meio_ponte + Vector3.UP * 1.1 + ida * 3.0)
-		if k > 0.62 and not feito["apagando"]:
+		# (2026-12-09) o fade bem lento, desde o começo da caminhada
+		if k > 0.15 and not feito["apagando"]:
 			feito["apagando"] = true
-			escurecer(1.0, 2.0))
+			escurecer(1.0, 7.0))
 	await escurecer(1.0, 0.3)
 	GlobalUtils.parar_musica(2.0)
 	# a tela já está no preto: quem troca de cena é a arena

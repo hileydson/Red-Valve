@@ -162,6 +162,7 @@ func _physics_process(delta: float) -> void:
 # ================================================================ a intro
 
 func _cutscene() -> void:
+	_assentar_no_degrau_de_cima()
 	var c = CutsceneIntro.new()
 	c.name = "cutscene_leo_intro"
 	arena.add_child(c)
@@ -175,6 +176,60 @@ func _cutscene() -> void:
 	if ResourceLoader.exists(MUSICA):
 		GlobalUtils.tocar_musica(MUSICA, MUSICA_VOLUME, 1.2)
 	leo.comecar_luta(_jogador)
+
+
+## (2026-12-09) O pouso vem de um heightmap da serra de blocos do topo da
+## ruína e caía no meio de um degrau, com ele agachado no vão. Aqui, com a
+## física já montada, ele sobe pro DEGRAU MAIS ALTO perto do pouso: o ponto
+## mais alto num raio de 1,8 m cujo chão é plano em volta (raios pra baixo).
+const RAIO_DO_DEGRAU := 1.8
+const PASSO_DO_DEGRAU := 0.2
+const FOLGA_DO_PLANO := 0.3
+
+func _assentar_no_degrau_de_cima() -> void:
+	if not is_instance_valid(leo) or arena == null:
+		return
+	var espaco := arena.get_world_3d().direct_space_state
+	var excluir: Array[RID] = [leo.get_rid()]
+	if is_instance_valid(_jogador):
+		excluir.append(_jogador.get_rid())
+	var base := leo.global_position
+	var altura := func(x: float, z: float) -> float:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(x, base.y + 3.0, z), Vector3(x, base.y - 4.0, z))
+		q.exclude = excluir
+		var r := espaco.intersect_ray(q)
+		if r.is_empty() or (r["normal"] as Vector3).y < 0.8:
+			return NAN
+		return float((r["position"] as Vector3).y)
+	var melhor := Vector3.INF
+	var n := int(RAIO_DO_DEGRAU / PASSO_DO_DEGRAU)
+	for i in range(-n, n + 1):
+		for j in range(-n, n + 1):
+			var x := base.x + i * PASSO_DO_DEGRAU
+			var z := base.z + j * PASSO_DO_DEGRAU
+			if Vector2(x - base.x, z - base.z).length() > RAIO_DO_DEGRAU:
+				continue
+			var y: float = altura.call(x, z)
+			if is_nan(y) or (melhor != Vector3.INF and y < melhor.y - 0.02):
+				continue
+			var plano := true
+			for d in [Vector2(FOLGA_DO_PLANO, 0), Vector2(-FOLGA_DO_PLANO, 0),
+					Vector2(0, FOLGA_DO_PLANO), Vector2(0, -FOLGA_DO_PLANO)]:
+				var yv: float = altura.call(x + d.x, z + d.y)
+				if is_nan(yv) or absf(yv - y) > 0.06:
+					plano = false
+					break
+			if not plano:
+				continue
+			var p := Vector3(x, y, z)
+			# mesma altura: fica com o mais perto do pouso original
+			if melhor == Vector3.INF or y > melhor.y + 0.02 \
+					or Vector2(x - base.x, z - base.z).length() < Vector2(melhor.x - base.x, melhor.z - base.z).length():
+				melhor = p
+	if melhor == Vector3.INF:
+		return
+	poleiro_da_intro = melhor
+	leo.empoleirar(melhor, CENTRO)
 
 
 # ================================================================ os comuns

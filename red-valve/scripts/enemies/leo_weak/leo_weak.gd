@@ -197,6 +197,11 @@ func _montar_clipes() -> void:
 		a.loop_mode = Animation.LOOP_LINEAR if nome in LACOS else Animation.LOOP_NONE
 		if nome == "no_ar":
 			a.loop_mode = Animation.LOOP_PINGPONG
+		# (2026-12-09) o agachado da intro não fechava o laço: os trancos de
+		# cabeça e mão do gerador seguem o relógio, não o ciclo de 2,8 s, e o
+		# fim pulava pro começo
+		if nome == "empoleirado":
+			_fechar_laco(a, 0.7)
 		if not nome in COM_RAIZ:
 			_tirar_raiz(a)
 		lib.add_animation(nome, a)
@@ -238,6 +243,34 @@ func _andar_no_passo(clipe: String, vel_m_s: float) -> void:
 		_tocar(clipe, 0.2, 1.0)
 	if anim:
 		anim.speed_scale = v
+
+
+## Mistura o fim do clipe de volta na pose do começo (os últimos `janela`
+## segundos), pra o laço emendar sem pulo.
+static func _fechar_laco(a: Animation, janela: float) -> void:
+	var fim := a.length
+	for tr in a.get_track_count():
+		var tipo := a.track_get_type(tr)
+		if tipo != Animation.TYPE_ROTATION_3D and tipo != Animation.TYPE_POSITION_3D \
+				and tipo != Animation.TYPE_SCALE_3D:
+			continue
+		var n := a.track_get_key_count(tr)
+		if n < 2:
+			continue
+		var inicio = a.track_get_key_value(tr, 0)
+		for k in n:
+			var t := a.track_get_key_time(tr, k)
+			if t < fim - janela:
+				continue
+			var w := smoothstep(0.0, 1.0, (t - (fim - janela)) / janela)
+			var v = a.track_get_key_value(tr, k)
+			if tipo == Animation.TYPE_ROTATION_3D:
+				a.track_set_key_value(tr, k, (v as Quaternion).slerp(inicio as Quaternion, w))
+			else:
+				a.track_set_key_value(tr, k, (v as Vector3).lerp(inicio as Vector3, w))
+		# um quadro exatamente no fim, igual ao começo
+		if absf(a.track_get_key_time(tr, n - 1) - fim) > 0.001:
+			a.track_insert_key(tr, fim, inicio)
 
 
 # ================================================================== a cutscene

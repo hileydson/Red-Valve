@@ -130,6 +130,8 @@ var _na_palma := false
 ## Nas pancadas a mão esquerda segue a palma direita (`_colar_amuleto`).
 var _golpeando := false
 var _altura_do_golpe := 0.13
+## Pra onde a câmera olha nas pancadas (fixo: ver `_passo_3_quebrar`).
+var _mira_do_golpe := Vector3.ZERO
 var _preto: ColorRect
 var _camada: CanvasLayer
 var _olho := Vector3.ZERO
@@ -314,10 +316,14 @@ func _passo_3_quebrar() -> void:
 	_mexer(_pose_esq, "peso", 1.0, 0.5, 0.08)
 	_mexer(self, "_altura_do_golpe", ALTURA_ARMADO, 0.55, 0.05)
 	fp.tocar(&"defesa", 0.0, 0.3)
-	fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06)), 3.2, 3.2)
+	# (2026-12-09) Nas pancadas a câmera NÃO gira, só treme: o ponto pra onde
+	# ela olha é fixado aqui, uma vez. Antes cada pancada mirava num ponto
+	# medido da câmera do quadro (`_no_espaco_da_camera`), que já tinha se
+	# mexido — e a câmera ia correndo atrás, girando.
+	_mira_do_golpe = _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06))
+	fp.mirar(_olho, _mira_do_golpe, 3.2, 3.2)
 	await _real(0.65)
 	# o fôlego pesa: a câmera respira mais forte enquanto ele bate
-	create_tween().tween_property(fp, "respiro", 2.6, 0.8)
 	for g in GOLPES:
 		var raiva := float(g) / float(GOLPES - 1)
 		# (2026-12-07: "muito duro") nenhuma pancada é igual: a altura, o tempo
@@ -327,8 +333,6 @@ func _passo_3_quebrar() -> void:
 		var arma := create_tween()
 		arma.tween_property(self, "_altura_do_golpe", alto, armar) \
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		# a cabeça sobe um tiquinho junto com o braço
-		fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.025, -0.06)), 5.0, 5.0)
 		await _real(armar * 0.65)
 		_som(SONS + "esforco_%d.ogg" % ESFORCO_DO_GOLPE[g % ESFORCO_DO_GOLPE.size()],
 			-4.0 + raiva * 3.0, randf_range(0.95, 1.03))
@@ -360,12 +364,12 @@ func _passo_3_quebrar() -> void:
 	create_tween().tween_property(self, "_balanco_forca", 1.0, 1.0)
 
 
-## A cabeça vai junto com a pancada: desce num tranco e volta devagar.
+## A cabeça vai junto com a pancada: desce num tranco e volta devagar — só a
+## posição; o olhar fica no mesmo ponto (sem girar nem rolar).
 func _cabeca_no_golpe(raiva: float) -> void:
-	var baixo := _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, -0.06 - 0.04 * raiva, -0.06))
-	fp.mirar(_olho + Vector3.DOWN * (0.015 + 0.01 * raiva), baixo, 14.0, 16.0, randf_range(-0.05, 0.05))
+	fp.mirar(_olho + Vector3.DOWN * (0.015 + 0.01 * raiva), _mira_do_golpe, 14.0, 16.0)
 	await _real(0.12)
-	fp.mirar(_olho, _no_espaco_da_camera(PULSO_BATE + Vector3(-0.02, 0.0, -0.06)), 3.0, 3.0)
+	fp.mirar(_olho, _mira_do_golpe, 3.0, 3.0)
 
 
 # ============================================================ a transformação

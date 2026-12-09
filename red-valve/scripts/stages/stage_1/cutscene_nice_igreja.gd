@@ -18,6 +18,8 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 
 const SOM_PORTA := "res://assets/sounds/igreja/tapa_chao.ogg"
 const SOM_SINO := "res://assets/sounds/cenarios/sino.ogg"
+## (2026-12-09) O suspense de abertura (`tools/audio/gerar_sons_nice_ajustes.py`).
+const SOM_SUSPENSE := "res://assets/sounds/igreja/suspense_praca.ogg"
 
 ## Onde o Maycow anda (pela praça, paralelo à fachada, rumo ao -Z) e para.
 const MAYCOW_DE := Vector3(566.0, 0.0, -301.5)
@@ -47,6 +49,7 @@ var _luz_rosto: OmniLight3D
 
 func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	travar(dono, jogador, 52.0)
+	_tocar_som(SOM_SUSPENSE, -3.0, 1.0)
 	await escurecer(1.0, 0.4)
 	_posicionar()
 	_luz_da_porta()
