@@ -27,6 +27,7 @@ signal morreu
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 const FiltroCinema := preload("res://scripts/cutscenes/filtro_cinema.gd")
 const Poderes := preload("res://scripts/enemies/pastor/pastor_poderes.gd")
+const CabecaSolta := preload("res://scripts/enemies/grizzolito/cabeca_solta.gd")
 
 ## Por forma: vida, velocidades, dano de cada golpe, altura da cápsula.
 const FORMAS := [
@@ -79,6 +80,9 @@ var _na_arena := false
 var _avisou_amuleto := false
 var _acertos_no_piso := 0
 var _rel_voadora := 0.0
+## (2026-12-09) Velocidade com que ele anda enquanto está ocupado: sem cabeça,
+## indo buscar ela (`cabeca_solta.gd`). Zero = fica no lugar.
+var passo_ocupado := Vector3.ZERO
 
 ## VOADORA E DASH (2026-12-03):
 ## - antes de saltar ele AVISA (para, ruge, clarao vermelho) por AVISO_VOADORA s;
@@ -124,6 +128,13 @@ func _ready() -> void:
 					ap.get_animation(clipe).loop_mode = Animation.LOOP_LINEAR
 	_trocar_forma(0)
 	player = get_tree().get_first_node_in_group("player")
+	# na luta da escola a cabeça dele vive caindo (só lá; na arena não)
+	var cena := get_tree().current_scene
+	if cena and cena.scene_file_path.contains("escola"):
+		var cabeca = CabecaSolta.new()
+		cabeca.name = "cabeca_solta"
+		add_child(cabeca)
+		cabeca.preparar(self)
 
 
 func comecar() -> void:
@@ -269,6 +280,9 @@ func _physics_process(delta: float) -> void:
 		# a voadora anda pra frente sozinha; o resto fica no lugar
 		if _rel_voadora > 0.0:
 			_rel_voadora -= delta
+		elif passo_ocupado != Vector3.ZERO:
+			velocity.x = passo_ocupado.x
+			velocity.z = passo_ocupado.z
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
 			velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
