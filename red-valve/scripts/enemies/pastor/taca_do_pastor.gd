@@ -19,6 +19,8 @@ const PERFIL := [
 ]
 ## Onde o sangue fica (o nível dentro do bojo).
 const NIVEL := 0.255
+## O pé da taça em relação ao osso da mão esquerda, no espaço da mão (metros).
+const ENCAIXE_NA_MAO := Vector3(0.073, 0.035, 0.039)
 
 var pose = null
 var _voando := false
@@ -59,8 +61,10 @@ func _process(_delta: float) -> void:
 	var mao: Vector3 = pose.mao_esq_mundo
 	if mao == Vector3.ZERO:
 		return
-	# em pé na palma: a mão segura a haste, o bojo pra cima
-	global_position = mao + Vector3.DOWN * 0.07
+	# em pé no punho: a haste passa por dentro dos dedos fechados, o bojo pra
+	# cima. O encaixe é medido no giro da mão (2026-12-09: preso só ao pulso,
+	# a haste ficava atrás dos dedos e o pé aparecia do lado de dentro).
+	global_position = mao + pose.mao_esq_base * ENCAIXE_NA_MAO
 	global_basis = Basis.IDENTITY
 
 

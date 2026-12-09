@@ -739,8 +739,12 @@ func conversa_na_oficina() -> bool:
 ## O amuleto quebrado: no Capítulo 5, do lado de fora da igreja até levar o
 ## Jimmy ao hospital, o Maycow é o parasita e não volta a ser o normal. Toda
 ## cena que punha `is_maycow_normal = true` pergunta isto antes.
+## (2026-12-09) Até o resgate do Jimmy: na oficina, logo depois, ele destrói o
+## amuleto e volta ao normal (`cutscene_amuleto_destruido.gd`), e o jogador
+## da oficina já nasce o normal (o amaldiçoado da chegada é um dublê).
 func maycow_amaldicoado() -> bool:
-	return feito(CAP5_AMALDICOADO) and not levando_jimmy() and not feito(CAP5_FIM)
+	return feito(CAP5_AMALDICOADO) and not feito(CAP5_JIMMY_RESGATADO) and not levando_jimmy() \
+		and not feito(CAP5_FIM)
 
 
 ## A cena do amuleto quebrado ainda não aconteceu (acabou de sair da igreja).

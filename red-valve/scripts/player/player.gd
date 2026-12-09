@@ -1745,6 +1745,10 @@ func _ready():
 	# (o modelo sai daqui, antes do _ready da cena)
 	if Eventos.maycow_amaldicoado():
 		GlobalEvents.is_maycow_normal = false
+	# (2026-12-09) de volta da arena 3, na oficina: quem chega amaldiçoado é um
+	# dublê; o jogador já é o normal que fica depois do amuleto destruído
+	elif Eventos.conversa_na_oficina():
+		GlobalEvents.is_maycow_normal = true
 	_sincroniza_flags_de_teste()
 	_configurar_lanterna()
 	_lanterna_ao_entrar.call_deferred()

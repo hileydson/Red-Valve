@@ -31,6 +31,7 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 ## acima do galpão, longe de tudo.
 
 const CorpoDoMaycow := preload("res://scripts/cutscenes/corpo_do_maycow.gd")
+const AmuletoDestruido := preload("res://scripts/cutscenes/cutscene_amuleto_destruido.gd")
 const AtorJimmy := preload("res://scripts/npcs/jimmy/ator_jimmy.gd")
 const AtorDrizzi := preload("res://scripts/npcs/drizzi/ator_drizzi.gd")
 const JaulaDoJimmy := preload("res://scripts/stages/battlefield/jaula_do_jimmy.gd")
@@ -50,6 +51,11 @@ const MODELO_MAYCOW_NORMAL := "res://assets/3d_model/player/Maycow Lopes/maycow_
 const MODELO_GRIZZOLITO := "res://assets/3d_model/enemies/anti_lopes_members/grizzolito/grizzolito.glb"
 const MODELO_PARASITA := "res://assets/3d_model/player/Maycow Lopes/maycow_lopes.glb"
 const CLIPES_PARASITA_CAP4 := "res://assets/3d_model/npc/capitulo_4/maycow_parasita_clipes.glb"
+## (2026-12-09) Quem sai da red valve é o Maycow Amaldiçoado: um dublê com o
+## andar da arena 3 (`npc/capitulo_5/maycow_parasita_clipes.glb`) e o braço em
+## chamas. Ele destrói o amuleto e volta a ser o normal antes de contar tudo.
+const CLIPES_PARASITA_CAP5 := "res://assets/3d_model/npc/capitulo_5/maycow_parasita_clipes.glb"
+const PASSO_AMALDICOADO := 1.3
 
 ## Onde os dois conversam: o miolo livre do galpão, entre a red valve e a
 ## porta da rua (o chão sai de um raio).
@@ -83,6 +89,7 @@ var _proximo_cam: Dictionary = {}
 var _no_palco := false
 var _tempo := 0.0
 var _chao_y := PISO
+var _amaldicoado: Node3D
 
 
 func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
@@ -101,6 +108,9 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	cena.add_child(jimmy)
 	jimmy.visible = false
 	await _chegada()
+	if not vale():
+		return
+	await _amuleto_destruido()
 	if not vale():
 		return
 
@@ -178,23 +188,88 @@ func _chegada() -> void:
 	await esperar(1.6)
 
 
-## O jogador anda sozinho da boca da red valve até o lugar dele.
+## O Maycow Amaldiçoado sai da boca da red valve e anda até o lugar dele (um
+## dublê: o jogador, o Maycow normal, espera escondido lá até a volta ao normal).
 func _maycow_sai(alvo: Vector3) -> void:
-	esconder_modelo(false)
+	_por_player(alvo, jimmy.global_position)
+	var de := porta.global_position + (alvo - porta.global_position).normalized() * 0.8
+	de.y = alvo.y
+	_amaldicoado = _montar_amaldicoado()
+	_amaldicoado.global_position = de
 	clarao(0.3, 0.4)
-	player.cutscene_set_auto_walk(true)
-	var limite := 9.0
-	while limite > 0.0 and vale():
+	var ap := _amaldicoado.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap and ap.has_animation(&"cap5/andar"):
+		ap.play(&"cap5/andar")
+	var d := alvo - de
+	_amaldicoado.global_rotation.y = atan2(d.x, d.z)
+	var dur := maxf(d.length() / PASSO_AMALDICOADO, 0.3)
+	var t := 0.0
+	while t < dur and vale() and is_instance_valid(_amaldicoado):
 		await get_tree().process_frame
-		limite -= get_process_delta_time()
-		var m := _modelo_pos()
-		var d := Vector3(alvo.x - m.x, 0.0, alvo.z - m.z)
-		if d.length() < 0.35:
-			break
-		player.global_rotation.y = atan2(-d.x, -d.z)
-	if is_instance_valid(player):
-		player.cutscene_set_auto_walk(false)
-		player.velocity = Vector3.ZERO
+		t += get_process_delta_time()
+		_amaldicoado.global_position = de.lerp(alvo, clampf(t / dur, 0.0, 1.0))
+	if is_instance_valid(_amaldicoado) and ap and ap.has_animation(&"Listening_Gesture"):
+		var olha := jimmy.global_position - alvo
+		_amaldicoado.global_rotation.y = atan2(olha.x, olha.z)
+		ap.play(&"Listening_Gesture", 0.4)
+
+
+func _montar_amaldicoado() -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "maycow_amaldicoado_chegada"
+	cena.add_child(raiz)
+	var modelo := (load(MODELO_PARASITA) as PackedScene).instantiate() as Node3D
+	raiz.add_child(modelo)
+	var ap := modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap:
+		var fonte := (load(CLIPES_PARASITA_CAP5) as PackedScene).instantiate()
+		var origem := fonte.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if origem and origem.has_animation(&"andar"):
+			var lib := AnimationLibrary.new()
+			var a := (origem.get_animation(&"andar") as Animation).duplicate() as Animation
+			a.loop_mode = Animation.LOOP_LINEAR
+			lib.add_animation(&"andar", a)
+			ap.add_animation_library(&"cap5", lib)
+		fonte.free()
+		if ap.has_animation(&"Listening_Gesture"):
+			ap.get_animation(&"Listening_Gesture").loop_mode = Animation.LOOP_LINEAR
+	var sk := modelo.find_child("Skeleton3D", true, false) as Skeleton3D
+	var malha := modelo.find_child("char1", true, false) as Node3D
+	if sk and malha:
+		var fogo = FOGO.instantiate()
+		fogo.name = "fogo_braco_esquerdo"
+		fogo.mask_skeleton = sk
+		fogo.mask_bone_from = "LeftArm"
+		fogo.mask_bone_to = "LeftHand"
+		fogo.flame_opacity = 0.3
+		fogo.fade_in = 0.2
+		malha.add_child(fogo)
+		fogo.ignite(malha)
+	return raiz
+
+
+## (2026-12-09) Antes de contar: em primeira pessoa ele destrói o amuleto, e
+## em terceira volta a ser o Maycow normal (`cutscene_amuleto_destruido.gd`).
+func _amuleto_destruido() -> void:
+	var onde := Vector3(MAYCOW_AQUI.x, _chao_y, MAYCOW_AQUI.z)
+	jimmy.olhar_para(onde)
+	jimmy.tocar(&"parado", 0.4)
+	escurecer(1.0, 0.35)
+	await esperar(0.4)
+	if is_instance_valid(_amaldicoado):
+		_amaldicoado.queue_free()
+	_amaldicoado = null
+	var c = AmuletoDestruido.new()
+	c.name = "cutscene_amuleto_destruido"
+	add_child(c)
+	escurecer(0.0, 0.01)
+	await c.rodar_na_oficina(cena, player, onde, jimmy.cabeca())
+	c.queue_free()
+	if not vale():
+		return
+	_por_player(onde, jimmy.global_position)
+	esconder_modelo(false)
+	cam.make_current()
 
 
 ## Gira os dois de frente um pro outro.

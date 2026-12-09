@@ -60,6 +60,8 @@ const POSE_LANCAR := [
 ## fora do modifier o Skeleton3D devolve a pose de antes dele (ver o sinal
 ## `modification_processed`).
 var mao_esq_mundo := Vector3.ZERO
+## O giro da mão esquerda no mundo, depois da pose (a taça se encaixa por ele).
+var mao_esq_base := Basis.IDENTITY
 var mao_dir_mundo := Vector3.ZERO
 var cabeca_mundo := Vector3.ZERO
 var peito_mundo := Vector3.ZERO
@@ -127,6 +129,8 @@ func _process_modification() -> void:
 			["Spine", "peito_mundo"]]:
 		if _ossos.has(par[0]):
 			set(par[1], xf * sk.get_bone_global_pose(int(_ossos[par[0]])).origin)
+	if _ossos.has("LeftHand"):
+		mao_esq_base = (xf.basis * sk.get_bone_global_pose(int(_ossos["LeftHand"])).basis).orthonormalized()
 
 
 func _aplicar(sk: Skeleton3D, pose: Array, peso: float, eixos: Dictionary) -> void:

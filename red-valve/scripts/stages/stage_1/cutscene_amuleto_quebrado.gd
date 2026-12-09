@@ -159,6 +159,22 @@ var _recuo := 0.0
 
 
 func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
+	_preparar(dono, jogador)
+	await _passo_1_maos_na_chuva()
+	await _passo_2_amuleto()
+	await _passo_3_quebrar()
+	await _passo_3b_transformar()
+	await _passo_4_fogo()
+	await _passo_5_olhar()
+	await _passo_6_terceira_pessoa()
+	_terminar()
+
+
+## Tudo o que a cena monta antes do primeiro passo: o corpo do jogador fora, a
+## camada preta, a câmera de primeira pessoa com as mãos e as poses delas. A
+## cena do amuleto destruído (`cutscene_amuleto_destruido.gd`, na oficina) usa
+## a mesma montagem, sem a chuva.
+func _preparar(dono: Node3D, jogador: CharacterBody3D, com_chuva: bool = true) -> void:
 	cidade = dono
 	player = jogador
 	GlobalEvents.in_cutscene = true
@@ -222,16 +238,8 @@ func rodar(dono: Node3D, jogador: CharacterBody3D) -> void:
 	# o amuleto e o fogo colam na mão logo depois da pose (ver pose_da_mao_fp)
 	_pose_dir.modification_processed.connect(_colar_amuleto)
 	_pose_esq.modification_processed.connect(_seguir_o_fogo)
-	_chuva_nas_maos()
-
-	await _passo_1_maos_na_chuva()
-	await _passo_2_amuleto()
-	await _passo_3_quebrar()
-	await _passo_3b_transformar()
-	await _passo_4_fogo()
-	await _passo_5_olhar()
-	await _passo_6_terceira_pessoa()
-	_terminar()
+	if com_chuva:
+		_chuva_nas_maos()
 
 
 # ============================================================ os passos
