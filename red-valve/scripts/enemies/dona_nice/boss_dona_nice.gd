@@ -42,6 +42,9 @@ const TEMPO_SURGINDO := 0.6
 const LIMITE_X := 5.5
 const LIMITE_Z := Vector2(5.5, 31.0)
 const TELEPORTE := preload("res://scripts/effects/teleporte_dona_nice.gd")
+## Abaixo de 60% do sangue ela arranca a própria perna e passa a andar de
+## muleta e a atirar sangue ácido com ela (ver o script).
+const PernaArrancada := preload("res://scripts/enemies/dona_nice/perna_arrancada.gd")
 
 @export var enemy_name: String = "IGR_BOSS_NOME"
 ## Lido pelo agarrao (player_grab.gd).
@@ -74,6 +77,10 @@ var _relogio := 0.0
 var _prox_teleporte := 0.0
 ## No meio do teleporte: parada, e tiro nao pega.
 var _teleportando := false
+var _perna: PernaArrancada
+## O sangue cruzou o limiar: arranca a perna assim que estiver livre (fora do
+## agarrao e do teleporte).
+var _perna_pendente := false
 
 @onready var visual: Node3D = $visual
 @onready var som_passos: AudioStreamPlayer3D = $sons/passos
@@ -120,6 +127,10 @@ func _ready() -> void:
 	_voz.volume_db = 2.0
 	_voz.position = Vector3.UP * 1.6
 	add_child(_voz)
+	_perna = PernaArrancada.new()
+	_perna.name = "perna_arrancada"
+	add_child(_perna)
+	_perna.preparar(self)
 
 
 ## Liga a caca (chamado pela igreja quando a cutscene termina).
@@ -156,6 +167,20 @@ func _physics_process(delta: float) -> void:
 
 	var jogador := _jogador()
 	if jogador == null:
+		move_and_slide()
+		return
+
+	if _perna_pendente:
+		_perna_pendente = false
+		_cambaleando = 0.0
+		som_passos.stop()
+		_perna.arrancar()
+	# de uma perna só a IA é a da perna arrancada (sem agarrao nem teleporte)
+	if _perna.ocupada or _perna.ativa:
+		if not _perna.ocupada:
+			if _relogio > _prox_resmungo:
+				_resmungar()
+			_perna.ia(delta, jogador)
 		move_and_slide()
 		return
 
@@ -300,6 +325,11 @@ func take_damage(amount: int) -> void:
 	if current_health <= 0:
 		_morrer()
 		return
+	if _perna.pronta() and not _perna.ativa and not _perna.ocupada \
+			and float(current_health) < float(max_health) * PernaArrancada.LIMIAR:
+		_perna_pendente = true
+	if _perna.ativa or _perna.ocupada or _perna_pendente:
+		return
 	if _tiros % TIROS_POR_CAMBALEIO == 0 and not _agarrada:
 		_ultimo_clipe = &""
 		_tocar(&"dano", 0.08)
@@ -394,6 +424,7 @@ func _morrer() -> void:
 	if is_instance_valid(_voz):
 		_voz.stop()
 	baba.emitting = false
+	_perna.morreu()
 	_ultimo_clipe = &""
 	_tocar(&"morrer", 0.15)
 	morreu.emit()
