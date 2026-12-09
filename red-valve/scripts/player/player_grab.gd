@@ -259,6 +259,8 @@ func _sequencia(inimigo: Node3D) -> void:
 	# --- agarrou ---
 	_atacar_inimigo(inimigo)
 	_gritar_no_agarrao(inimigo, tipo)
+	if tipo != "mordida":
+		_grunhido_do_maycow(-1.0, randf_range(0.9, 1.0))
 	var preso := olho + frente * 0.16 + Vector3.UP * 0.16
 	fp.tocar(&"agarrado")
 	fp.mirar(preso, _cabeca(inimigo), 7.0, 8.0, 0.045)
@@ -306,8 +308,50 @@ func _som_da_cena(caminho: String, volume: float, tom: float) -> void:
 func _voz_do_bicho(inimigo: Node3D, tipo: String) -> void:
 	# só as criaturas (`criatura.gd`): o `falar` do Leo e do Pastor é outro
 	# (o `enemy.gd` também tem `frente_no_menos_z` e não fala: erro no agarrão)
-	if is_instance_valid(inimigo) and inimigo.get("frente_no_menos_z") == true and inimigo.has_method("falar"):
+	if _eh_criatura(inimigo):
 		inimigo.call("falar", tipo, 4.0)
+
+
+func _eh_criatura(inimigo: Node3D) -> bool:
+	return is_instance_valid(inimigo) and inimigo.get("frente_no_menos_z") == true \
+		and inimigo.has_method("falar")
+
+
+## O ESFORÇO DO BICHO (2026-12-09: "o Husk não faz som de monstro quando
+## agarra o Maycow... algo de esforço ao jogar ele longe"): criatura usa a
+## própria voz; quem tem rosnado na cena (o Husk: `growl_1`/`growl_2`) solta
+## um deles mais grave; o resto, um dos gritos de monstro do jogo.
+func _esforco_do_bicho(inimigo: Node3D, volume: float, tom: float) -> void:
+	if not is_instance_valid(inimigo):
+		return
+	if _eh_criatura(inimigo):
+		inimigo.call("falar", "ataque", volume)
+		return
+	var vozes: Array[AudioStream] = []
+	for nome in ["growl_2", "growl_1", "growl_3"]:
+		var no := inimigo.get_node_or_null(nome)
+		if no is AudioStreamPlayer3D and no.stream != null:
+			vozes.append(no.stream)
+	if not vozes.is_empty():
+		_som_do_stream(vozes.pick_random(), volume, tom)
+		return
+	_som_da_cena(String(GRITOS_DE_MONSTRO.pick_random()), volume, tom * 0.85)
+
+
+func _som_do_stream(stream: AudioStream, volume: float, tom: float) -> void:
+	var a := AudioStreamPlayer.new()
+	a.stream = stream
+	a.volume_db = volume
+	a.pitch_scale = tom
+	a.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().root.add_child(a)
+	a.play()
+	a.finished.connect(a.queue_free)
+
+
+## O Maycow grunhe: preso, voando e no chão (os mesmos grunhidos da mordida).
+func _grunhido_do_maycow(volume: float, tom: float) -> void:
+	_som_da_cena(SOM_ESFORCO % randi_range(1, 6), volume, tom)
 
 
 func _ramo_mordida(fp: Node3D, inimigo: Node3D, preso: Vector3, frente: Vector3) -> void:
@@ -535,6 +579,8 @@ func _ramo_arremesso(fp: Node3D, inimigo: Node3D, frente: Vector3) -> void:
 	# cena olhando para o asfalto. Um ponto acima da cabeca dele deixa o
 	# angulo em ~45 graus — da' para ver quem esta segurando.
 	fp.tocar(&"arremesso")
+	_esforco_do_bicho(inimigo, 1.0, randf_range(0.78, 0.88))
+	_grunhido_do_maycow(1.0, randf_range(1.0, 1.08))
 	var alto := _olho() + Vector3.UP * 1.15 + frente * 0.25
 	var olhar_alto := _cabeca(inimigo) + Vector3.UP * 0.8
 	await _viajar(fp, fp.global_position, alto, _cabeca(inimigo), olhar_alto,
@@ -546,6 +592,8 @@ func _ramo_arremesso(fp: Node3D, inimigo: Node3D, frente: Vector3) -> void:
 	# 2) O voo. O olhar fica preso no inimigo enquanto o corpo se afasta: e' o
 	# que da a leitura de "fui jogado", e nao de "a camera andou pra tras".
 	fp.tocar(&"queda")
+	_esforco_do_bicho(inimigo, 3.0, randf_range(0.7, 0.8))
+	_grunhido_do_maycow(2.0, randf_range(1.1, 1.18))
 	var no_ar := chao + Vector3.UP * (alt_olho + _altura_do_corpo + 0.4)
 	await _viajar(fp, alto, no_ar, olhar_alto, _cabeca(inimigo) + Vector3.UP * 0.3,
 			0.42, -0.28, -0.95, Tween.TRANS_QUAD, Tween.EASE_IN)
@@ -558,6 +606,7 @@ func _ramo_arremesso(fp: Node3D, inimigo: Node3D, frente: Vector3) -> void:
 	var caido := chao + Vector3.UP * ALTURA_CAIDO
 	var olhar_chao := chao + frente * 0.55 - Vector3.UP * 0.05
 	fp.tocar(&"chao")
+	_grunhido_do_maycow(3.0, randf_range(0.86, 0.94))
 	fp.plantar(caido, olhar_chao, -0.55)
 	fp.tremer(0.075, 0.5)
 	fp.piscar(Color(0.8, 0.1, 0.08), 0.38, 0.02, 0.45)
@@ -1013,7 +1062,9 @@ func _gritar_no_agarrao(inimigo: Node3D, tipo: String) -> void:
 	if inimigo.has_method("gritar_no_agarrao"):
 		inimigo.call("gritar_no_agarrao")
 		return
-	if inimigo.get("frente_no_menos_z") == true:
+	# (2026-12-09) `frente_no_menos_z` sozinho não diz que é criatura: o
+	# `enemy.gd` também o tem, e o Husk da oficina saía mudo daqui
+	if _eh_criatura(inimigo):
 		if tipo != "mordida":
 			_voz_do_bicho(inimigo, "grito")
 		return

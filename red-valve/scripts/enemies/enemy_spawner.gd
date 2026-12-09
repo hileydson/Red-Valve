@@ -377,12 +377,21 @@ var _seca_limite := -1.0
 const RAIO_CHANCE_PAR := 0.25
 const RAIO_PAR_ESPERA := Vector2(4.0, 9.0)
 var _raio_teto := 1
+## MAIS RAIO (2026-12-09: "aumente a incidência dos inimigos dos raios na
+## cidade: no Capítulo 1 em 20%, do 2 em diante em 40%"): os intervalos dos
+## que vêm no raio e a seca são divididos por isto.
+const RAIO_MAIS_CAP1 := 1.2
+const RAIO_MAIS_DEPOIS := 1.4
+var _raio_mais := 1.0
 
 func _pelo_raio() -> void:
+	_raio_mais = RAIO_MAIS_CAP1 if _capitulo <= Eventos.CAPITULO_1 else RAIO_MAIS_DEPOIS
 	for tipo in _tipos:
 		if String(tipo["nome"]) in SEM_RAIO:
 			continue
 		tipo["raio"] = true
+		tipo["min_intervalo"] = float(tipo["min_intervalo"]) / _raio_mais
+		tipo["max_intervalo"] = float(tipo["max_intervalo"]) / _raio_mais
 		# o raio é o aviso: ele já sai caçando
 		tipo["aproximacao"] = maxf(float(tipo["aproximacao"]), 45.0)
 	# os do raio mais os zumbis
@@ -419,8 +428,8 @@ func _missao_do_jonny() -> void:
 		tipo["raio"] = true
 		tipo["novidade"] = true
 		tipo["max_ativos"] = 1
-		tipo["min_intervalo"] = RAIO_INTERVALO.x / FREQUENCIA
-		tipo["max_intervalo"] = RAIO_INTERVALO.y / FREQUENCIA
+		tipo["min_intervalo"] = RAIO_INTERVALO.x / FREQUENCIA / _raio_mais
+		tipo["max_intervalo"] = RAIO_INTERVALO.y / FREQUENCIA / _raio_mais
 		# ja' cacando: o raio e' o aviso
 		tipo["aproximacao"] = 60.0
 		# o primeiro logo depois de sair, o outro um pouco depois
@@ -445,8 +454,8 @@ func _passo_da_seca(ppos: Vector3, passo: float) -> void:
 			return
 	_seca += passo
 	if _seca_limite < 0.0:
-		_seca_limite = _rng.randf_range(SECA_FAIXA.x, SECA_FAIXA.y) * _ritmo
-	if _seca < (SECA_MAX_MISSAO / FREQUENCIA if _missao else _seca_limite):
+		_seca_limite = _rng.randf_range(SECA_FAIXA.x, SECA_FAIXA.y) * _ritmo / _raio_mais
+	if _seca < (SECA_MAX_MISSAO / FREQUENCIA / _raio_mais if _missao else _seca_limite):
 		return
 	var melhor: Dictionary = {}
 	for tipo in _tipos:

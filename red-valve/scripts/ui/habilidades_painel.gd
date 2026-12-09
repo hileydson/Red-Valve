@@ -328,19 +328,23 @@ func _cartao(id: String, cor: Color) -> PanelContainer:
 	return p
 
 
+## (2026-12-09: "comecei do zero e os itens já estavam com o primeiro nível
+## preenchido") O nível 1 é a BASE — os valores de sempre — e não aparece: um
+## pip por nível que se COMPRA (`nivel_maximo - 1`), e o save novo começa com
+## todos vazios. O pip `i` é o nível `i + 2`.
 func _encher_pips(caixa: HBoxContainer, id: String, cor: Color, lado: int) -> void:
 	for c in caixa.get_children():
 		c.queue_free()
-	var n := Habilidades.nivel(id)
-	for i in Habilidades.nivel_maximo(id):
+	var n := Habilidades.nivel(id) - 1
+	for i in Habilidades.nivel_maximo(id) - 1:
 		var pip := Panel.new()
 		pip.custom_minimum_size = Vector2(lado * 2, lado)
 		var e := StyleBoxFlat.new()
 		e.set_corner_radius_all(3)
 		var cheio := i < n
 		var cor_pip := cor
-		if id == "cogblade" and i > 0:
-			cor_pip = Habilidades.COR_COGBLADE[i]
+		if id == "cogblade":
+			cor_pip = Habilidades.COR_COGBLADE[i + 1]
 		e.bg_color = cor_pip if cheio else Color(0.12, 0.12, 0.15)
 		e.border_color = cor_pip
 		if not cheio and i == n and Habilidades.trancado(id):
@@ -463,7 +467,8 @@ func _atualizar() -> void:
 	var id_sel := String(_itens[_sel])
 	_nome.text = _nome_de(id_sel)
 	_nome.add_theme_color_override("font_color", cor.lerp(Color.WHITE, 0.35))
-	_nivel.text = tr("SKILL_NIVEL") % [Habilidades.nivel(id_sel), Habilidades.nivel_maximo(id_sel)]
+	# o nível 1 é a base: a conta mostrada começa do zero (ver `_encher_pips`)
+	_nivel.text = tr("SKILL_NIVEL") % [Habilidades.nivel(id_sel) - 1, Habilidades.nivel_maximo(id_sel) - 1]
 	_encher_pips(_pips, id_sel, cor, 22)
 	_efeito.text = _texto_efeito(id_sel)
 	_desc.text = _desc_de(id_sel)
@@ -604,7 +609,9 @@ func _comprar() -> void:
 			_encher_pips(pips, id, COR_SUB[SUB_ABAS[_sub]], 14)
 	_atualizar()
 	# o pip novo pipoca
-	var novo := _pips.get_child(Habilidades.nivel(id) - 1) as Control if _pips.get_child_count() >= Habilidades.nivel(id) else null
+	# os pips velhos ainda estão na caixa (queue_free): os novos são os do fim
+	var i_novo := _pips.get_child_count() - (Habilidades.nivel_maximo(id) - 1) + Habilidades.nivel(id) - 2
+	var novo := _pips.get_child(i_novo) as Control if i_novo >= 0 and _pips.get_child_count() > i_novo else null
 	if novo:
 		novo.pivot_offset = novo.custom_minimum_size * 0.5
 		var t := create_tween()

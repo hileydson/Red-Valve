@@ -17,7 +17,13 @@ void fragment() {
     vec2 screen_uv = SCREEN_UV;
     
     // 1. Redução de Resolução
-    vec2 pixelated_uv = floor(screen_uv / pixel_size) * pixel_size;
+    // (2026-12-09) A célula é QUADRADA e tem um número INTEIRO de pixels,
+    // amostrada no centro. Antes ela era `pixel_size` em UV: com 0,001 dava
+    // 1,92 px de largura e 1,08 px de altura em 1080p, a amostra caía cada
+    // hora num ponto diferente do texel e a nitidez oscilava a cada ~24 px —
+    // listras verticais pelo jogo todo.
+    float celula = max(1.0, floor(pixel_size / SCREEN_PIXEL_SIZE.y + 0.5));
+    vec2 pixelated_uv = (floor(FRAGCOORD.xy / celula) + 0.5) * celula * SCREEN_PIXEL_SIZE;
     
     // 2. Efeito Jitter
     vec2 jitter_offset = vec2(

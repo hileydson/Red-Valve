@@ -481,12 +481,21 @@ const SEM_PONTO_NO_MAPA := ["res://scenes/stages/inferno/inferno.tscn",
 	"res://scenes/stages/inferno_2/inferno_2.tscn", "res://scenes/stages/inferno_3/inferno_3.tscn",
 	"res://scenes/stages/inferno_4/inferno_4.tscn"]
 
+## (2026-12-09: "retire as interrogações de itens da escola e do hospital;
+## só mostre quando o player tiver entrado na sala") Nestas cenas a "?" do item
+## só aparece com o lugar dele já descoberto no mapa (`so_descoberto`).
+const SO_DESCOBERTO_EM := ["/stages/escola/", "/stages/hospital/"]
+
 func _ponto_no_mapa() -> void:
 	# a cena dona (no _ready o current_scene ainda pode ser a anterior)
+	var so_descoberto := false
 	var acima := get_parent()
 	while acima:
 		if SEM_PONTO_NO_MAPA.has(acima.scene_file_path):
 			return
+		for trecho in SO_DESCOBERTO_EM:
+			if acima.scene_file_path.contains(trecho):
+				so_descoberto = true
 		acima = acima.get_parent()
 	for c in get_children():
 		if c.get_script() == PontoNoMapa and not c.is_queued_for_deletion():
@@ -494,6 +503,7 @@ func _ponto_no_mapa() -> void:
 	var ponto = PontoNoMapa.new()
 	ponto.tipo = "interrogacao" if ARMAS.has(_id_do_item()) else "item"
 	ponto.sempre_visivel = true
+	ponto.so_descoberto = so_descoberto
 	add_child(ponto)
 
 

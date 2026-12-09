@@ -130,8 +130,11 @@ func _preparar_red_valve() -> void:
 	_red_valve = get_node_or_null("red_valve") as Node3D
 	if _red_valve == null:
 		return
-	# marcada no mapa como a saída da escola (2026-12-05)
-	PontoNoMapa.marcar_red_valve(_red_valve)
+	# marcada no mapa como a saída da escola (2026-12-05) — menos no Capítulo 1
+	# depois da travessia (2026-12-09): a gárgula o devolve por ela ao
+	# calabouço, e o caminho agora é a saída dele, não a red valve
+	if not (Eventos.capitulo_atual() == Eventos.CAPITULO_1 and Eventos.feito(Eventos.CAP1_RED_VALVE)):
+		PontoNoMapa.marcar_red_valve(_red_valve)
 	if Eventos.pode(Eventos.CAP1_RED_VALVE):
 		_red_valve.set("bloqueada", true)
 		_cutscene_armada = true

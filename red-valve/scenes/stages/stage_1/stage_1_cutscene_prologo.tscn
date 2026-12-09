@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" uid="uid://bft8djb3rtxlx" path="res://shaders/post_process/shader_fumaca.tscn" id="3_egmip"]
 [ext_resource type="Shader" uid="uid://b0u6pdfmaoegw" path="res://shaders/battlefield/battlefield.gdshader" id="4_u2vx7"]
 [ext_resource type="Texture2D" uid="uid://bdqwmqfimlx5b" path="res://assets/3d_model/player/hands/hand_reload_0.jpg" id="5_jvut6"]
-[ext_resource type="PackedScene" uid="uid://bhyhnppiawn07" path="res://scenes/configs/pause.tscn" id="6_7mqvj"]
 [ext_resource type="ArrayMesh" uid="uid://ds8haguy3rk28" path="res://assets/3d_model/stage_1/meshes/TREE_SPRUCE_Cube_122.res" id="8_i320c"]
 [ext_resource type="ArrayMesh" uid="uid://5t6rqm6wtxgc" path="res://assets/3d_model/stage_1/meshes/TREE_SPRUCE_Cube_126.res" id="9_aclam"]
 [ext_resource type="Material" uid="uid://c2to67v55oatp" path="res://scenes/player/battle_field/src/materials/grass_01/grass_01.tres" id="10_oc87n"]
@@ -303,8 +302,6 @@ parameters/looping = true
 
 [node name="shader_fumaca" parent="CanvasLayer" unique_id=533863282 instance=ExtResource("3_egmip")]
 material = SubResource("ShaderMaterial_5de2w")
-
-[node name="Pause" parent="." unique_id=2021030410 instance=ExtResource("6_7mqvj")]
 
 [node name="cameras" type="Node3D" parent="." unique_id=969042079]
 visible = false

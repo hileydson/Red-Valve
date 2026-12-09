@@ -460,10 +460,31 @@ static func _reforco_dos_infernos_3_e_4(cena: Node3D) -> void:
 		itens.append(["%s_p%d" % [prefixo, k], p, int(tipo[1]), String(tipo[0])])
 		k += 1
 	itens = _metade_da_pistola(cena, itens)
+	itens = _menos_balas_do_reforco(itens)
 	if CENAS_ITENS_ACESOS.has(cena.scene_file_path):
 		_espalhar_acesos(cena, itens)
 	else:
 		Municao.espalhar(cena, itens, false, true)
+
+
+## MENOS BALAS NOS INFERNOS 3 E 4 (2026-12-09: "diminua a quantidade de packs
+## de balas espalhadas no inferno 3, tem muitas; no inferno 4 pode diminuir em
+## 60%"): das caixas de munição do reforço ficam 2 a cada 5 (as seringas ficam
+## todas). Os ids das que ficam não mudam (o save continua valendo).
+const BALAS_QUE_FICAM := [0, 2]
+
+static func _menos_balas_do_reforco(itens: Array) -> Array:
+	var saida: Array = []
+	var balas := 0
+	for it in itens:
+		var tipo := String(it[3]) if (it as Array).size() > 3 else "municao"
+		if not tipo.begins_with("seringa"):
+			var fica := BALAS_QUE_FICAM.has(balas % 5)
+			balas += 1
+			if not fica:
+				continue
+		saida.append(it)
+	return saida
 
 
 ## INFERNO 3 COM MEIA BALA DE PISTOLA (2026-12-08: "diminua bastante o número

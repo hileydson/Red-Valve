@@ -118,8 +118,10 @@ func _montar_braco(direcao: String) -> Dictionary:
 	return {"painel": painel, "estilo": estilo, "icone": icone, "municao": municao}
 
 
-## Mostra a cruz com `direcao` acesa (a que acabou de ser apertada).
-func mostrar(direcao: String) -> void:
+## Mostra a cruz com `direcao` acesa (a que acabou de ser apertada); vazio
+## mostra sem nenhum braço aceso e sem nome (a saída do inventário, que mostra
+## por um instante como ficaram os atalhos). `tempo` < 0 usa `TEMPO_NA_TELA`.
+func mostrar(direcao: String, tempo: float = -1.0) -> void:
 	for d in ORDEM:
 		_atualizar_braco(d, d == direcao)
 	var item := SaveManager.item_do_atalho(direcao)
@@ -133,7 +135,7 @@ func mostrar(direcao: String) -> void:
 		_tween.kill()
 	_tween = create_tween()
 	_tween.tween_property(_raiz, "modulate:a", 1.0, 0.08)
-	_ate = TEMPO_NA_TELA
+	_ate = TEMPO_NA_TELA if tempo < 0.0 else tempo
 
 
 func _atualizar_braco(direcao: String, aceso: bool) -> void:

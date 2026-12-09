@@ -14,6 +14,7 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 ## porta fechada depois: `porta_escola._presa_por_dentro`.
 
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
+const CorpoDoMaycow := preload("res://scripts/cutscenes/corpo_do_maycow.gd")
 const SOM_BATIDA := "res://assets/sounds/igreja/tapa_chao.ogg"
 const SOM_TRANCA := "res://assets/sounds/igreja/destrancar_porta.ogg"
 const MAPAS := ["res://assets/3d_model/stages/escola/escolamap.json",
@@ -160,12 +161,30 @@ func _a_porta_bate() -> void:
 
 
 ## O susto depois da batida: ele gira pra porta fechada (o +Z, o pátio).
+## (2026-12-09: "ele está girando muito esquisito, faça como a Drizzi no
+## cemitério") O modelo fica ~0,4 m atrás da origem do jogador: girar só o
+## `rotation.y` fazia o corpo dar uma volta num círculo, deslizando parado em
+## 0,7 s. Agora o corpo gira NO LUGAR (a origem anda em volta dele), mais
+## devagar e dando passinhos — o clipe de andar, como o pivô do jogo faz.
+const GIRO_DURACAO := 1.35
+
 func _virar_pra_porta() -> void:
 	var de_giro := player.rotation.y
 	var para_giro := de_giro + angle_difference(de_giro, PI)
-	await fase(0.7, func(k: float) -> void:
-		player.rotation.y = lerpf(de_giro, para_giro, suave(k)))
+	var modelo := player.get_node_or_null(CorpoDoMaycow.MODELO) as Node3D
+	var ancora := modelo.global_position if modelo else player.global_position
+	var corpo = CorpoDoMaycow.assumir(player) if GlobalEvents.is_maycow_normal else null
+	if corpo:
+		corpo.tocar(&"normal/Walking", 0.2, 0.8)
+	await fase(GIRO_DURACAO, func(k: float) -> void:
+		player.rotation.y = lerpf(de_giro, para_giro, suave(k))
+		if modelo:
+			var desvio := modelo.global_position - player.global_position
+			player.global_position = Vector3(ancora.x - desvio.x, player.global_position.y,
+				ancora.z - desvio.z))
 	player.rotation.y = PI
+	if corpo:
+		corpo.soltar()
 	await esperar(0.3)
 
 

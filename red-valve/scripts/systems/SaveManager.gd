@@ -164,7 +164,7 @@ var default_config = {
 	"aim_assist": true,
 	"aim_assist_strength": 0.1, # 0.1 = o mais fraco (o padrao do jogo), 2.0 = bem grudento (menu: 10-200%)
 	"balanco_corrida": true, # a câmera balança leve na corrida do Maycow normal (menu: Gameplay)
-	"balanco_intensidade": 1.0, # 0,05-1,0 do balanço acima (1 = o de sempre, o máximo)
+	"balanco_intensidade": 1.0, # 0,05-1,0 do balanço acima (1 = o máximo; desde 2026-12-09 equivale aos 60% de antes)
 	"cel_shading": false,
 	"cel_shading_intensity": 0.65 # Faixa útil: 0.55 a 0.85 (ver menu de vídeo)
 }

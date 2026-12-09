@@ -15,6 +15,11 @@ extends Node
 ## Aparece mesmo com a área ainda na névoa (a interrogação do calabouço: o mapa
 ## zera, mas o lugar pra onde ir tem de estar marcado).
 @export var sempre_visivel: bool = false
+## (2026-12-09) Só aparece depois que o lugar dele foi descoberto no mapa (a
+## névoa): os itens da escola e do hospital — numa sala, só depois de entrar
+## nela; no corredor, assim que aquele pedaço acende. Vale mais que o
+## `sempre_visivel` e que a regra do "?" aparecer na névoa.
+@export var so_descoberto: bool = false
 ## O pai ANDA (a enfermeira que leva o Maycow pelo hospital): de tempos em
 ## tempos o minimapa refaz os marcadores pra o ponto acompanhar. Os marcadores
 ## guardam a posição de quando nasceram — sem isto o "?" ficaria pra trás.
@@ -69,4 +74,5 @@ static func marcar_red_valve(no_da_porta: Node3D) -> void:
 func dados() -> Dictionary:
 	var p := (get_parent() as Node3D).global_position
 	return {"id": "vivo_%d" % get_instance_id(), "chave": chave, "tipo": tipo,
-		"x": p.x, "z": p.z, "y": p.y, "sempre_visivel": sempre_visivel}
+		"x": p.x, "z": p.z, "y": p.y, "sempre_visivel": sempre_visivel,
+		"so_descoberto": so_descoberto}

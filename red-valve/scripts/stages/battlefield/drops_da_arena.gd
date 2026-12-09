@@ -46,6 +46,8 @@ const PESO := {
 	"granola_ammo": 2.5,
 }
 const CHANCE_NADA := 0.3
+## Quanto sobra da chance de deixar algo no Capítulo 1 antes da primeira arma.
+const FATOR_ANTES_DA_ARMA := 0.25
 ## Ordem em que aparecem na tela.
 const ORDEM := ["pistol_ammo", "shotgun_ammo", "mk3_ammo", "granola_ammo",
 	"seringa_adrenalina", "seringa_magia"]
@@ -83,7 +85,13 @@ static func entregar() -> void:
 
 ## {item: quantidade} do drop de UM inimigo (vazio = não deixou nada).
 static func _sortear() -> Dictionary:
-	if not _um_ficou_sem and randf() < CHANCE_NADA:
+	# (2026-12-09) Capítulo 1 antes da primeira arma de fogo: a chance de
+	# deixar alguma coisa cai 75% (`FATOR_ANTES_DA_ARMA`), cada um por si (sem
+	# a garantia de "só um sai de mãos vazias").
+	if _antes_da_primeira_arma():
+		if randf() >= (1.0 - CHANCE_NADA) * FATOR_ANTES_DA_ARMA:
+			return {}
+	elif not _um_ficou_sem and randf() < CHANCE_NADA:
 		_um_ficou_sem = true
 		return {}
 	var opcoes: Array = ["seringa_adrenalina", "seringa_magia"]
@@ -102,3 +110,12 @@ static func _sortear() -> Dictionary:
 			break
 	var faixa: Array = QUANTIDADE[escolhido]
 	return {escolhido: randi_range(int(faixa[0]), int(faixa[1]))}
+
+
+static func _antes_da_primeira_arma() -> bool:
+	if Eventos.capitulo_atual() != 1:
+		return false
+	for arma in SaveManager.ARMAS_DE_FOGO:
+		if SaveManager.tem_item(String(arma)):
+			return false
+	return true

@@ -3137,8 +3137,11 @@ func head_bob(delta: float):
 ## e dosa (`config.balanco_intensidade`, 1 = o máximo, o balanço de antes).
 ## É somado por DIFERENÇA ao giro da câmera (o que se pôs no quadro anterior
 ## sai antes de entrar o novo): quem mexe no giro dela continua mandando.
-const BALANCO_ROLAGEM := 0.014
-const BALANCO_CABECEIO := 0.007
+## 2026-12-09: o 100% do menu passou a valer o que antes era 60%
+## (`BALANCO_TETO`); o menu continua indo de 5% a 100%.
+const BALANCO_TETO := 0.6
+const BALANCO_ROLAGEM := 0.014 * BALANCO_TETO
+const BALANCO_CABECEIO := 0.007 * BALANCO_TETO
 var _balanco_peso := 0.0
 var _balanco_aplicado := Vector2.ZERO
 var _balanco_camera: Camera3D = null

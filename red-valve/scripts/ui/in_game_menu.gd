@@ -88,6 +88,7 @@ var aba_inicial := -1
 
 const MenuAnima := preload("res://scripts/ui/menu_anima.gd")
 const HudAtalhos := preload("res://scripts/ui/hud_atalhos.gd")
+const ParticulasDaSeringa := preload("res://scripts/ui/particulas_da_seringa.gd")
 var _left_vbox: VBoxContainer
 ## Para animar só o que MUDOU: o slot e a aba da última vez que a tela foi
 ## desenhada (-1 = ainda não desenhou; a abertura tem animação própria).
@@ -978,10 +979,14 @@ func execute_action() -> void:
 	
 	# Usar [0]
 	if action_menu_index == 0 and type == "usable":
+		# de onde as gotas saem: o quadrado do item, medido ANTES de usar (a
+		# última seringa some da grade)
+		var saida := _centro_do_slot()
 		if not SaveManager.usar_item(item_id):
 			# a seringa com o sangue cheio: nada a fazer, nada se gasta
 			GlobalUtils.play_ui_sound("res://assets/sounds/menu_itens/negacao.mp3")
 			return
+		_gotas_da_seringa(item_id, saida)
 		SaveManager.gravar_ajuste()
 		close_action_menu()
 		
@@ -1021,6 +1026,38 @@ func execute_action() -> void:
 	elif action_menu_index == 3 and SaveManager.pode_equipar(item_id):
 		open_atalho_menu()
 
+## (2026-12-09) As gotas que saem da seringa usada e voam até o sangue (o ECG)
+## ou até a magia (`particulas_da_seringa.gd`).
+func _gotas_da_seringa(item_id: String, saida: Vector2) -> void:
+	if saida == Vector2.INF:
+		return
+	var alvo: Control = null
+	var cor := ParticulasDaSeringa.COR_SANGUE
+	var jogador := get_tree().get_first_node_in_group("player")
+	if item_id == "seringa_adrenalina":
+		if is_instance_valid(jogador):
+			alvo = jogador.get("heartbeat_hud") as Control
+	elif item_id == "seringa_magia":
+		cor = ParticulasDaSeringa.COR_MAGIA
+		alvo = barra_magia
+		if is_instance_valid(jogador) and jogador.get("mp_bar") is Control \
+				and (jogador.get("mp_bar") as Control).is_visible_in_tree():
+			alvo = jogador.get("mp_bar") as Control
+	if not is_instance_valid(alvo):
+		return
+	ParticulasDaSeringa.lancar(get_tree(), saida, alvo.get_global_rect().get_center(), cor)
+
+
+func _centro_do_slot() -> Vector2:
+	if not is_instance_valid(grid_container) or current_slot < 0 \
+			or current_slot >= grid_container.get_child_count():
+		return Vector2.INF
+	var slot := grid_container.get_child(current_slot) as Control
+	if slot == null or not slot.is_visible_in_tree():
+		return Vector2.INF
+	return slot.get_global_rect().get_center()
+
+
 func close_menu() -> void:
 	if _fechando:
 		return
@@ -1047,4 +1084,10 @@ func close_menu() -> void:
 	# mesmo botão do dash, daí a disparada ao sair.
 	GlobalEvents.bloquear_dash_por()
 	get_tree().call_group("player", "update_equipment_visuals")
+	# (2026-12-09) saiu do inventário: a cruz dos atalhos aparece um instante
+	var jogador := get_tree().get_first_node_in_group("player")
+	if is_instance_valid(jogador):
+		var hud := jogador.find_child("HudAtalhos", true, false)
+		if hud and hud.has_method("mostrar"):
+			hud.mostrar("", 1.2)
 	queue_free()
