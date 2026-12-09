@@ -9,8 +9,21 @@ var bg_material: ShaderMaterial
 var _glitch_t: float = 0.0
 var _glitch_pico: float = 0.0
 var _rotulo: Label
+## Morte do Maycow normal: segundos (de relógio) em que o mundo segue em câmera
+## lenta com o glitch já na tela, antes de congelar. Quem cria o nó preenche;
+## 0 = congela na hora (parasita). Assim som, lento e glitch nascem no mesmo
+## quadro.
+var lento_antes: float = 0.0
+const ESCALA_DO_LENTO := 0.22
+var _no_lento := false
 
 func _process(delta: float) -> void:
+	# o glitch conta em tempo de verdade, com ou sem câmera lenta
+	delta /= maxf(Engine.time_scale, 0.01)
+	# golpe/agarrão com câmera lenta própria devolvia o tempo a 1 no meio da
+	# morte; enquanto o lento durar, quem manda no relógio é o game over
+	if _no_lento:
+		Engine.time_scale = ESCALA_DO_LENTO
 	_glitch_t += delta
 	if _glitch_pico > 0.0:
 		_glitch_pico = maxf(_glitch_pico - delta * 6.0, 0.0)
@@ -38,22 +51,22 @@ func _process(delta: float) -> void:
 			bg_material.set_shader_parameter("shake_offset", Vector2.ZERO)
 
 func _ready() -> void:
-	#sempre sera o maycow da mundo paralelo e nao do mundo real
-	GlobalEvents.is_maycow_normal = false
-	
 	self.layer = 128
 	self.process_mode = Node.PROCESS_MODE_ALWAYS
 
 	# Se a morte pegou o jogo em câmera lenta (poder da cogblade, menu radial,
-	# impacto), a animação de game over rodaria em slow motion.
-	Engine.time_scale = 1.0
+	# impacto), a animação de game over rodaria em slow motion. O som da morte
+	# toca sempre na velocidade certa.
+	Engine.time_scale = ESCALA_DO_LENTO if lento_antes > 0.0 else 1.0
+	_no_lento = lento_antes > 0.0
 	AudioServer.playback_speed_scale = 1.0
 	
 	noise.noise_type = FastNoiseLite.TYPE_PERLIN
 	noise.frequency = 0.1
 	
-	# 1. Congela o jogo
-	get_tree().paused = true
+	# 1. Congela o jogo (a morte do Maycow normal congela só depois do lento)
+	if not _no_lento:
+		_congelar()
 	
 	# 2. Tela de fundo com shader de derretimento
 	var bg = ColorRect.new()
@@ -159,12 +172,21 @@ void fragment() {
 	add_child(particles)
 	
 	# 5. Animações (Tween)
-	var tween = create_tween().set_parallel(true)
-	
-	# TREMOR DE TELA (Começa forte em 40.0 e vai parando suavemente em 3 segundos)
+	# TREMOR DE TELA (Começa forte em 40.0 e vai parando suavemente em 3
+	# segundos) — junto do som, inclusive no lento
 	shake_intensity = 40.0
-	tween.tween_property(self, "shake_intensity", 0.0, 3.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var tremor := create_tween().set_ignore_time_scale(true)
+	tremor.tween_property(self, "shake_intensity", 0.0, 3.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	
+	if _no_lento:
+		await get_tree().create_timer(lento_antes, true, false, true).timeout
+		_no_lento = false
+		Engine.time_scale = 1.0
+		_congelar()
+		# o tranco de congelar volta a picotar a tela
+		_glitch_pico = 1.0
+	
+	var tween = create_tween().set_parallel(true)
 	tween.tween_method(func(val): if bg_material: bg_material.set_shader_parameter("melt_amount", val), 0.0, 1.2, 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tween.tween_property(label, "modulate:a", 1.0, 3.0).set_delay(1.5)
 	tween.tween_property(particles, "modulate:a", 1.0, 3.0).set_delay(1.5)
@@ -193,3 +215,9 @@ void fragment() {
 	if not SaveManager.load_game(SaveManager.current_slot):
 		get_tree().change_scene_to_file("res://scenes/configs/main_menu_v2.tscn")
 	queue_free()
+
+
+func _congelar() -> void:
+	#sempre sera o maycow da mundo paralelo e nao do mundo real
+	GlobalEvents.is_maycow_normal = false
+	get_tree().paused = true

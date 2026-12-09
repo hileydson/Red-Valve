@@ -3341,7 +3341,6 @@ func _trigger_fall_death() -> void:
 	if is_falling_dead: return
 	is_falling_dead = true
 	current_health = 0
-	_play_death_sound()
 	
 	fall_cam = Camera3D.new()
 	get_tree().current_scene.add_child(fall_cam)
@@ -3352,6 +3351,8 @@ func _trigger_fall_death() -> void:
 		camera_third_person.current = false
 		
 	await get_tree().create_timer(3.0).timeout
+	# o som sai junto do glitch do game over, não no começo da queda
+	_play_death_sound()
 	_trigger_game_over()
 
 func _play_death_sound() -> void:
@@ -3385,6 +3386,12 @@ func _morte_em_camera_lenta() -> void:
 		if mat:
 			var t := create_tween().set_ignore_time_scale(true)
 			t.tween_method(func(val): mat.set_shader_parameter("multiplier", val), 0.4, 0.75, 1.6)
+	# O glitch entra JUNTO do som e da câmera lenta: o game over já nasce aqui
+	# e segura o lento ele mesmo antes de congelar (esperar os 1,8 s pra só
+	# então abrir a tela deixava o som sozinho na frente do efeito).
+	if not _morte_vai_pra_cutscene():
+		_trigger_game_over(1.8)
+		return
 	await get_tree().create_timer(1.8, true, false, true).timeout
 	_morrendo_devagar = false
 	invulnerable = false
@@ -3394,8 +3401,15 @@ func _morte_em_camera_lenta() -> void:
 	_trigger_game_over()
 
 
-func _trigger_game_over() -> void:
-	if SaveManager.current_stage.contains("oficina_jimmy") or (get_tree().current_scene and get_tree().current_scene.scene_file_path.contains("oficina_jimmy")):
+## A oficina do prólogo não abre o game over: perder ali vai pra cutscene.
+func _morte_vai_pra_cutscene() -> bool:
+	return SaveManager.current_stage.contains("oficina_jimmy") or (get_tree().current_scene and get_tree().current_scene.scene_file_path.contains("oficina_jimmy"))
+
+
+## `lento_antes`: segundos (de relógio) em câmera lenta com o glitch já
+## rodando antes de o game over congelar a tela — a morte do Maycow normal.
+func _trigger_game_over(lento_antes: float = 0.0) -> void:
+	if _morte_vai_pra_cutscene():
 		var fade = get_tree().current_scene.get_node_or_null("fade")
 		if fade:
 			fade.fade_out()
@@ -3407,6 +3421,7 @@ func _trigger_game_over() -> void:
 	if game_over_script:
 		var game_over_node = CanvasLayer.new()
 		game_over_node.set_script(game_over_script)
+		game_over_node.set("lento_antes", lento_antes)
 		get_tree().root.add_child(game_over_node)
 
 func _on_pistola_animation_finished() -> void:
