@@ -40,6 +40,11 @@ const NOME_PORTA := "red_valve"
 ## encostada na estante do fundo — no ponto exato dele há uma peça da estante
 ## (o chão sai de um raio).
 const LUGAR_PORTA := Vector3(-6.42, 0.0, -5.75)
+## (2026-12-09) Mas a porta vai encostada na parede do fundo (z -6,495), no
+## lugar exato da do prólogo: com a raiz em -5,75 o modelo (que fica 0,275 à
+## frente dela dentro de `porta_red_valve.tscn`) ficava quase 1 m solto da
+## parede. O chão continua medido em `LUGAR_PORTA`.
+const PORTA_ENCOSTADA_Z := -6.74
 ## A porta da rua: é onde se nasce vindo da cidade.
 const SAIDA := Vector3(4.54, 0.0, 2.91)
 const RAIO_SAIDA := 2.2
@@ -163,7 +168,7 @@ func _montar_red_valve() -> void:
 	porta.set("cena_destino", CENA_INFERNO_1)
 	porta.set("ponto_destino", "spawn_entrada")
 	oficina.add_child(porta)
-	porta.global_position = Vector3(LUGAR_PORTA.x, _chao(LUGAR_PORTA), LUGAR_PORTA.z)
+	porta.global_position = Vector3(LUGAR_PORTA.x, _chao(LUGAR_PORTA), PORTA_ENCOSTADA_Z)
 	# olhando pro +Z: pro meio do galpão, de onde o Maycow vem
 
 
