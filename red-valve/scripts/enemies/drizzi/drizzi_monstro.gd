@@ -642,6 +642,9 @@ func _rolar_de_fato(j: Node3D) -> void:
 				acertou = true
 				_ferir(j, DANO_ROLAR, rumo, 3.5)
 		if passada < ROLAR_PASSADAS - 1:
+			var c_parou := _chao_em(global_position)
+			Poeira.coluna(get_parent(), Vector3(global_position.x,
+				global_position.y if is_nan(c_parou) else c_parou, global_position.z))
 			_som(som_voz, SONS_VOZ_SOLTA.pick_random(), randf_range(0.9, 1.15))
 			await _esperar(0.35)
 	if not _vale():

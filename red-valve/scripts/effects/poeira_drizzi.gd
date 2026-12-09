@@ -90,6 +90,41 @@ static func estouro(pai: Node, onde: Vector3, tamanho: float = 1.0) -> Node3D:
 	return n
 
 
+## Coluna de poeira subindo alto em `onde` (onde ela para entre uma rolada e
+## outra); some sozinha.
+static func coluna(pai: Node, onde: Vector3, tamanho: float = 1.0) -> Node3D:
+	var n := _novo(pai, onde, "coluna_de_poeira")
+	var po: CPUParticles3D = n._camada(int(70 * tamanho), 3.6, 1.5 * tamanho, COR_POEIRA, 0.6)
+	po.one_shot = true
+	po.explosiveness = 0.55
+	po.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	po.emission_sphere_radius = 0.55 * tamanho
+	po.direction = Vector3.UP
+	po.spread = 16.0
+	po.initial_velocity_min = 4.0 * tamanho
+	po.initial_velocity_max = 7.5 * tamanho
+	po.damping_min = 2.0
+	po.damping_max = 2.8
+	po.gravity = Vector3(0.0, -0.2, 0.0)
+	po.scale_amount_min = 0.8
+	po.scale_amount_max = 1.8
+	var base: CPUParticles3D = n._camada(int(30 * tamanho), 3.0, 1.8 * tamanho, COR_POEIRA, 0.5)
+	base.one_shot = true
+	base.explosiveness = 0.8
+	base.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	base.emission_sphere_radius = 0.8 * tamanho
+	base.direction = Vector3.UP
+	base.spread = 80.0
+	base.initial_velocity_min = 0.8
+	base.initial_velocity_max = 2.2 * tamanho
+	base.damping_min = 1.0
+	base.damping_max = 1.6
+	base.gravity = Vector3(0.0, -0.1, 0.0)
+	base.position.y = 0.2
+	n._apagar_depois(4.5)
+	return n
+
+
 ## Sangue pingando de `no` enquanto ele existir (o órgão na mão dela).
 static func pingando(no: Node3D, forca: float = 1.0) -> Node3D:
 	var n: Node3D = load(ESTE).new()
