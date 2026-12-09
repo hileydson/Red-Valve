@@ -7,7 +7,8 @@
 **O mundo paralelo.** Existe uma outra realidade, colada à nossa. Lá, cada um tem o seu corpo de lá:
 quem atravessa vê aflorar a sua "melhor versão" e pode ganhar poderes paranormais — nem todo mundo
 ganha. O poder não muda quem a pessoa é, só revela: os maus voltam piores, os bons continuam bons.
-O corpo de lá do Maycow é o **parasita**.
+Além de poderes, lá dentro também se ganham itens e artefatos sagrados e poderosos, que só existem do
+outro lado. O corpo de lá do Maycow é o **parasita**.
 
 **O ódio.** A raiva de quem já esteve do outro lado transborda para este. Um lugar tomado pelo ódio
 escurece e vira a sua versão abandonada, e é assim que a escola e o hospital mudam. Com ódio bastante,
@@ -19,15 +20,16 @@ fixo. Há Red Valves escondidas que nem a seita conhece, como a da oficina do Ji
 da escola. E nem toda Red Valve aceita qualquer um: algumas só deixam passar quem é forte o bastante.
 
 **Os Lekrosos.** Quem esteve do outro lado e volta à Terra começa, aos poucos, a virar um **Lekroso**:
-um humano em decomposição, estragado pelo contato com o outro mundo. O processo não é imediato. Quem
-chega e vai embora logo, como o Grizzolito, chamado só para uma luta, ainda não foi tocado. Mas quem
-fica na Terra apodrece, e o apodrecimento, uma vez começado, não para sozinho.
+um humano em decomposição, estragado pelo contato com o outro mundo. O processo não é imediato: quem
+acabou de chegar, como o Grizzolito, chamado só para uma luta, ainda não foi tocado. Mas quem
+fica na Terra apodrece, e o apodrecimento, uma vez começado, não para sozinho. Os lekrosos que andam
+pela cidade são vítimas da seita: gente que os Anti-Lopes levaram ao outro lado e largaram de volta.
 
 **O amuleto.** É um objeto abençoado pelos deuses do mundo paralelo, conquistado num dos cultos da
 seita. Enquanto está com a pessoa, ele segura o apodrecimento: quem o carrega vai e volta sem virar
 Lekroso. Com ele também é possível alternar entre as realidades a qualquer momento e levar inimigos
 para o outro mundo, às arenas. Ir de corpo ele não leva: para isso continua sendo preciso uma Red
-Valve.
+Valve — até receber a aura sagrada do Leo Weaky, no Capítulo 4.
 
 **O sacrifício de um inocente.** É o outro caminho, o da seita. O sangue de um inocente abre a
 travessia definitiva: quem o derrama passa inteiro para o outro lado, e o apodrecimento que tinha
@@ -41,8 +43,9 @@ integrantes:
 - Pastor Seco
 - Dona Nice
 
-Os três primeiros já atravessaram de vez. Dona Nice é a última que ainda está deste lado. O Pastor é
-só um nome até o fim: ninguém o vê antes da última luta.
+Os três primeiros já atravessaram de vez. Dona Nice é a última que ainda está deste lado: a seita só
+fica completa do outro lado quando ela também for. O Pastor Seco é o líder, mas é só um nome até o
+fim: ninguém o vê antes da última luta.
 
 ## Personagens
 
@@ -54,9 +57,11 @@ só um nome até o fim: ninguém o vê antes da última luta.
 - **Drizzi Wisny:** esposa do Jimmy e mãe do Jonny. Morreu quando o Jonny era pequeno demais para se
   lembrar dela; vive agora do outro lado, no mundo paralelo. De lá, ela não vê tudo o tempo todo.
 
-**A Cogblade.** Começa sem poder nenhum. Os quatro poderes dela são conquistados ao longo da
-história, cada um numa chama sobre um púlpito de pedra, que entra no amuleto quando Maycow o passa
-por ela.
+**A Cogblade.** É o artefato do Maycow do outro lado: ela se manifesta com ele quando ele atravessa
+a Red Valve pela primeira vez, e por isso só existe lá dentro. Só no Capítulo 5, com a aura sagrada
+no amuleto, ele a traz para este lado. Ela começa sem poder nenhum. Os quatro poderes dela são
+conquistados ao longo da história, cada um numa chama sobre um púlpito de pedra, que entra no amuleto
+quando Maycow o passa por ela.
 
 ## Linha do tempo
 
@@ -83,7 +88,8 @@ inteira, até o amanhecer.
 2. Na oficina, com o amuleto, Maycow ouve e sente algo atrás de um armário. É uma Red Valve, que nem
    Dona Nice sabia que existia.
 3. Maycow atravessa. O mundo paralelo o recebe com hostilidade e o devolve: ele ainda é fraco demais
-   para aquela passagem. O amuleto no bolso o protege na volta.
+   para aquela passagem. Mesmo assim, lá dentro a **Cogblade** se manifesta com ele. O amuleto no
+   bolso o protege na volta.
 4. Maycow consegue sair da oficina.
 
 Ao fim do prólogo, Maycow só sabe duas coisas: o amuleto é real e o outro mundo existe. Ele não
@@ -109,10 +115,11 @@ e a do próprio Maycow abrem.
 3. **Quadra da escola.** No pátio, Maycow vê a Dona Nice indo embora pelo portão da rua, de mão dada com
    o Jonny. Ela para, olha para trás e o vê. Ergue a mão para o céu, e um **raio** cai no meio da
    quadra. Ela e o Jonny somem no clarão. Do canto da quadra vem andando **Grizzolito Marolis**, um dos
-   Anti-Lopes, olhando para o Maycow: a Dona Nice o chamou do outro lado para dar conta dele. Ele
-   acabou de chegar, e o apodrecimento ainda não começou nele, mas começaria se ficasse. Com ele vem o
-   ódio da Dona Nice, que se espalha a partir da quadra e transforma a escola na **escola escura**:
-   abandonada, pichada, com a grade no corredor sul e o buraco para o porão. Todos os adultos somem.
+   Anti-Lopes, olhando para o Maycow: é o comparsa que a Dona Nice chamou do outro lado naquele
+   momento, para dar conta dele. Ele acabou de chegar, e o apodrecimento ainda não começou nele, mas
+   começaria se ficasse. O ódio dos dois se espalha a partir da quadra e transforma a escola na
+   **escola escura**: abandonada, pichada, com a grade no corredor sul e o buraco para o porão. Todos
+   os adultos somem.
 4. **A luta.** Na quadra o amuleto volta a valer. Bala não derruba o Grizzolito: ele corre, soca, chuta
    e dá voadoras até matar o Maycow. O único jeito é levá-lo com o amuleto para a **Arena 1**. Lá ele
    vira o primeiro monstro; morto este, vira o segundo — e só então morre de verdade, pela cogblade.
@@ -151,13 +158,15 @@ Começa quando Maycow sai da escola. Ele vai em busca da Dona Nice e do Jonny.
 2. **A casa da Dona Nice.** Pela primeira vez a casa dela está aberta (só no Capítulo 2). No cômodo do
    ritual, em cima da laje, Maycow encontra a **espingarda** (The Negotiator Mk. III) com dois
    cartuchos e uma **carta** dela aos outros Anti-Lopes. Nela, a Dona Nice diz que os três já
-   atravessaram e ela é a última presa deste lado; sem ela, o ritual não se completa. O amuleto que
-   ela guardava se perdeu, e sem ele o corpo dela já começou a apodrecer. Só resta o outro caminho: o
-   sacrifício de um inocente, o menino de quem ela cuida há anos. A carta vai para os arquivos do
+   atravessaram e ela é a última presa deste lado; enquanto ela não for, a seita não se completa do
+   outro lado. O amuleto que ela guardava se perdeu, e sem ele o corpo dela já começou a apodrecer. Só
+   resta o outro caminho: o sacrifício de um inocente, o menino de quem ela cuida há anos. A carta vai para os arquivos do
    Maycow. Na gaveta do criado-mudo do quarto está a **chave reserva da igreja**.
 3. **A igreja.** A chave gira na tranca e some; a igreja fica aberta. Lá dentro, o ritual: o Jonny
-   esfaqueado sobre o pentagrama e a Dona Nice, que vira monstro. Maycow a mata nas duas formas e sai
-   carregando o Jonny, ferido, pela cidade até o hospital — que só agora abre.
+   esfaqueado sobre o pentagrama. O sacrifício está quase no fim, e a travessia da Dona Nice já
+   começou: por isso ela consegue virar o monstro que é do outro lado. Maycow a mata nas duas formas
+   antes que ela termine de ir, e sai carregando o Jonny, ferido, pela cidade até o hospital — que só
+   agora abre.
 4. **O hospital.** O hospital ainda é um hospital: aceso, funcionando, gente pelos corredores. Uma
    enfermeira vê o menino e leva Maycow, sempre na frente, chamando com a mão, pelo elevador até a sala
    de cirurgia do segundo andar, onde os médicos esperam em volta da maca. Maycow deita o Jonny na
@@ -197,8 +206,9 @@ Começa quando Maycow sai do hospital escuro, em busca de respostas no cemitéri
    quem fez tudo foi a Dona Nice, dos Anti-Lopes, no ritual da igreja. Drizzi pede perdão e conta onde
    o Jimmy está — **do outro lado, no mundo paralelo**. Maycow precisa voltar ao portal da escola, onde
    há um **artefato sagrado** por aquele caminho, e depois à oficina, pela Red Valve de lá: o Jimmy
-   está lá. Ela sente que agora ele está pronto para atravessar, promete deixar uma ajuda e se desfaz
-   no ar.
+   está lá. Ela sente que, com o artefato, ele vai ficar pronto para atravessar; promete deixar uma
+   ajuda e se desfaz no ar. O hospital continua escuro: o ódio que ela deixou lá, a seita segue
+   alimentando.
 6. **A chama vermelha.** No meio da praça, sobre o pentagrama, sobe da terra o mesmo púlpito de pedra
    do Inferno 4, com uma chama vermelha. Maycow passa o amuleto por ela, como fez com a aura roxa, e a
    Cogblade ganha o segundo poder: o **Cogblade Cut**.
@@ -221,7 +231,8 @@ cidade, e o cemitério. O objetivo é voltar ao portal Red Valve no calabouço d
    o aceitou. Agora o portal está selado, e o selo só se rompe com **100 iron rusks**. Pago o preço,
    ele leva ao começo do **Inferno 3**, a cidade dos enlutados. Dali em diante os dois portais ligam
    um mapa ao outro, nos dois sentidos.
-3. **A chama branca.** No Inferno 3 há outro púlpito de pedra, com uma chama branca. Passando o
+3. **A chama branca.** No começo do Inferno 3, no meio da rua, há outro púlpito de pedra, com uma
+   chama branca. Passando o
    amuleto por ela, a Cogblade ganha o terceiro poder: o **Cogblade Slain**.
 4. **A catedral.** No fim do Inferno 3, o portal da catedral também está selado e pede mais **100
    iron rusks**. Aberto, ele não volta mais para o calabouço: leva à **Arena 2**, o Adro Partido.
@@ -254,12 +265,13 @@ aura nova no amuleto. O caminho até o Jimmy continua sendo a Red Valve da ofici
 
 Começa quando Maycow se levanta no pentagrama da igreja. No meio da tela: **CAPÍTULO 5 — O Pastor**.
 
-1. **Sem forças.** Ele está com 10% do sangue, 10% da magia e nenhum iron rusk. Até sair da igreja
-   não consegue correr, a estamina não volta e nada diz o que fazer.
+1. **Sem forças.** Ele está com 10% do sangue, 10% da magia e nenhum iron rusk, fraco e com muita
+   dor. Até sair da igreja não consegue correr, a estamina não volta e nada diz o que fazer.
 2. **A aura sagrada.** A aura que o amuleto tirou do Leo Weaky não deixa mais o Maycow ser um humano
-   normal na Terra. Ela o deixa andar deste lado com o corpo de lá, o parasita, e com os poderes de
-   lá, mas a um preço: enquanto ele estiver na realidade normal, a dor não para. Com dor e com raiva,
-   Maycow tenta quebrar o amuleto. O amuleto racha, mas não quebra.
+   normal na Terra: é dela a dor que ele sente. Na saída da igreja, na chuva, com dor e com raiva, ele
+   bate o amuleto no chão. O amuleto racha, mas não quebra, e o braço esquerdo dele pega fogo. Dali em
+   diante a aura o deixa andar deste lado com o corpo de lá, o parasita, com a Cogblade e os poderes
+   de lá, mas a um preço: enquanto ele estiver na realidade normal, a dor não para.
 3. **A oficina.** Lá fora a estamina volta ao normal — o sangue, a magia e os iron rusks continuam
    como estavam. Maycow vaga pela cidade com o corpo do outro lado. Só lá a dor para, e é lá que está
    o Jimmy. Quando se sente forte o bastante, ele toma coragem e vai à Red Valve da oficina: a que o
@@ -267,39 +279,58 @@ Começa quando Maycow se levanta no pentagrama da igreja. No meio da tela: **CAP
    dele, a Red Valve. Desta vez ela o aceita. Na primeira vez ela o chama, como a do calabouço da
    escola: Maycow anda até ela, a porta abre e o leva ao **Inferno 1**. Dali em diante ela só abre
    quando ele quer, e o portal do começo do Inferno 1 o devolve à oficina.
-4. **A chama amarela.** No Inferno 1 está o último púlpito de pedra, com uma chama amarela. Passando o
+4. **A chama amarela.** Logo depois da chegada ao Inferno 1, no meio do caminho, está o último
+   púlpito de pedra, com uma chama amarela. Passando o
    amuleto por ela, a Cogblade ganha o quarto e último poder: o **Fire Cross**.
 5. **Os portais selados.** No fim do Inferno 1 o portal está selado e só se abre com **100 iron
    rusks**. Ele leva ao **Inferno 2**, o funil, que termina noutro portal selado, de mais **100
    iron rusks**. Esse leva à **Arena 3**, o Trono do Abismo.
-6. **A Arena 3 e o Pastor Seco.** É o lugar do **Pastor Seco**, o último dos Anti-Lopes, até ali só
-   um nome. No alto de um dos pilares partidos, numa jaula de ferro, está o **Jimmy**: de pé, com as
-   mãos nas grades, sacudindo, socando as barras, pondo o braço pra fora e gritando enquanto o Maycow
-   luta lá embaixo. Maycow enfrenta o Pastor e o mata. Com ele morre o último da seita: não resta
-   nenhum Anti-Lopes.
-7. **O resgate.** Em cortes: Maycow atravessa a praça até o pilar; lá em cima, o Jimmy o vê; Maycow
-   agarra as barras da porta da jaula e a arranca, e ela cai do pilar. O Jimmy sai e os dois se
-   abraçam. Depois vão embora juntos, pela ponte por onde ele chegou — o caminho de volta.
-8. **A volta.** A Red Valve da oficina se abre num clarão vermelho e cospe os dois. Na saída do
-   portal, Maycow destrói o amuleto, e a Red Valve se fecha para sempre. Com o amuleto vai a aura: o
-   corpo de lá some, a dor acaba, e o Maycow é o normal de novo, deste lado. Com a seita morta e a
-   passagem fechada, o laço com o outro mundo se desfaz, e ninguém que voltou de lá vai apodrecer.
-9. **A conversa.** O Jimmy olha a oficina dele como quem não acredita. No meio do galpão o Maycow
-   conta tudo, sem uma palavra na tela: ele fala com a mão aberta, o Jimmy ouve, pergunta, leva a
-   mão à cabeça. Enquanto ele conta, vêm os flashes do que aconteceu, como se fossem vistos de um
-   universo paralelo — só os protagonistas de cada momento, soltos num fundo de nebulosa que gira,
-   com partículas e luzes voando em volta: a Dona Nice levando o Jonny pela mão, o Grizzolito, o
-   ritual, a Dona Nice monstro, a Drizzi conversando com o Maycow, a Drizzi monstro, o Maycow
-   queimando com o amuleto na mão, o Jimmy na jaula. A tela apaga bem devagar, e Maycow aparece na
-   calçada da oficina, com o Jimmy ao lado.
-10. **Pela cidade.** Já é de manhã. O objetivo passa a ser levar o Jimmy ao encontro do Jonny, no
+6. **A Arena 3.** É o lugar do **Pastor Seco**, o líder dos Anti-Lopes, até ali só um nome. Chegando
+   pela ponte, a praça está vazia e a chuva de fogo, parada. No alto de um dos pilares partidos, numa
+   jaula de ferro, está o **Jimmy**: de pé, com as mãos nas grades, sacudindo, socando as barras, pondo
+   o braço pra fora e gritando. Lá em cima do zigurate, sentado no trono, com uma taça de sangue na mão
+   esquerda, está o Pastor: maior que o Maycow, sem ser um gigante.
+7. **O trono.** Ao pé da escadaria, os dois conversam. O Pastor o chama de cordeiro que achou o
+   caminho até o trono dele, e se espanta: o Maycow cruzou o fogo, os infernos, quebrou o próprio
+   amuleto, tudo por um homem numa jaula. O Maycow manda soltar o Jimmy. O Pastor responde que o
+   Jimmy está preso pelas amarras do mundo paralelo, tecidas por ele mesmo com o sangue de todos que
+   acreditaram nele, e que nem lâmina nem bala cortam o que é daquele lado. "Então eu corto você",
+   diz o Maycow. O Pastor lembra que a Dona Nice deu a vida para atravessar, que o Grizzolito também,
+   e que o Maycow vai dar a dele à toa; brinda ao último dos Lopes, joga a taça no chão, levanta
+   devagar, desce, pega o Maycow pelo pescoço e o arremessa longe.
+8. **A luta.** O Pastor nunca para, e cada golpe se anuncia. De perto, golpeia com um machado, em
+   combos, esmaga o chão numa onda e agarra o Maycow pelo pescoço, aperta, dá uma cabeçada e o joga
+   longe. De meia distância, avança golpeando ou dispara numa investida, e fica tonto se bate na
+   parede. De longe, salta e cai em cima dele numa onda de fogo, lança bolas de fogo e ergue pilares
+   de fogo em linha. Quando apanha demais, fecha-se num escudo de sangue que segura bala e estoura
+   empurrando. Na segunda fase ele ruge, o corpo pega fogo, fica mais rápido e passa a sumir e surgir
+   atrás do Maycow; na terceira, ruge de novo, a chuva de fogo da arena aperta e os poderes vêm em
+   dobro. Enquanto isso, inimigos comuns surgem queimando pela praça. Quando o Pastor morre, todos
+   caem junto. Com ele morre o último da seita: não resta nenhum Anti-Lopes.
+9. **O resgate.** Com o Pastor morto, as amarras que ele teceu caem. Em cortes, com a praça em
+   silêncio: Maycow atravessa a praça até o pilar; lá em cima, o Jimmy o vê; Maycow agarra as barras
+   da porta da jaula e a arranca, e ela cai do pilar. O Jimmy sai e os dois se abraçam. Depois vão
+   embora juntos, pela ponte por onde ele chegou — o caminho de volta.
+10. **A volta.** A Red Valve da oficina se abre num clarão vermelho e cospe os dois. Na saída do
+    portal, Maycow destrói o amuleto, e a Red Valve se fecha para sempre. Com o amuleto vai a aura: o
+    corpo de lá some, a dor acaba, e o Maycow é o normal de novo, deste lado. Com a seita morta e a
+    passagem fechada, o laço com o outro mundo se desfaz, e ninguém que voltou de lá vai apodrecer.
+11. **A conversa.** O Jimmy olha a oficina dele como quem não acredita. No meio do galpão o Maycow
+    conta tudo, sem uma palavra na tela: ele fala com a mão aberta, o Jimmy ouve, pergunta, leva a
+    mão à cabeça. Enquanto ele conta, vêm os flashes do que aconteceu, como se fossem vistos de um
+    universo paralelo — só os protagonistas de cada momento, soltos num fundo de nebulosa que gira,
+    com partículas e luzes voando em volta: a Dona Nice levando o Jonny pela mão, o Grizzolito, o
+    ritual, a Dona Nice monstro, a Drizzi conversando com o Maycow, a Drizzi monstro, o Maycow
+    queimando com o amuleto na mão, o Jimmy na jaula. A tela apaga bem devagar, e Maycow aparece na
+    calçada da oficina, com o Jimmy ao lado.
+12. **Pela cidade.** Já é de manhã. O objetivo passa a ser levar o Jimmy ao encontro do Jonny, no
     hospital. O Jimmy segue o Maycow aonde ele for. Sem o amuleto, a cidade é só a de gente, de dia
     claro, sem monstro e sem sombra. Todo lugar está fechado — casas, igreja, escola, oficina, a
     floresta — e cada porta só diz *"Preciso ir ao hospital"*. É da cidade para o hospital, e só.
-11. **O hospital.** O hospital é o de verdade, aceso, com gente nos corredores: com o Pastor e a seita
-    destruídos, o ódio não o toma mais. O Jimmy segue o Maycow até a sala de cirurgia do segundo
-    andar, onde ele deixou o Jonny no Capítulo 2.
-12. **O reencontro.** Quando a porta da cirurgia se abre, lá está o Jonny, curado pelos médicos e
+13. **O hospital.** O hospital é o de verdade, aceso, com gente nos corredores: com o Pastor e a seita
+    destruídos, ninguém mais alimenta o ódio que o tomava. O Jimmy segue o Maycow até a sala de
+    cirurgia do segundo andar, onde ele deixou o Jonny no Capítulo 2.
+14. **O reencontro.** Quando a porta da cirurgia se abre, lá está o Jonny, curado pelos médicos e
     agora sentado na maca. O Jimmy se aproxima devagar e abraça o filho; os dois ficam abraçados, em
     prantos, enquanto a câmera gira em volta deles e a música entra. A tela apaga muito devagar, com
     a música tocando, e rolam os créditos.
