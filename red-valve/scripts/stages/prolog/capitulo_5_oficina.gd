@@ -200,7 +200,7 @@ func _chao(xz: Vector3) -> float:
 func _process(_delta: float) -> void:
 	if _em_cena or _saindo or not is_instance_valid(player) or get_tree().paused:
 		return
-	if GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene:
+	if GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene or GlobalUtils.troca_de_lugar_bloqueada():
 		_perguntar_saida(false)
 		return
 	var p := player.global_position

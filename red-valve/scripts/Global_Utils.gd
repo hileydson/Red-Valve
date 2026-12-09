@@ -735,6 +735,39 @@ func remover_camera_lenta():
 	#    tween_tempo.kill()
 	
 
+## (2026-12-08) Toda porta, buraco e portal que troca de lugar pergunta isto
+## antes de sair. Sair no meio da batalha forçada, do agarrão, do ultimate ou de
+## qualquer câmera lenta deixava o tempo a 25% e a trava ligada no mapa novo
+## (a cutscene da Dona Nice saiu toda torta assim: HUD, pause lento, som dos
+## lekrosos). Espera a coisa acabar e a porta volta a responder sozinha.
+func troca_de_lugar_bloqueada() -> bool:
+	if GlobalEvents.forced_battle_running or GlobalEvents.agarrao_rodando:
+		return true
+	if is_instance_valid(GlobalEvents.paused_scene_for_amulet):
+		return true
+	if Engine.time_scale < 0.99:
+		return true
+	var jogador := get_tree().get_first_node_in_group("player")
+	if jogador == null:
+		return false
+	return jogador.get("is_teleporting_enemies") == true \
+		or jogador.get("is_playing_return_effect") == true \
+		or jogador.get("is_using_ultimate") == true
+
+
+## A rede por baixo: a cena vai sair de qualquer jeito (cutscene, load, morte).
+## O tempo volta ao normal e as travas de luta caem — o agarrão e a batalha
+## forçada morrem junto com o jogador velho, e o vigia do agarrão (14 s depois)
+## desligaria o `in_cutscene` no meio da cutscene do mapa novo.
+func desfazer_luta_ao_trocar_de_cena() -> void:
+	Engine.time_scale = 1.0
+	AudioServer.playback_speed_scale = 1.0
+	GlobalEvents.agarrao_rodando = false
+	GlobalEvents.forced_battle_running = false
+	if is_instance_valid(GlobalEvents.paused_scene_for_amulet):
+		cleanup_gameplay_leftovers()
+
+
 # --- LIMPEZA AO VOLTAR PARA O MENU PRINCIPAL ---
 # Ao entrar na arena do amuleto, a cena anterior NÃO sai da árvore: ela vira
 # irmã da current_scene, só escondida e sem processar (ver player_amulet.gd).

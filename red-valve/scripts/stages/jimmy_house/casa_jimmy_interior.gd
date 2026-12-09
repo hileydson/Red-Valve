@@ -103,7 +103,8 @@ func _process(delta: float) -> void:
 	# (2026-12-08) a bala do aparador fica do lado da porta: com os dois
 	# prompts, o aperto é do item; a porta só responde quando nada está
 	# selecionado. E sem a pistola a porta não abre (nem mostra o prompt).
-	var porta_livre := player_na_porta and _pode_sair() and not Balcao.aperto_do_item()
+	var porta_livre := player_na_porta and _pode_sair() and not Balcao.aperto_do_item() \
+		and not GlobalUtils.troca_de_lugar_bloqueada()
 	_mostrar_prompt_da_porta(porta_livre)
 	if porta_livre and Input.is_action_just_pressed("ui_accept"):
 		_sair_da_casa()

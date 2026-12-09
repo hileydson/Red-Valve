@@ -160,7 +160,8 @@ func _preparar_lampadas() -> void:
 func _process(delta: float) -> void:
 	_atualizar_lampadas(delta)
 
-	if _saindo or GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene:
+	if _saindo or GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene \
+			or GlobalUtils.troca_de_lugar_bloqueada():
 		return
 
 	if Input.is_action_just_pressed("ui_accept") and player_na_porta \

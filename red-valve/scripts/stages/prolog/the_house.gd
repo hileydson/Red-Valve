@@ -123,7 +123,7 @@ func _process(delta: float) -> void:
 	if GlobalUtils.in_cinematic_cutscene:
 		return
 		
-	if Input.is_action_just_pressed("ui_accept"):
+	if Input.is_action_just_pressed("ui_accept") and not GlobalUtils.troca_de_lugar_bloqueada():
 		if player_na_porta:
 			# Previne que o jogador aperte o botão várias vezes
 			player_na_porta = false

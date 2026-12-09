@@ -112,6 +112,7 @@ func _dica_da_capela() -> void:
 
 func _passo(delta: float) -> void:
 	if _na_porta_da_capela and not _entrando_na_capela and not get_tree().paused \
+			and not GlobalUtils.troca_de_lugar_bloqueada() \
 			and Input.is_action_just_pressed("ui_accept"):
 		if _capela_aberta():
 			_entrar_na_capela()

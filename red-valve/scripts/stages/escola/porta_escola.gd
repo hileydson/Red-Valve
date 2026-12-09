@@ -266,6 +266,8 @@ func _acionar() -> void:
 	# não por sinal — para seguir o mesmo acordo que a igreja e o hospital já
 	# usam com as deles.
 	if _saida:
+		if GlobalUtils.troca_de_lugar_bloqueada():
+			return
 		_player_perto = false
 		GlobalUtils.hide_center_message(_id_msg)
 		var dono := owner if owner else get_parent()

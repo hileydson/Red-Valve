@@ -59,7 +59,8 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _ocupada or cena_destino == "" or GlobalEvents.in_cutscene or bloqueada:
+	if _ocupada or cena_destino == "" or GlobalEvents.in_cutscene or bloqueada \
+			or GlobalUtils.troca_de_lugar_bloqueada():
 		_perguntar(false)
 		return
 	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D

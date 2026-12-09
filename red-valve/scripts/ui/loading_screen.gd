@@ -43,6 +43,8 @@ func _ready() -> void:
 	timer.timeout.connect(_on_timer_timeout)
 
 func load_scene(path: String) -> void:
+	# a tela de loading é tempo de jogo: a 25% ela própria se arrastava
+	GlobalUtils.desfazer_luta_ao_trocar_de_cena()
 	next_scene_path = path
 	current_image_index = randi() % loading_images.size()
 	texture_rect.texture = loading_images[current_image_index]

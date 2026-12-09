@@ -437,11 +437,7 @@ func _process(delta: float) -> void:
 
 ## Já entrando, ou com a batalha forçada / a viagem da arena em curso.
 func _entrada_bloqueada() -> bool:
-	if _entrando or GlobalEvents.forced_battle_running or GlobalEvents.agarrao_rodando:
-		return true
-	var jogador := get_node_or_null("Player")
-	return jogador != null and (jogador.get("is_teleporting_enemies") == true
-		or jogador.get("is_playing_return_effect") == true)
+	return _entrando or GlobalUtils.troca_de_lugar_bloqueada()
 
 
 ## O começo de toda entrada (casa, igreja, escola, hospital, oficina): o fade

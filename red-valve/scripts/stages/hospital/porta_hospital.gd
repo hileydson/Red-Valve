@@ -209,6 +209,8 @@ func _acionar() -> void:
 	# porque sair daqui e' voltar pra cidade. O dono responde pelo metodo — nao
 	# por sinal — pra seguir o mesmo acordo que a igreja ja' usa com a dela.
 	if _saida:
+		if GlobalUtils.troca_de_lugar_bloqueada():
+			return
 		_player_perto = false
 		GlobalUtils.hide_center_message(_id_msg)
 		var dono := owner if owner else get_parent()

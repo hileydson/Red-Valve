@@ -114,6 +114,7 @@ func _espalhar_itens() -> void:
 
 func _passo(_delta: float) -> void:
 	if _na_porta and not _saindo and not GlobalEvents.in_cutscene and not get_tree().paused \
+			and not GlobalUtils.troca_de_lugar_bloqueada() \
 			and Input.is_action_just_pressed("ui_accept"):
 		_sair()
 

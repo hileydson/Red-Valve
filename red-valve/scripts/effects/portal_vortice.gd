@@ -89,7 +89,7 @@ func _physics_process(_delta: float) -> void:
 		if d > raio_captura + 5.0:
 			armado = true
 		return
-	if destino == "" or GlobalEvents.in_cutscene:
+	if destino == "" or GlobalEvents.in_cutscene or GlobalUtils.troca_de_lugar_bloqueada():
 		_perguntar(false)
 		return
 	var dy := player.global_position.y - global_position.y
@@ -110,7 +110,8 @@ func _physics_process(_delta: float) -> void:
 func tentar_sugar(corpo: Node3D) -> void:
 	if bloqueado or com_prompt:
 		return
-	if armado and not _ocupado and destino != "" and not GlobalEvents.in_cutscene and corpo is CharacterBody3D:
+	if armado and not _ocupado and destino != "" and not GlobalEvents.in_cutscene \
+			and not GlobalUtils.troca_de_lugar_bloqueada() and corpo is CharacterBody3D:
 		sugar(corpo as CharacterBody3D)
 
 

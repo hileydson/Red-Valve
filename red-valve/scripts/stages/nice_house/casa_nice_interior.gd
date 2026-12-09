@@ -62,7 +62,8 @@ func _process(delta: float) -> void:
 		if lampada["tempo"] <= 0.0:
 			lampada["luz"].light_energy = lampada["base"] * randf_range(0.55, 1.12)
 			lampada["tempo"] = randf_range(0.08, 0.25)
-	if _saindo or GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene:
+	if _saindo or GlobalEvents.in_cutscene or GlobalUtils.in_cinematic_cutscene \
+			or GlobalUtils.troca_de_lugar_bloqueada():
 		return
 	if player_na_porta and Input.is_action_just_pressed("ui_accept"):
 		_sair_da_casa()

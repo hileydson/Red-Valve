@@ -142,6 +142,7 @@ func _rodar() -> void:
 
 	chegada = {"cena": destino, "ponto": ponto}
 	get_tree().paused = false
+	GlobalUtils.desfazer_luta_ao_trocar_de_cena()
 	GlobalUtils.cleanup_gameplay_leftovers()
 	get_tree().change_scene_to_packed(cena)
 	# a cena nova roda o _ready (e lê a `chegada`) antes destes dois quadros
