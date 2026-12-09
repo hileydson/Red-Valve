@@ -35,6 +35,9 @@ var ponto: String = ""
 ## Quanto as linhas levam pra tomar a tela, e pra largar a tela na cena nova.
 var dur_entrada: float = 1.8
 var dur_saida: float = 2.0
+## Só escurece (2026-12-09, o arremesso da oficina no prólogo): sem as linhas
+## roxas e sem o som da viagem — o "barulho de levar pra arena" não cabe ali.
+var so_escurecer: bool = false
 
 var _preto: ColorRect
 var _rect: ColorRect
@@ -45,7 +48,7 @@ var _som: AudioStreamPlayer
 ## Começa a viagem. Devolve o nó (dá pra esperar o `trocou`), ou null se já
 ## houver outra em curso.
 static func viajar(arvore: SceneTree, cena: String, ponto_chegada: String = "",
-		entrada: float = 1.8, saida: float = 2.0) -> Node:
+		entrada: float = 1.8, saida: float = 2.0, sem_linhas: bool = false) -> Node:
 	if _em_curso or cena == "":
 		return null
 	_em_curso = true
@@ -54,6 +57,7 @@ static func viajar(arvore: SceneTree, cena: String, ponto_chegada: String = "",
 	v.ponto = ponto_chegada
 	v.dur_entrada = entrada
 	v.dur_saida = saida
+	v.so_escurecer = sem_linhas
 	arvore.root.add_child(v)
 	return v
 
@@ -109,6 +113,17 @@ func _ready() -> void:
 func _rodar() -> void:
 	GlobalEvents.in_cutscene = true
 	ResourceLoader.load_threaded_request(destino)
+	if so_escurecer:
+		# só o preto, sem linhas nem som (as linhas continuam zeradas)
+		var p := create_tween().set_ignore_time_scale(true)
+		p.tween_property(_preto, "modulate:a", 1.0, dur_entrada).set_trans(Tween.TRANS_SINE)
+		await p.finished
+	else:
+		await _entrada_com_linhas()
+	await _trocar_de_cena()
+
+
+func _entrada_com_linhas() -> void:
 	_som.play()
 	GlobalUtils.vibrate_controller(null, 0.5, 0.6, 0.5)
 	var t := create_tween().set_parallel(true).set_ignore_time_scale(true)
@@ -120,6 +135,8 @@ func _rodar() -> void:
 	t.tween_property(_preto, "modulate:a", 1.0, dur_entrada * 0.65).set_delay(dur_entrada * 0.35).set_trans(Tween.TRANS_SINE)
 	await t.finished
 
+
+func _trocar_de_cena() -> void:
 	var cena: PackedScene = null
 	while true:
 		var estado := ResourceLoader.load_threaded_get_status(destino)

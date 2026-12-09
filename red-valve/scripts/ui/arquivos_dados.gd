@@ -38,13 +38,14 @@ const CATALOGO := [
 	{
 		"id": "telefonema_dona_nice",
 		"titulo": "FILE_TELEFONEMA_NICE_TITLE",
-		# a ligacao inteira, do "alo" ate o "eu vou la verificar"
+		# a ligacao inteira, do "alo" ate o "eu vou la verificar". Enxugada em
+		# 2026-12-09: so' a essencia da conversa (as frases de narracao do meio —
+		# "talvez a policia", "endireita a postura"... — sairam; as chaves
+		# continuam no CSV).
 		"paragrafos": [
-			["PROLOG_PHONE_1_1", "PROLOG_PHONE_1_2", "PROLOG_PHONE_1_3", "PROLOG_PHONE_1_4",
-				"PROLOG_PHONE_1_5", "PROLOG_PHONE_1_6", "PROLOG_PHONE_1_7"],
-			["PROLOG_PHONE_2_1", "PROLOG_PHONE_2_2", "PROLOG_PHONE_2_3", "PROLOG_PHONE_2_4",
-				"PROLOG_PHONE_2_5", "PROLOG_PHONE_2_6", "PROLOG_PHONE_2_7", "PROLOG_PHONE_2_8"],
-			["PROLOG_PHONE_3_1", "PROLOG_PHONE_3_2", "PROLOG_PHONE_3_3"],
+			["PROLOG_PHONE_1_1", "PROLOG_PHONE_1_6"],
+			["PROLOG_PHONE_2_1", "PROLOG_PHONE_2_4", "PROLOG_PHONE_2_5", "PROLOG_PHONE_2_6"],
+			["PROLOG_PHONE_3_2", "PROLOG_PHONE_3_3"],
 		],
 	},
 	{

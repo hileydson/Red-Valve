@@ -94,6 +94,7 @@ const FiltroCinema := preload("res://scripts/cutscenes/filtro_cinema.gd")
 var filtro = null
 var _pulando: bool = false
 var _t: float = 0.0
+var _ruido_pernas: FastNoiseLite
 
 
 func rodar(dono: Node3D) -> void:
@@ -268,12 +269,35 @@ func _espernear(forca: float) -> void:
 	var l: Vector3 = pose_maycow.osso_no_mundo("LeftUpLeg") - pose_maycow.osso_no_mundo("RightUpLeg")
 	l = (l - baixo * l.dot(baixo)).normalized() if l.length_squared() > 0.0001 else f.cross(baixo).normalized()
 	for s: float in [1.0, -1.0]:
-		var chute := sin(_t * 9.0 + (0.0 if s > 0.0 else PI)) * forca
+		var chute := _chute_da_perna(s) * forca
 		var pe := quadril + baixo * (0.82 - 0.2 * maxf(chute, 0.0)) + f * (0.08 + 0.32 * chute) + l * s * 0.17
 		var nome := "LeftUpLeg" if s > 0.0 else "RightUpLeg"
 		var perna := "LeftLeg" if s > 0.0 else "RightLeg"
 		var tornozelo := "LeftFoot" if s > 0.0 else "RightFoot"
 		pose_maycow.mirar("perna_%d" % int(s), [nome, perna], tornozelo, pe, 1.0, f)
+
+
+## (2026-12-09) O chute de uma perna (-1..1) sem ritmo de máquina: cada perna
+## tem os seus ACESSOS — chuta um tanto, para, volta —, a sua cadência, que
+## escorrega, e a força de cada chute, tudo de um ruído suave no tempo. As duas
+## nunca andam juntas e a repetição nunca é a mesma. Parada, a perna só balança
+## solta, de leve.
+func _chute_da_perna(s: float) -> float:
+	if _ruido_pernas == null:
+		_ruido_pernas = FastNoiseLite.new()
+		_ruido_pernas.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_ruido_pernas.frequency = 1.0
+		_ruido_pernas.seed = randi()
+	var o := 0.0 if s > 0.0 else 37.0
+	# liga/desliga lento de cada perna, mais um pedaço comum às duas (às vezes
+	# as duas cansam juntas)
+	var acesso := smoothstep(-0.15, 0.3, _ruido_pernas.get_noise_1d(_t * 0.55 + o)
+		+ 0.3 * _ruido_pernas.get_noise_1d(_t * 0.3 + 100.0))
+	# a cadência varia: a fase escorrega com o ruído
+	var fase := _t * 8.0 + 4.0 * _ruido_pernas.get_noise_1d(_t * 0.7 + o + 50.0) + (0.0 if s > 0.0 else 2.3)
+	var forca_do_chute := 0.55 + 0.45 * clampf(_ruido_pernas.get_noise_1d(_t * 1.3 + o + 80.0) * 1.6 + 0.5, 0.0, 1.0)
+	var solta := 0.12 * sin(_t * 2.1 + o) * (1.0 - acesso)
+	return sin(fase) * forca_do_chute * acesso + solta
 
 
 # ============================================================ 2) arremesso

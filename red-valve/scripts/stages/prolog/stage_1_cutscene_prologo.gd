@@ -314,8 +314,15 @@ func _build_ui():
 	title_label.visible = false
 	ui_layer.add_child(title_label)
 	
+	# O "segure pra pular" numa camada propria, ACIMA das tarjas (o no'
+	# "cutscene" e' um CanvasLayer 150 e continua 150 mesmo dentro do ui_layer):
+	# no ui_layer o circulo ficava escondido atras da tarja de baixo.
+	var skip_layer = CanvasLayer.new()
+	skip_layer.layer = 155
+	skip_layer.name = "skip_layer"
+	add_child(skip_layer)
 	var skip_ui = load("res://scripts/ui/skip_cutscene_ui.gd").new()
-	ui_layer.add_child(skip_ui)
+	skip_layer.add_child(skip_ui)
 	skip_ui.skipped.connect(finish_cutscene)
 
 func _process(delta: float) -> void:
