@@ -8,7 +8,7 @@
 quem atravessa vê aflorar a sua "melhor versão" e pode ganhar poderes paranormais — nem todo mundo
 ganha. O poder não muda quem a pessoa é, só revela: os maus voltam piores, os bons continuam bons.
 Além de poderes, lá dentro também se ganham itens e artefatos sagrados e poderosos, que só existem do
-outro lado. O corpo de lá do Maycow é o **parasita**.
+outro lado. O corpo de lá do Maycow é o **Maycow Amaldiçoado**.
 
 **O ódio.** A raiva de quem já esteve do outro lado transborda para este. Um lugar tomado pelo ódio
 escurece e vira a sua versão abandonada, e é assim que a escola e o hospital mudam. Com ódio bastante,
@@ -160,8 +160,8 @@ Começa quando Maycow sai da escola. Ele vai em busca da Dona Nice e do Jonny.
    cartuchos e uma **carta** dela aos outros Anti-Lopes. Nela, a Dona Nice diz que os três já
    atravessaram e ela é a última presa deste lado; enquanto ela não for, a seita não se completa do
    outro lado. O amuleto que ela guardava se perdeu, e sem ele o corpo dela já começou a apodrecer. Só
-   resta o outro caminho: o sacrifício de um inocente, o menino de quem ela cuida há anos. A carta vai para os arquivos do
-   Maycow. Na gaveta do criado-mudo do quarto está a **chave reserva da igreja**.
+   resta o outro caminho: o sacrifício de um inocente, o menino de quem ela cuida há anos. A carta
+   vai para os arquivos do Maycow. Na gaveta do criado-mudo do quarto está a **chave reserva da igreja**.
 3. **A igreja.** A chave gira na tranca e some; a igreja fica aberta. Lá dentro, o ritual: o Jonny
    esfaqueado sobre o pentagrama. O sacrifício está quase no fim, e a travessia da Dona Nice já
    começou: por isso ela consegue virar o monstro que é do outro lado. Maycow a mata nas duas formas
@@ -245,7 +245,7 @@ cidade, e o cemitério. O objetivo é voltar ao portal Red Valve no calabouço d
    a grelha, ergue as mãos e puxa a labareda da Boca. A luta só acaba com ele morto: ele pula de ruína
    em ruína, rasga com as unhas, cai em cima de quem corre, joga fogo, e de tempos em tempos volta à
    grelha, chama a labareda e passa um tempo em chamas, mais forte. Lekrosos e zumbis surgem aos pares.
-   Quem luta ali é o Maycow do outro lado, o parasita, e ele vence.
+   Quem luta ali é o Maycow do outro lado, o Maycow Amaldiçoado, e ele vence.
 6. **O artefato sagrado.** O Leo Weaky guardava em si uma **aura sagrada**, o artefato de que a Drizzi
    falou. Quando ele morre, o amuleto a absorve, sem que o Maycow perceba.
 7. **O fogo.** Exausto, Maycow cai de joelhos no meio do adro, em cima da grelha por onde a coisa lá
@@ -270,8 +270,8 @@ Começa quando Maycow se levanta no pentagrama da igreja. No meio da tela: **CAP
 2. **A aura sagrada.** A aura que o amuleto tirou do Leo Weaky não deixa mais o Maycow ser um humano
    normal na Terra: é dela a dor que ele sente. Na saída da igreja, na chuva, com dor e com raiva, ele
    bate o amuleto no chão. O amuleto racha, mas não quebra, e o braço esquerdo dele pega fogo. Dali em
-   diante a aura o deixa andar deste lado com o corpo de lá, o parasita, com a Cogblade e os poderes
-   de lá, mas a um preço: enquanto ele estiver na realidade normal, a dor não para.
+   diante a aura o deixa andar deste lado com o corpo de lá, o Maycow Amaldiçoado, com a Cogblade e
+   os poderes de lá, mas a um preço: enquanto ele estiver na realidade normal, a dor não para.
 3. **A oficina.** Lá fora a estamina volta ao normal — o sangue, a magia e os iron rusks continuam
    como estavam. Maycow vaga pela cidade com o corpo do outro lado. Só lá a dor para, e é lá que está
    o Jimmy. Quando se sente forte o bastante, ele toma coragem e vai à Red Valve da oficina: a que o
