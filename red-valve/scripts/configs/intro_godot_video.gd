@@ -12,8 +12,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if is_fading: return
 	
-	# Inicia o fade out 1.5s antes do vídeo terminar (Duração total aprox: 9.95s)
-	if video.stream_position >= 8.45:
+	# O vídeo já sai num fade lento (5.6s a 7.8s, duração total 8.4s); a troca de cena acompanha o fim dele
+	if video.stream_position >= 6.6:
 		_start_fade_out()
 	
 	# Permite pular o video
