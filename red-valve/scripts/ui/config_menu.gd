@@ -1830,6 +1830,9 @@ func _build_debug_travel_tab() -> void:
 		{"name": tr("DEBUG_TRAVEL_HELL_4"), "scene": "res://scenes/stages/inferno_4/inferno_4.tscn", "flag": ""},
 		{"name": tr("DEBUG_TRAVEL_CHAPEL"), "scene": "res://scenes/stages/capela/capela.tscn", "flag": ""},
 		{"name": tr("DEBUG_TRAVEL_HELL_5"), "scene": "res://scenes/stages/inferno_5/inferno_5.tscn", "flag": ""},
+		{"name": tr("DEBUG_TRAVEL_FORJA"), "scene": "res://scenes/stages/santuarios/forja_afogada.tscn", "flag": ""},
+		{"name": tr("DEBUG_TRAVEL_TORRE"), "scene": "res://scenes/stages/santuarios/torre_do_raio.tscn", "flag": ""},
+		{"name": tr("DEBUG_TRAVEL_POCO"), "scene": "res://scenes/stages/santuarios/poco_gelado.tscn", "flag": ""},
 		{"name": tr("DEBUG_TRAVEL_ARENA_2"), "scene": "res://scenes/stages/battlefield/battlefield_2.tscn", "flag": ""},
 		{"name": tr("DEBUG_TRAVEL_ARENA_3"), "scene": "res://scenes/stages/battlefield/battlefield_3.tscn", "flag": ""},
 		{"name": tr("DEBUG_TRAVEL_TEST_ROOM"), "scene": "res://scenes/tests/sala_de_teste.tscn", "flag": ""}

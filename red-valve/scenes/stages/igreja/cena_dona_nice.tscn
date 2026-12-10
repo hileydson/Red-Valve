@@ -40,6 +40,9 @@
 [ext_resource type="AudioStream" path="res://assets/sounds/player/load_gun.mp3" id="38_gfojn"]
 [ext_resource type="Shader" path="res://shaders/cutscenes/igreja_lente.gdshader" id="39_kdh87"]
 [ext_resource type="FontFile" path="res://assets/fonts/SpecialElite-Regular.ttf" id="40_8c54c"]
+[ext_resource type="AudioStream" path="res://assets/sounds/igreja/grito_velha_1.ogg" id="gv1_velha"]
+[ext_resource type="AudioStream" path="res://assets/sounds/igreja/grito_velha_2.ogg" id="gv2_velha"]
+[ext_resource type="AudioStream" path="res://assets/sounds/igreja/grito_velha_3.ogg" id="gv3_velha"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6vpdv"]
 resource_name = "Material_1"
@@ -7282,6 +7285,21 @@ tracks/104/keys = {
 "update": 0,
 "values": [46.0, 52.0, 58.0]
 }
+tracks/105/type = "audio"
+tracks/105/imported = false
+tracks/105/enabled = true
+tracks/105/path = NodePath("sons/grito_velha")
+tracks/105/interp = 1
+tracks/105/loop_wrap = true
+tracks/105/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("gv1_velha")
+}],
+"times": PackedFloat32Array(50.0)
+}
+tracks/105/use_blend = true
 
 [sub_resource type="Animation" id="Animation_8r374"]
 length = 11.0
@@ -7613,6 +7631,21 @@ tracks/29/keys = {
 "update": 0,
 "values": [40.0, 46.0]
 }
+tracks/30/type = "audio"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("sons/grito_velha")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("gv3_velha")
+}],
+"times": PackedFloat32Array(0.3)
+}
+tracks/30/use_blend = true
 
 [sub_resource type="Animation" id="Animation_d8nqw"]
 length = 5.4
@@ -8158,6 +8191,21 @@ tracks/29/keys = {
 "update": 0,
 "values": [52.0, 50.0]
 }
+tracks/30/type = "audio"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("sons/grito_velha")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("gv2_velha")
+}],
+"times": PackedFloat32Array(1.7)
+}
+tracks/30/use_blend = true
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_rla82"]
 _data = {
@@ -9156,6 +9204,9 @@ volume_db = 1.0
 
 [node name="grito_monstro" type="AudioStreamPlayer" parent="sons" unique_id=492525077]
 stream = ExtResource("34_vyafg")
+
+[node name="grito_velha" type="AudioStreamPlayer" parent="sons" unique_id=1847263901]
+volume_db = 2.0
 
 [node name="ambiente" type="AudioStreamPlayer" parent="sons" unique_id=1415338359]
 stream = ExtResource("35_2td5d")

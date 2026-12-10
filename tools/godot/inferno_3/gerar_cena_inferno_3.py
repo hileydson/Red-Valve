@@ -440,7 +440,7 @@ def main():
         ("cena_entrada", '"res://scenes/stages/inferno_4/inferno_4.tscn"'),
         ("cena_saida", '"res://scenes/stages/escola/porao.tscn"'),
         ("ponto_saida", '"red_valve"'),
-        ("maycow_normal", "true"), ("salvar_ao_entrar", "true"), ("nevoa_do_player", '"alta"'),
+        ("maycow_normal", "false"), ("salvar_ao_entrar", "true"), ("nevoa_do_player", '"alta"'),
         ("segue_camera_altura", "true"),
     ])
 

@@ -137,6 +137,11 @@ var eventos_concluidos: Array = []
 ## "fire_cross"). O jogo comeca SEM nenhum; quem libera e' o `Eventos`
 ## (`liberar_poder`), a aura do amuleto no inferno 4 libera o primeiro.
 var poderes_cogblade: Array = []
+## AS AURAS DAS ARMAS (2026-12-10): as auras de fogo, gelo e luz que ele já
+## pegou nos púlpitos dos santuários, e em que arma cada uma está
+## (`auras_das_armas.gd`). arma -> aura.
+var auras_obtidas: Array = []
+var aura_das_armas: Dictionary = {}
 ## Os upgrades comprados com iron rusks (`habilidades.gd`): id -> nível.
 var habilidades: Dictionary = {}
 var iron_rusks_pending: int = 0 # Ganho na luta atual, ainda não somado visualmente no HUD
@@ -652,6 +657,9 @@ func nome_do_local(caminho: String) -> String:
 		"escola/": "SAVE_LOCAL_ESCOLA",
 		"cemiterio/": "SAVE_LOCAL_CEMITERIO",
 		"capela/": "SAVE_LOCAL_CAPELA",
+		"santuarios/forja": "SAVE_LOCAL_FORJA",
+		"santuarios/torre": "SAVE_LOCAL_TORRE",
+		"santuarios/poco": "SAVE_LOCAL_POCO",
 		"inferno_5/": "SAVE_LOCAL_INFERNO_5",
 		"inferno_2/": "SAVE_LOCAL_INFERNO_2",
 		"inferno_3/": "SAVE_LOCAL_INFERNO_3",
@@ -770,6 +778,8 @@ func save_game(scene_path: String = "", empilhar: bool = true):
 		"jonny_deixado_em": jonny_deixado_em,
 		"eventos_concluidos": eventos_concluidos,
 		"poderes_cogblade": poderes_cogblade,
+		"auras_obtidas": auras_obtidas,
+		"aura_das_armas": aura_das_armas,
 		"habilidades": habilidades,
 		"config": config,
 		# quando (relógio do sistema, UTC): a lista do "Carregar" do pause
@@ -1130,6 +1140,8 @@ func load_game(slot_id: int = -1) -> bool:
 				eventos_concluidos = data.get("eventos_concluidos", [])
 				atualizar_amuleto()
 				poderes_cogblade = data.get("poderes_cogblade", [])
+				auras_obtidas = data.get("auras_obtidas", [])
+				aura_das_armas = data.get("aura_das_armas", {})
 				habilidades = data.get("habilidades", {})
 				# As mascaras vivas sao do save ANTERIOR: sem isto, a escola
 				# descoberta no slot 1 apareceria descoberta no slot 2.
@@ -1240,6 +1252,8 @@ func load_slot_data_only(slot_id: int = 1) -> bool:
 	eventos_concluidos = data.get("eventos_concluidos", [])
 	atualizar_amuleto()
 	poderes_cogblade = data.get("poderes_cogblade", [])
+	auras_obtidas = data.get("auras_obtidas", [])
+	aura_das_armas = data.get("aura_das_armas", {})
 	habilidades = data.get("habilidades", {})
 	print("Game data loaded into memory from slot ", slot_id, " (no scene change)")
 	return true
@@ -1296,6 +1310,8 @@ func reset_progress() -> void:
 	eventos_concluidos = []
 	atualizar_amuleto()
 	poderes_cogblade = []
+	auras_obtidas = []
+	aura_das_armas = {}
 	habilidades = {}
 	MapaNevoa.esquecer_tudo()
 

@@ -379,7 +379,7 @@ def main():
         ("cena_entrada", '"res://scenes/stages/escola/porao.tscn"'),
         ("ponto_entrada", '"red_valve"'),
         ("cena_saida", '"%s"' % INFERNO_3),
-        ("maycow_normal", "true"), ("salvar_ao_entrar", "true"), ("nevoa_do_player", '"alta"'),
+        ("maycow_normal", "false"), ("salvar_ao_entrar", "true"), ("nevoa_do_player", '"alta"'),
         ("segue_camera_altura", "true"),
         # o ceu cheio de gargulas: as da base seguem a camera...
         ("gargulas_ceu", "9"), ("ceu_raio", "200.0"), ("ceu_altura_min", "70.0"), ("ceu_altura_max", "140.0"),

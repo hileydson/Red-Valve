@@ -30,7 +30,9 @@ const AuraDoAmuleto := preload("res://scripts/systems/aura_do_amuleto.gd")
 ## (2026-12-08): lá aparecem apagados no círculo. Thrown e Cut valem.
 const PODERES_QUE_PULAM := ["slain", "fire_cross"]
 const CENAS_SEM_PULO := ["res://scenes/stages/capela/capela.tscn",
-	"res://scenes/stages/inferno_5/inferno_5.tscn"]
+	"res://scenes/stages/inferno_5/inferno_5.tscn",
+	"res://scenes/stages/santuarios/forja_afogada.tscn", "res://scenes/stages/santuarios/torre_do_raio.tscn",
+	"res://scenes/stages/santuarios/poco_gelado.tscn"]
 
 # Os quatro poderes, na ordem em que aparecem no círculo (começa no topo). Só
 # entram no círculo os já LIBERADOS (`Eventos.poder_liberado`): o jogo começa

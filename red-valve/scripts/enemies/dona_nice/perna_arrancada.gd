@@ -591,6 +591,21 @@ func morreu() -> void:
 	t.tween_callback(func() -> void: _som(SOM_MULETA, 0.9, -4.0))
 
 
+## A perna que ela arrancou (largada no chão quando a fase 1 morre) sai do
+## boss e fica na cena, pra voltar pro corpo na cutscene da transformação
+## (`evento_dona_nice._perna_volta`). Null se ela ainda tinha as duas pernas.
+func entregar_perna() -> Node3D:
+	if not is_instance_valid(_perna):
+		return null
+	var cena := get_tree().current_scene
+	if cena == null:
+		return null
+	var p := _perna
+	_perna = null
+	p.reparent(cena, true)
+	return p
+
+
 # ==============================================================================
 # PEÇAS DA POSE
 # ==============================================================================

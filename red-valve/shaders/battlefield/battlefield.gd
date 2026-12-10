@@ -251,6 +251,19 @@ func _check_all_dead() -> void:
 			return
 	_start_final_sequence()
 
+const _CHEFES := ["dona_nice", "drizzi", "grizzolito", "leo_weak", "pastor"]
+
+## Algum inimigo da arena é chefe? (pelo caminho do script do corpo)
+func _tem_chefe() -> bool:
+	for enemy in enemies:
+		if not is_instance_valid(enemy): continue
+		var scr: Script = enemy.get_script()
+		var caminho := scr.resource_path if scr else ""
+		for nome in _CHEFES:
+			if nome in caminho:
+				return true
+	return false
+
 func _start_final_sequence() -> void:
 	final_sequence_started = true
 	GlobalEvents.in_cutscene = true
@@ -274,6 +287,10 @@ func _start_final_sequence() -> void:
 		if "maos_na_vitoria" in player:
 			player.maos_na_vitoria = true
 	
+	# Arena só de inimigos comuns (2026-12-10): a câmera lenta do fim dura 25% menos.
+	# Chefe e o golpe do prólogo seguem com o tempo inteiro.
+	var fator_lento := 0.75 if SaveManager.prolog_finished and not _tem_chefe() else 1.0
+
 	# 1. Ultra Câmera Lenta
 	Engine.time_scale = 0.15
 	AudioServer.set_playback_speed_scale(0.15) # Mantém o áudio (growl_death, drop_dead) em sincronia com o slowmo visual
@@ -288,7 +305,7 @@ func _start_final_sequence() -> void:
 	if fade:
 		fade.modulate.a = 0.0
 		var tween = create_tween().set_ignore_time_scale(true)
-		tween.tween_property(fade, "modulate:a", 1.0, 3.0) # fade até o preto
+		tween.tween_property(fade, "modulate:a", 1.0, 3.0 * fator_lento) # fade até o preto
 
 	# 4. Espera a animação terminar em tempo real.
 	# A 0.15x, a animação "dead" do inimigo precisa de vários segundos REAIS pra
@@ -296,7 +313,7 @@ func _start_final_sequence() -> void:
 	# meio da animação e ela "acelerava" de repente. Estes 5 s dão a queda inteira
 	# e ainda deixam ~2 s de tela preta antes da troca — se quiser mais curto,
 	# baixe os dois números juntos (o fade tem de terminar antes da espera).
-	await get_tree().create_timer(5.0, true, false, true).timeout
+	await get_tree().create_timer(5.0 * fator_lento, true, false, true).timeout
 
 	# 5. Restaura e vai para a Cutscene
 	Engine.time_scale = 1.0

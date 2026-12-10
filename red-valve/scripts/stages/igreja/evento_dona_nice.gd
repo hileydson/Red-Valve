@@ -206,10 +206,84 @@ func _fim_da_fase_1() -> void:
 	var palco := cena.get_node("palco_fase_2") as Node3D
 	palco.global_position = Vector3(boss.global_position.x, 0.0, boss.global_position.z)
 	palco.rotation.y = boss.rotation.y
+	# a perna que ela arrancou (caída no chão) fica na cena e volta pro corpo
+	var perna: Node3D = null
+	var pa = boss.get("_perna")
+	if pa != null and pa.has_method("entregar_perna"):
+		perna = pa.entregar_perna()
 	boss.queue_free()
 	cena.tocar(&"vira_fase_2")
+	if perna != null:
+		_perna_volta(perna, palco.get_node("Morrendo") as Node3D)
 	await cena.terminou
 	_luta_2(false)
+
+
+## A PERNA VOLTA PRO CORPO (2026-12-10): no começo da transformação, a perna
+## arrancada sobe do chão, voa até o quadril da `Morrendo` e se encaixa (a coxa
+## dela estava encolhida até ali), com um jorro de sangue e o estalo de osso.
+const PernaArrancada := preload("res://scripts/enemies/dona_nice/perna_arrancada.gd")
+const Sangue := preload("res://scripts/enemies/lekrosos/lekroso_sangue.gd")
+const PERNA_ESPERA := 0.25
+const PERNA_SOBE := 0.45
+const PERNA_VOA := 0.6
+const SOM_ENCAIXE := "res://assets/sounds/igreja/transformacao_ossos.ogg"
+
+func _perna_volta(perna: Node3D, ator: Node3D) -> void:
+	var sk: Skeleton3D = null
+	if ator != null and ator.has_method("esqueleto"):
+		sk = ator.call("esqueleto") as Skeleton3D
+	if sk == null or sk.find_bone("thigh.L") < 0 or sk.find_bone("foot.L") < 0:
+		perna.queue_free()
+		return
+	var sem = PernaArrancada.SemPerna.new()
+	sem.name = "sem_perna_cutscene"
+	sem.osso = sk.find_bone("thigh.L")
+	sem.escala = 0.0
+	sk.add_child(sem)
+	var quadril := func() -> Transform3D:
+		var hip := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("thigh.L")).origin
+		var pe := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("foot.L")).origin
+		# com a coxa encolhida o pé cai no quadril: usa o rumo do corpo pra baixo
+		var eixo := (pe - hip) if pe.distance_to(hip) > 0.2 else -ator.global_basis.y
+		var frente := ator.global_basis.z
+		return PernaArrancada._quadro(hip, eixo, frente)
+	await get_tree().create_timer(PERNA_ESPERA, false).timeout
+	if not is_instance_valid(perna):
+		return
+	var de := perna.global_transform
+	var alto := de
+	alto.origin += Vector3.UP * 0.6
+	var t := perna.create_tween()
+	t.tween_property(perna, "global_transform", alto, PERNA_SOBE) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.tween_method(func(k: float) -> void:
+		if not is_instance_valid(sk):
+			return
+		var alvo: Transform3D = quadril.call()
+		perna.global_transform = alto.interpolate_with(alvo, k), 0.0, 1.0, PERNA_VOA) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await t.finished
+	if not is_instance_valid(perna):
+		return
+	var onde := perna.global_position
+	perna.queue_free()
+	if is_instance_valid(sem):
+		var volta := sem.create_tween()
+		volta.tween_property(sem, "escala", 1.0, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		volta.tween_callback(sem.queue_free)
+	if cena.has_method("vibrar"):
+		cena.vibrar(0.5, 0.35)
+	Sangue.estouro(get_tree().current_scene, onde, Vector3.UP, 1.0)
+	if ResourceLoader.exists(SOM_ENCAIXE):
+		var a := AudioStreamPlayer3D.new()
+		a.stream = load(SOM_ENCAIXE)
+		a.volume_db = 2.0
+		a.pitch_scale = 1.15
+		get_tree().current_scene.add_child(a)
+		a.global_position = onde
+		a.play()
+		a.finished.connect(a.queue_free)
 
 
 # ==============================================================================

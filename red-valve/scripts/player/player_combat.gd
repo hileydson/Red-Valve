@@ -1,5 +1,7 @@
 extends Node
 
+## As auras de fogo/gelo/luz postas nas armas (2026-12-10).
+const AurasDasArmas := preload("res://scripts/systems/auras_das_armas.gd")
 const Realidade := preload("res://scripts/systems/realidade_do_amuleto.gd")
 const Habilidades := preload("res://scripts/systems/habilidades.gd")
 const RegrasDosInfernos := preload("res://scripts/stages/inferno/regras_dos_infernos.gd")
@@ -707,7 +709,9 @@ func _raio_do_tiro_shotgun() -> void:
 		var alvo = toque.get("collider")
 		if alvo == null or not alvo.has_method("take_damage"): continue
 
-		alvo.take_damage(int(round(player.damage_shotgun_pelota * Habilidades.dano_arma("shotgun"))))
+		var dano_pelota := int(round(player.damage_shotgun_pelota * Habilidades.dano_arma("shotgun")))
+		alvo.take_damage(dano_pelota)
+		AurasDasArmas.no_acerto(alvo, "shotgun", dano_pelota, toque["position"])
 		if alvo.is_in_group("enemies") and not alvo in ja_sangrou:
 			ja_sangrou.append(alvo)
 			spawn_blood_raycast(toque["position"], toque["normal"])
@@ -741,7 +745,9 @@ func _raio_do_tiro_3p(dano: int = -1, desvio_graus: float = 0.0, arma: String = 
 	var alvo = toque.get("collider")
 	if alvo == null or not alvo.has_method("take_damage"): return {}
 
-	alvo.take_damage(int(round(float(player.damage_pistol if dano < 0 else dano) * Habilidades.dano_arma(arma))))
+	var dano_tiro := int(round(float(player.damage_pistol if dano < 0 else dano) * Habilidades.dano_arma(arma)))
+	alvo.take_damage(dano_tiro)
+	AurasDasArmas.no_acerto(alvo, arma, dano_tiro, toque["position"])
 	if alvo.is_in_group("enemies"):
 		spawn_blood_raycast(toque["position"], toque["normal"])
 	return toque
@@ -826,7 +832,9 @@ func raycast_process_shoot() -> void:
 			return
 		
 		if target and target.has_method("take_damage"):
-			target.take_damage(int(round(player.damage_pistol * Habilidades.dano_arma("pistol"))))
+			var dano_tiro := int(round(player.damage_pistol * Habilidades.dano_arma("pistol")))
+			target.take_damage(dano_tiro)
+			AurasDasArmas.no_acerto(target, "pistol", dano_tiro, player.ray_cast_3d.get_collision_point())
 			
 			if target.is_in_group("enemies"):
 				spawn_blood_raycast(player.ray_cast_3d.get_collision_point(), player.ray_cast_3d.get_collision_normal())
@@ -1528,6 +1536,8 @@ func atirar_granola() -> void:
 	foguete.dono = player
 	foguete.dano_direto = int(round(player.damage_granola_direto * Habilidades.dano_arma("granola")))
 	foguete.dano_area = int(round(player.damage_granola_area * Habilidades.dano_arma("granola")))
+	if "arma" in foguete:
+		foguete.arma = "granola"
 	if travado:
 		foguete.alvo = travado
 		foguete.altura_no_alvo = alvo.y - travado.global_position.y

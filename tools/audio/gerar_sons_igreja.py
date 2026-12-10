@@ -57,7 +57,16 @@ PACOTES = {
     "skeleton1sfx_0.wav": ("skeletonsfxshortpack", "SkeletonSFXShortPack"),
     "skeleton2sfx_0.wav": ("skeletonsfxshortpack", "SkeletonSFXShortPack"),
     "sfx_breaking_and_falling.zip": ("75-cc0-breaking-falling-hit-sfx", "75 CC0 breaking / falling / hit sfx"),
+    # gritos de velha e a risada de palhaço da Dona Nice (2026-12-10)
+    "screams_0.ogg": ("female-high-pitched-scream-sfx", "Female High Pitched Scream SFX"),
+    "female_scream_1.ogg": ("female-scream-1", "Female Scream 1"),
+    "witch_cackle-1_0.ogg": ("witch-cackle", "Witch Cackle"),
+    "evil_cackle_laugh_1.ogg": ("evil-cackle-laugh-1", "Evil Cackle Laugh 1"),
+    "evil_cackle_laugh_2.ogg": ("evil-cackle-laugh-2", "Evil Cackle Laugh 2"),
+    "ghostly_cackle_laugh_1.ogg": ("ghostly-cackle-laugh-1", "Ghostly Cackle Laugh 1"),
 }
+GRITOS_E_RISADAS = ["screams_0.ogg", "female_scream_1.ogg", "witch_cackle-1_0.ogg",
+                    "evil_cackle_laugh_1.ogg", "evil_cackle_laugh_2.ogg", "ghostly_cackle_laugh_1.ogg"]
 
 rng = np.random.default_rng(1983)
 
@@ -531,6 +540,75 @@ def resmungos_velha():
         gravar("resmungo_velha_%d.ogg" % n, fade(reverb(x, 1.8, 0.28), 0.01, 0.35))
 
 
+def trecho(x, ini, fim):
+    return x[int(ini * SR):int(fim * SR)].copy()
+
+
+def tremor(x, hz, fundo, sorte):
+    """O tremor da voz de idosa (tremolo + um vibrato leve no tom)."""
+    tt = np.arange(len(x)) / SR
+    # vibrato de ~3% no tom: o índice anda 1 +- 0,03 amostra por amostra
+    fase = np.cumsum(0.03 * np.sin(2 * np.pi * hz * tt))
+    idx = np.clip(np.arange(len(x)) + fase, 0, len(x) - 1)
+    y = np.interp(idx, np.arange(len(x)), x).astype(np.float32)
+    return y * (1.0 + fundo * np.sin(2 * np.pi * hz * tt + sorte.uniform(0, 6))).astype(np.float32)
+
+
+def rouca(x, ganho=2.2):
+    """Voz rachada: satura de leve e mistura de volta."""
+    return (0.55 * x + 0.45 * np.tanh(x * ganho) / np.tanh(ganho)).astype(np.float32)
+
+
+def gritos_e_risadas_nice():
+    """Os gritos de velha da Dona Nice (2026-12-10): quando ela ergue os
+    braços na cutscene antes da luta, quando vira a 2a forma e quando morre;
+    e a risada de palhaço que ela solta a esmo durante a briga.
+
+        python3 tools/audio/gerar_sons_igreja.py nice_gritos
+
+    Gritos: os gritos femininos CC0, um pouco mais graves, com o tremor de
+    voz de idosa, rachados e na nave da igreja. A morte desce o tom no fim
+    (o grito vai morrendo). Risadas: gargalhadas de bruxa CC0, com o
+    tremor e um pouco mais agudas e aceleradas (o "palhaço").
+    Semente própria: não mexe nos outros sons.
+    """
+    sorte = np.random.default_rng(2026)
+    gritos = normal(ler("screams_0.ogg"))
+    grito_curto = normal(ler("female_scream_1.ogg"))
+    # 1: braços erguidos (o mais longo), 2: a 2a forma, 3: a morte
+    pedacos = [
+        (trecho(gritos, 1.75, 2.45), 0.80, False),
+        (np.concatenate([trecho(gritos, 3.35, 3.95), trecho(grito_curto, 0.55, 1.25) * 0.8]), 0.76, False),
+        (trecho(gritos, 0.0, 0.75), 0.84, True),
+    ]
+    for n, (x, f, morre) in enumerate(pedacos, start=1):
+        x = tom(normal(x), f)
+        if morre:
+            # o grito da morte cai de tom e de força até sumir
+            k = np.linspace(0.0, 1.0, len(x))
+            idx = np.cumsum(1.0 - 0.45 * k ** 2)
+            idx = idx / idx[-1] * (len(x) - 1)
+            x = np.interp(idx, np.arange(len(x)), x).astype(np.float32)
+            x = x * (1.0 - 0.6 * k ** 1.5).astype(np.float32)
+        x = tremor(x, sorte.uniform(5.5, 6.8), 0.3, sorte)
+        x = rouca(x)
+        x = passa_baixa(x, 5200.0)
+        gravar("grito_velha_%d.ogg" % n, fade(reverb(x, 2.4, 0.38), 0.005, 0.5))
+
+    risadas = [
+        (normal(ler("evil_cackle_laugh_2.ogg")), 1.08),
+        (normal(ler("ghostly_cackle_laugh_1.ogg"))[int(0.4 * SR):], 1.12),
+        (normal(ler("witch_cackle-1_0.ogg")), 0.94),
+        (trecho(normal(ler("evil_cackle_laugh_1.ogg")), 0.15, 3.4), 1.3),
+        (trecho(normal(ler("evil_cackle_laugh_1.ogg")), 4.9, 7.0), 1.34),
+    ]
+    for n, (x, f) in enumerate(risadas, start=1):
+        x = tom(normal(x), f)
+        x = tremor(x, sorte.uniform(6.0, 7.5), 0.22, sorte)
+        x = rouca(x, 1.8)
+        gravar("risada_velha_%d.ogg" % n, fade(reverb(x, 1.9, 0.3), 0.005, 0.3))
+
+
 def creditos():
     linhas = ["Sons da cena da igreja (Dona Nice). Todos CC0 (dominio publico), do",
               "OpenGameArt. Compostos por tools/audio/gerar_sons_igreja.py a partir de:", ""]
@@ -549,6 +627,11 @@ def creditos():
 
 if __name__ == "__main__":
     import sys
+    if sys.argv[1:] == ["nice_gritos"]:
+        PACOTES = {k: PACOTES[k] for k in GRITOS_E_RISADAS}
+        baixar()
+        gritos_e_risadas_nice()
+        sys.exit(0)
     if sys.argv[1:] == ["resmungos"]:
         # so' os resmungos da Dona Nice (so' precisa das amostras vocais)
         PACOTES = {"vocal_samples.zip": PACOTES["vocal_samples.zip"]}

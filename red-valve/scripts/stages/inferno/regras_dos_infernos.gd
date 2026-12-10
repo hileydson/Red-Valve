@@ -15,7 +15,10 @@ extends RefCounted
 
 ## (2026-12-07: o inferno 5, o da red valve da capela, joga igual aos dois.)
 const CENAS := ["res://scenes/stages/inferno/inferno.tscn", "res://scenes/stages/inferno_2/inferno_2.tscn",
-	"res://scenes/stages/inferno_5/inferno_5.tscn"]
+	"res://scenes/stages/inferno_5/inferno_5.tscn",
+	# (2026-12-10) os santuários das auras jogam como o inferno 5
+	"res://scenes/stages/santuarios/forja_afogada.tscn", "res://scenes/stages/santuarios/torre_do_raio.tscn",
+	"res://scenes/stages/santuarios/poco_gelado.tscn"]
 const SERINGA := "seringa_adrenalina"
 const SERINGA_MAGIA := "seringa_magia"
 const SOM_SERINGA := "res://assets/sounds/player/blood_out.mp3"

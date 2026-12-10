@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-var tabs = ["MENU_TAB_INVENTORY", "MENU_TAB_MAP", "MENU_TAB_FILES", "MENU_TAB_POWERS", "MENU_TAB_SKILLS"]
+var tabs = ["MENU_TAB_INVENTORY", "MENU_TAB_MAP", "MENU_TAB_FILES", "MENU_TAB_POWERS", "MENU_TAB_SKILLS", "MENU_TAB_HISTORY", "MENU_TAB_AURAS"]
 var current_tab = 0
 var current_slot = 0 # 0 a 15 (grid 4x4)
 var grid_cols = 4
@@ -82,6 +82,17 @@ const TAB_HABILIDADES := 4
 const HabilidadesPainel := preload("res://scripts/ui/habilidades_painel.gd")
 var habilidades_painel: Control
 
+# Aba HISTÓRIA (índice 5, 2026-12-10): o livro aberto que se desenha.
+const TAB_HISTORIA := 5
+const HistoriaPainel := preload("res://scripts/ui/historia_painel.gd")
+var historia_painel: Control
+
+# Aba AURAS (índice 6, 2026-12-10): as auras de fogo/gelo/luz e em que arma
+# cada uma está.
+const TAB_AURAS := 6
+const AurasPainel := preload("res://scripts/ui/auras_painel.gd")
+var auras_painel: Control
+
 ## A aba em que o menu abre, escolhida por quem o cria antes do add_child
 ## (-1: a última em que o jogador estava).
 var aba_inicial := -1
@@ -95,6 +106,9 @@ var _left_vbox: VBoxContainer
 var _slot_desenhado := -1
 var _aba_desenhada := -1
 var _fechando := false
+## O livro só se (re)abre ao entrar na aba, não a cada `update_ui`.
+var _historia_desligada := true
+var _auras_desligada := true
 
 func _ready() -> void:
 	self.layer = 150 # Acima das mensagens do jogo e no mesmo nível do Pause
@@ -317,6 +331,24 @@ func _ready() -> void:
 	habilidades_painel.visible = false
 	add_child(habilidades_painel)
 
+	historia_painel = HistoriaPainel.new()
+	historia_painel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	historia_painel.offset_left = 150
+	historia_painel.offset_top = 150
+	historia_painel.offset_right = -150
+	historia_painel.offset_bottom = -40
+	historia_painel.visible = false
+	add_child(historia_painel)
+
+	auras_painel = AurasPainel.new()
+	auras_painel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	auras_painel.offset_left = 150
+	auras_painel.offset_top = 170
+	auras_painel.offset_right = -150
+	auras_painel.offset_bottom = -70
+	auras_painel.visible = false
+	add_child(auras_painel)
+
 	_create_action_menu()
 	_create_atalho_menu()
 	update_ui()
@@ -328,7 +360,7 @@ func _ready() -> void:
 ## quadro de espera: antes dele os containers ainda não mediram nada.
 func _animar_abertura() -> void:
 	for c in [carousel_container, _left_vbox, grid_container, mapa_painel, arquivos_painel, poderes_painel,
-			habilidades_painel, barra_magia, rotulo_capitulo]:
+			habilidades_painel, historia_painel, auras_painel, barra_magia, rotulo_capitulo]:
 		if c is CanvasItem:
 			(c as CanvasItem).modulate.a = 0.0
 	await get_tree().process_frame
@@ -336,7 +368,7 @@ func _animar_abertura() -> void:
 		return
 	var blocos: Array = [carousel_container, _left_vbox, grid_container]
 	var de: Array = [Vector2(0, -30), Vector2(-50, 0), Vector2(50, 0)]
-	for extra in [mapa_painel, arquivos_painel, poderes_painel, habilidades_painel, barra_magia, rotulo_capitulo]:
+	for extra in [mapa_painel, arquivos_painel, poderes_painel, habilidades_painel, historia_painel, auras_painel, barra_magia, rotulo_capitulo]:
 		if extra != null:
 			blocos.append(extra)
 			de.append(Vector2(0, 24))
@@ -531,6 +563,30 @@ func update_ui() -> void:
 				MenuAnima.entrar(self, null, [habilidades_painel], [Vector2(0, 24)])
 		else:
 			habilidades_painel.desativar()
+
+	if historia_painel:
+		var na_historia: bool = current_tab == TAB_HISTORIA
+		historia_painel.visible = na_historia
+		if na_historia:
+			if aba_mudou or _historia_desligada:
+				historia_painel.ativar()
+				_historia_desligada = false
+		else:
+			historia_painel.desativar()
+			_historia_desligada = true
+
+	if auras_painel:
+		var nas_auras: bool = current_tab == TAB_AURAS
+		auras_painel.visible = nas_auras
+		if nas_auras:
+			if aba_mudou or _auras_desligada:
+				auras_painel.ativar()
+				_auras_desligada = false
+				if aba_mudou:
+					MenuAnima.entrar(self, null, [auras_painel], [Vector2(0, 24)])
+		else:
+			auras_painel.desativar()
+			_auras_desligada = true
 		
 	if action_menu_open:
 		_render_action_menu()
@@ -1045,7 +1101,12 @@ func _gotas_da_seringa(item_id: String, saida: Vector2) -> void:
 			alvo = jogador.get("mp_bar") as Control
 	if not is_instance_valid(alvo):
 		return
-	ParticulasDaSeringa.lancar(get_tree(), saida, alvo.get_global_rect().get_center(), cor)
+	# a de sangue chega no ECG na cor dele (o sangue já curado)
+	var cor_final := cor
+	if item_id == "seringa_adrenalina" and is_instance_valid(jogador):
+		var fracao := float(jogador.get("current_health")) / float(maxi(1, int(jogador.get("max_health"))))
+		cor_final = ParticulasDaSeringa.cor_do_ecg(fracao)
+	ParticulasDaSeringa.lancar(get_tree(), saida, alvo.get_global_rect().get_center(), cor, cor_final)
 
 
 func _centro_do_slot() -> Vector2:

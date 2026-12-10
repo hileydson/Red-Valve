@@ -7,7 +7,7 @@ extends "res://scripts/stages/inferno/inferno.gd"
 ## no editor somem na próxima regeração. Este script é só comportamento.
 ##
 ## O anel do fim do inferno 2 traz o jogador a uma cidade gótica de noite, na
-## névoa, e quem anda aqui é o Maycow NORMAL — a cena liga `maycow_normal`.
+## névoa. Desde 2026-12-10 quem anda aqui é o PARASITA (`maycow_normal` = false).
 ## O escuro é feito para a lanterna:
 ##
 ##  - a LANTERNA está acesa num altar logo na chegada, para quem ainda não a
@@ -85,6 +85,7 @@ func _preparar() -> void:
 	_sussurro_prazo = randf_range(sussurro_espera_min * 0.5, sussurro_espera_max * 0.6)
 	_preparar_lanterna()
 	_reforcar_lanterna()
+	_lanterna_do_parasita.call_deferred()
 
 
 ## Aqui não há mar de lava: nada de fogo ao longe.
@@ -185,6 +186,20 @@ func _pegar_lanterna() -> void:
 	tela.texto = tr(chave)
 	get_tree().root.add_child(tela)
 	await tela.fechado
+	var jogador := get_tree().get_first_node_in_group("player")
+	if jogador and jogador.has_method("acender_lanterna_agora"):
+		jogador.acender_lanterna_agora()
+
+
+## Desde 2026-12-10 os infernos 3 e 4 são do parasita (dentro do universo
+## paralelo ele nunca é o Maycow normal). O `player._lanterna_ao_entrar` só
+## acende sozinho pro normal: aqui, no escuro do 3, acende pra ele também (o 4
+## segue com a lanterna apagada até ela ser pega no altar).
+func _lanterna_do_parasita() -> void:
+	if GlobalEvents.is_maycow_normal or not SaveManager.tem_item(ITEM_LANTERNA):
+		return
+	if not scene_file_path.contains("/inferno_3/"):
+		return
 	var jogador := get_tree().get_first_node_in_group("player")
 	if jogador and jogador.has_method("acender_lanterna_agora"):
 		jogador.acender_lanterna_agora()

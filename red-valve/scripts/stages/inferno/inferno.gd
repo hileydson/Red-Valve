@@ -134,6 +134,7 @@ func _preparar() -> void:
 			var mortes = MortesDoInferno.new()
 			mortes.name = "mortes_do_inferno"
 			add_child(mortes)
+	_portal_do_santuario()
 	var ponto := ViagemPortal.pegar_chegada(scene_file_path)
 	if ponto != "":
 		_chegar(ponto)
@@ -387,6 +388,11 @@ func _chegar(ponto: String) -> void:
 	if marcador == null or player == null:
 		return
 	player.global_transform = Transform3D(marcador.global_basis, marcador.global_position + Vector3.UP)
+	# voltou de um santuário: o portal pequeno o cospe
+	var dono := marcador.get_parent()
+	if dono and dono.has_method("chegar"):
+		dono.chegar(player)
+		return
 	var portal = null
 	if ponto == "spawn_entrada":
 		portal = _portal_entrada
@@ -394,6 +400,35 @@ func _chegar(ponto: String) -> void:
 		portal = _portal_saida
 	if portal:
 		portal.ejetar(player, marcador)
+
+
+## O PORTAL PEQUENO DO SANTUÁRIO (2026-12-10): no meio dos infernos 1, 3 e 4,
+## na beira do caminho, o portal pequeno que leva ao santuário da aura daquele
+## inferno (`scripts/stages/santuarios/`). Ponto no chão medido no navmesh de
+## cada um; o portal olha pro meio do caminho.
+const PortalPequeno := preload("res://scripts/stages/santuarios/portal_pequeno.gd")
+const AurasDasArmas := preload("res://scripts/systems/auras_das_armas.gd")
+const SANTUARIOS := {
+	"res://scenes/stages/inferno/inferno.tscn": {"cena": "res://scenes/stages/santuarios/forja_afogada.tscn",
+		"aura": "fogo", "pos": Vector3(-10.0, -0.04, 70.2), "frente": Vector3(1, 0, 0)},
+	"res://scenes/stages/inferno_3/inferno_3.tscn": {"cena": "res://scenes/stages/santuarios/torre_do_raio.tscn",
+		"aura": "luz", "pos": Vector3(-6.5, 4.34, -30.0), "frente": Vector3(1, 0, 0)},
+	"res://scenes/stages/inferno_4/inferno_4.tscn": {"cena": "res://scenes/stages/santuarios/poco_gelado.tscn",
+		"aura": "gelo", "pos": Vector3(13.0, 21.15, 4.37), "frente": Vector3(1, 0, 0)},
+}
+
+func _portal_do_santuario() -> void:
+	var d: Dictionary = SANTUARIOS.get(scene_file_path, {})
+	if d.is_empty() or _visita_de_cutscene():
+		return
+	var p = PortalPequeno.new()
+	p.name = "portal_santuario"
+	p.destino = String(d["cena"])
+	p.ponto_destino = "portal_chegada"
+	p.cor = AurasDasArmas.cor(String(d["aura"]))
+	p.frente = d["frente"]
+	p.position = d["pos"]
+	add_child(p)
 
 
 func _eh_player(corpo: Node3D) -> bool:

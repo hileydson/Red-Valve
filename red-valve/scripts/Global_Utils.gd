@@ -533,6 +533,10 @@ func _ready() -> void:
 	var magia_por_abate: Node = load("res://scripts/systems/magia_por_abate.gd").new()
 	magia_por_abate.name = "MagiaPorAbate"
 	add_child(magia_por_abate)
+	# inimigo comum morto vira partículas e se dissipa no ar (2026-12-10)
+	var dissipar_mortos: Node = load("res://scripts/systems/dissipar_mortos.gd").new()
+	dissipar_mortos.name = "DissiparMortos"
+	add_child(dissipar_mortos)
 	# a trilha do Capítulo 5 (teclado do amuleto -> metal dos infernos -> metal
 	# da última luta), escolhida a cada cena e a cada evento
 	var trilha_cap5: Node = load("res://scripts/systems/trilha_capitulo_5.gd").new()

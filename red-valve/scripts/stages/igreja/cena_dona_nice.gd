@@ -151,9 +151,24 @@ func _ready() -> void:
 		get_parent().add_child.call_deferred(_bancos)
 	if diretor and not diretor.animation_finished.is_connected(_ao_terminar):
 		diretor.animation_finished.connect(_ao_terminar)
+	_jonny_fora_dos_decals()
 	var lente := get_node_or_null("lente") as CanvasLayer
 	if lente:
 		lente.visible = SaveManager.evento_dona_nice < 4
+
+
+## O Jonny deitado no altar fica DENTRO das caixas dos decals de sangue do chão
+## (poça, símbolo, rastro, respingos: 0,6 m de altura, `cull_mask` 1) e eles
+## pintavam listras de sangue no rosto dele (2026-12-10). O corpo dele vai pra
+## uma camada que os decals não pintam; câmeras e luzes enxergam todas.
+const CAMADA_SEM_DECAL := 1 << 16
+
+func _jonny_fora_dos_decals() -> void:
+	var jonny := get_node_or_null("atores/Jonny")
+	if jonny == null:
+		return
+	for g in jonny.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).layers = CAMADA_SEM_DECAL
 
 
 func tocar(animacao: StringName) -> void:

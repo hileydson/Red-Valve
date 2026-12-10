@@ -28,9 +28,13 @@ const MODELO := preload("res://assets/3d_model/player/the_negotiator_V4/cartridg
 const ESCALA := 0.25
 const COR := Color(1.0, 0.55, 0.18)
 
+const AurasDasArmas := preload("res://scripts/systems/auras_das_armas.gd")
+
 var dono: Node3D = null
 var dano_direto := 140
 var dano_area := 80
+## A arma que disparou (pra aura posta nela — `auras_das_armas.gd`).
+var arma := ""
 var raio := 3.6
 var velocidade := 34.0
 var gravidade := 1.6
@@ -148,6 +152,8 @@ func _explodir(alvo: Object, normal: Vector3) -> void:
 	var ja_levou: Array = []
 	if alvo != null and alvo is Node and alvo.has_method("take_damage"):
 		alvo.take_damage(dano_direto)
+		if arma != "":
+			AurasDasArmas.no_acerto(alvo, arma, dano_direto, p)
 		ja_levou.append(alvo)
 		if alvo is Area3D and (alvo as Node).get_parent() != null:
 			ja_levou.append((alvo as Node).get_parent())
@@ -170,6 +176,8 @@ func _explodir(alvo: Object, normal: Vector3) -> void:
 		if k <= 0.0:
 			continue
 		no.take_damage(int(round(dano_area * sqrt(k))))
+		if arma != "":
+			AurasDasArmas.no_acerto(no, arma, int(round(dano_area * sqrt(k))), (no as Node3D).global_position + Vector3.UP)
 		if combate and combate.has_method("spawn_blood_raycast"):
 			combate.spawn_blood_raycast((no as Node3D).global_position + Vector3.UP, Vector3.UP)
 

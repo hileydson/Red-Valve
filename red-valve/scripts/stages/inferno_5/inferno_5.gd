@@ -124,7 +124,7 @@ func _preparar() -> void:
 	_precarregar()
 	if not _visita_de_cutscene():
 		# entrou pela red valve da capela: a dica do cemitério (`cemiterio.gd`) some
-		SaveManager.marcar_pickup(INFERNO_5_VISITADO)
+		_marcar_visita()
 		add_child(_no("mortes_do_inferno", MortesDoInferno.new()))
 		add_child(_no("drops_do_parasita", DropsDoParasita.new()))
 		_espalhar_itens()
@@ -138,7 +138,7 @@ func _preparar() -> void:
 	_apagao_prazo = randf_range(30.0, 50.0)
 	_sussurro_prazo = randf_range(18.0, 30.0)
 	_grito_prazo = randf_range(40.0, 70.0)
-	GlobalUtils.tocar_musica(MUSICA, VOLUME_MUSICA, 3.0, self)
+	GlobalUtils.tocar_musica(_musica_do_lugar(), _volume_da_musica(), 3.0, self)
 	var ponto := ViagemPortal.pegar_chegada(scene_file_path)
 	if ponto != "":
 		var porta := get_node_or_null(ponto)
@@ -146,6 +146,34 @@ func _preparar() -> void:
 			porta.chegar(_player)
 	if not _visita_de_cutscene():
 		_orientacao.call_deferred()
+
+
+## (2026-12-10) Ganchos pros santuários das auras (`santuario.gd`, que herda
+## daqui): o que marca a visita, a música e o aviso do portão.
+func _marcar_visita() -> void:
+	SaveManager.marcar_pickup(INFERNO_5_VISITADO)
+
+
+func _musica_do_lugar() -> String:
+	return MUSICA
+
+
+func _volume_da_musica() -> float:
+	return VOLUME_MUSICA
+
+
+func _aviso_do_portao() -> String:
+	return "AVISO_I5_PORTAO"
+
+
+## A altura opcional de um ponto dos dados (`"y"` no dicionário ou o terceiro
+## número da lista). Os santuários têm andares; o inferno 5 é todo no 0.
+static func _altura(d) -> float:
+	if d is Dictionary:
+		return float(d.get("y", 0.0))
+	if d is Array and d.size() > 2:
+		return float(d[2])
+	return 0.0
 
 
 func _no(nome: String, no: Node) -> Node:
@@ -243,7 +271,7 @@ func _espalhar_itens() -> void:
 	var k := 0
 	var n := 0
 	for it in _dados.get("itens", []):
-		var pos := Vector3(float(it["x"]), 2.0, float(it["z"]))
+		var pos := Vector3(float(it["x"]), 2.0 + _altura(it), float(it["z"]))
 		# id por capítulo: pegou, não volta naquele capítulo
 		var id := "i5_c%d_item_%d" % [_capitulo, n]
 		n += 1
@@ -282,9 +310,9 @@ func _espalhar_lekrosos() -> void:
 	for lek in _dados.get("lekrosos", []):
 		var ronda: Array = []
 		for r in lek.get("ronda", []):
-			ronda.append(Vector3(float(r[0]), 0.0, float(r[1])))
+			ronda.append(Vector3(float(r[0]), _altura(lek), float(r[1])))
 		lista.append(["%s_c%d" % [String(lek["id"]), _capitulo], LekrososPostos.proximo(),
-			Vector3(float(lek["x"]), 1.0, float(lek["z"])), ronda])
+			Vector3(float(lek["x"]), 1.0 + _altura(lek), float(lek["z"])), ronda])
 	LekrososPostos.espalhar(self, lista)
 
 
@@ -294,7 +322,7 @@ func _espalhar_lekrosos() -> void:
 
 func _montar_inimigos() -> void:
 	for e in _dados.get("inimigos", []):
-		_pendentes.append({"tipo": _proximo_tipo(), "pos": Vector3(float(e["x"]), 0.1, float(e["z"]))})
+		_pendentes.append({"tipo": _proximo_tipo(), "pos": Vector3(float(e["x"]), 0.1 + _altura(e), float(e["z"]))})
 
 
 func _passo_inimigos() -> void:
@@ -377,7 +405,7 @@ func _vivo(corpo) -> bool:
 func _montar_selos() -> void:
 	for s in _dados.get("selos", []):
 		var id := String(s["id"])
-		var pos := Vector3(float(s["x"]), 1.16, float(s["z"]))
+		var pos := Vector3(float(s["x"]), 1.16 + _altura(s), float(s["z"]))
 		var raiz := Node3D.new()
 		raiz.name = id
 		add_child(raiz)
@@ -432,7 +460,8 @@ func _montar_selos() -> void:
 		_selos[id] = {"raiz": raiz, "anel": anel, "mat": mat, "luz": luz, "sala": String(s["sala"]),
 			"rompido": false}
 	# os três sigilos em cima do portão da nave (acendem um a um)
-	for x in [62.6, 65.0, 67.4]:
+	var sigilos: Array = _dados.get("sigilos", [[62.6, 6.75, 46.62], [65.0, 6.75, 46.62], [67.4, 6.75, 46.62]])
+	for sg in sigilos:
 		var q := MeshInstance3D.new()
 		var quad := QuadMesh.new()
 		quad.size = Vector2(0.9, 0.9)
@@ -442,7 +471,9 @@ func _montar_selos() -> void:
 		m.albedo_color = COR_SELO_ROMPIDO
 		q.material_override = m
 		add_child(q)
-		q.global_position = Vector3(x, 6.75, 46.62)
+		q.global_position = Vector3(float(sg[0]), float(sg[1]), float(sg[2]))
+		if sg.size() > 3:
+			q.rotation.y = float(sg[3])
 		_sigilos_do_portao.append(m)
 		_sigilos_nos.append(q)
 
@@ -481,7 +512,8 @@ func _romper(id: String) -> void:
 	if k < _sigilos_do_portao.size():
 		cs.mat_sigilo = _sigilos_do_portao[k]
 		cs.sigilo = _sigilos_nos[k]
-	cs.centro_dos_sigilos = Vector3(65.0, 6.75, 46.62)
+	var centro: Array = _dados.get("centro_sigilos", [65.0, 6.75, 46.62])
+	cs.centro_dos_sigilos = Vector3(float(centro[0]), float(centro[1]), float(centro[2]))
 	cs.ultimo = ultimo
 	cs.abrir_portao = _abrir_portao
 	var antes := GlobalUtils.objetivo_texto()
@@ -494,7 +526,7 @@ func _romper(id: String) -> void:
 	if antes != "":
 		GlobalUtils.mostrar_objetivo(antes)
 	if ultimo:
-		GlobalUtils.show_center_message("i5_aviso", tr("AVISO_I5_PORTAO"), 18, 5.0)
+		GlobalUtils.show_center_message("i5_aviso", tr(_aviso_do_portao()), 18, 5.0)
 	else:
 		GlobalUtils.show_center_message("i5_aviso", tr("AVISO_I5_SELO_ROMPIDO") % [_rompidos, _selos.size()], 18, 4.0)
 	_orientacao()
@@ -587,7 +619,7 @@ func _grade(nome: String, eixo: String, coord: float, a0: float, a1: float, alto
 func _subir(grade: Node3D, aberta: bool, tempo: float) -> void:
 	var alto := float(grade.get_meta("alto", 4.0))
 	var forma := grade.get_node_or_null("colisao/forma") as CollisionShape3D
-	var y := alto + 0.2 if aberta else 0.0
+	var y := float(grade.get_meta("base", 0.0)) + (alto + 0.2 if aberta else 0.0)
 	if forma:
 		forma.set_deferred("disabled", aberta)
 	var t := create_tween()
@@ -604,7 +636,9 @@ func _montar_grades() -> void:
 		for g in grades[sala]:
 			var alto := 5.0
 			var gr := _grade("grade_%s_%d" % [sala, k], String(g[0]), float(g[1]), float(g[2]), float(g[3]), alto)
-			gr.global_position.y = alto + 0.2
+			var base := float(g[4]) if g.size() > 4 else 0.0
+			gr.set_meta("base", base)
+			gr.global_position.y = base + alto + 0.2
 			(gr.get_node("colisao/forma") as CollisionShape3D).disabled = true
 			lista.append(gr)
 			k += 1
@@ -616,6 +650,9 @@ func _montar_grades() -> void:
 func _montar_portao() -> void:
 	var p: Array = _dados.get("portao", ["x", 45.0, 62.0, 68.0])
 	_portao = _grade("portao", String(p[0]), float(p[1]), float(p[2]), float(p[3]), 6.0)
+	if p.size() > 4:
+		_portao.set_meta("base", float(p[4]))
+		_portao.global_position.y = float(p[4])
 
 
 func _abrir_portao() -> void:
@@ -627,6 +664,8 @@ func _abrir_portao() -> void:
 
 func _na_sala(sala: Dictionary, p: Vector3, margem: float) -> bool:
 	if sala.is_empty():
+		return false
+	if sala.has("y0") and (p.y < float(sala["y0"]) - 1.0 or p.y > float(sala["y1"]) + 1.0):
 		return false
 	return p.x > float(sala["x0"]) + margem and p.x < float(sala["x1"]) - margem \
 		and p.z > float(sala["z0"]) + margem and p.z < float(sala["z1"]) - margem
@@ -681,7 +720,7 @@ func _onda(nome: String) -> void:
 		return Vector2(float(a[0]) - p.x, float(a[1]) - p.z).length() > Vector2(float(b[0]) - p.x, float(b[1]) - p.z).length())
 	var quantos := POR_ONDA + (1 if _capitulo >= 5 and int(e["ondas"]) == 0 else 0)
 	for k in range(mini(quantos, pontos.size())):
-		var onde := Vector3(float(pontos[k][0]), 0.05, float(pontos[k][1]))
+		var onde := Vector3(float(pontos[k][0]), 0.05 + _altura(pontos[k]), float(pontos[k][1]))
 		_surgir(nome, onde)
 
 
@@ -773,7 +812,7 @@ func _olhos() -> void:
 	var o: Array = opcoes[randi() % opcoes.size()]
 	var raiz := Node3D.new()
 	add_child(raiz)
-	raiz.global_position = Vector3(float(o[0]), randf_range(1.5, 2.1), float(o[1]))
+	raiz.global_position = Vector3(float(o[0]), randf_range(1.5, 2.1) + _altura(o), float(o[1]))
 	raiz.look_at(Vector3(p.x, raiz.global_position.y, p.z), Vector3.UP)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

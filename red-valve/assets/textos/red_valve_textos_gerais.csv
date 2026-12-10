@@ -47,6 +47,52 @@ MENU_TAB_MAP,MAP,MAPA,MAPA,地图,マップ,MAPPA
 MENU_TAB_FILES,FILES,ARQUIVOS,ARCHIVOS,档案,ファイル,DOCUMENTI
 MENU_TAB_POWERS,POWERS,PODERES,PODERES,力量,力,POTERI
 MENU_TAB_SKILLS,SKILLS,HABILIDADES,HABILIDADES,技能,スキル,ABILITÀ
+MENU_TAB_HISTORY,STORY,HISTÓRIA,HISTORIA,故事,物語,STORIA
+MENU_TAB_AURAS,AURAS,AURAS,AURAS,光环,オーラ,AURE
+AURA_FOGO_NOME,Fire Aura,Aura de Fogo,Aura de Fuego,火焰光环,炎のオーラ,Aura di Fuoco
+AURA_GELO_NOME,Ice Aura,Aura de Gelo,Aura de Hielo,寒冰光环,氷のオーラ,Aura di Ghiaccio
+AURA_LUZ_NOME,Light Aura,Aura de Luz,Aura de Luz,光之光环,光のオーラ,Aura di Luce
+AURA_FOGO_DESC,"Bullets from the weapon burn: extra damage, and the enemy catches fire for a few seconds.","As balas da arma queimam: dano extra, e o inimigo pega fogo por alguns segundos.","Las balas del arma queman: daño extra, y el enemigo arde unos segundos.",子弹带火：额外伤害，敌人会燃烧几秒。,武器の弾が燃える：追加ダメージ、敵は数秒間燃え続ける。,"I proiettili dell'arma bruciano: danno extra, e il nemico prende fuoco per qualche secondo."
+AURA_GELO_DESC,"Bullets from the weapon freeze: extra damage, and the enemy slows down for a few seconds.","As balas da arma congelam: dano extra, e o inimigo fica lento por alguns segundos.","Las balas del arma congelan: daño extra, y el enemigo se vuelve lento unos segundos.",子弹带冰：额外伤害，敌人会减速几秒。,武器の弾が凍らせる：追加ダメージ、敵は数秒間遅くなる。,"I proiettili dell'arma congelano: danno extra, e il nemico rallenta per qualche secondo."
+AURA_LUZ_DESC,"Bullets from the weapon carry lightning: extra damage, the enemy is stunned by the shock, and the bolt jumps to the nearest one.","As balas da arma levam eletricidade: dano extra, o inimigo trava no choque e o raio pula pro mais perto.","Las balas del arma llevan electricidad: daño extra, el enemigo queda aturdido y el rayo salta al más cercano.",子弹带电：额外伤害，敌人被电击定住，闪电会跳到最近的敌人。,武器の弾が電気を帯びる：追加ダメージ、敵は感電で動けなくなり、稲妻が近くの敵に飛び移る。,"I proiettili dell'arma portano elettricità: danno extra, il nemico resta stordito dalla scossa e il fulmine salta al più vicino."
+AURAS_VAZIO,"No aura yet. Look for the small portals in the hells.","Nenhuma aura ainda. Procure os portais pequenos nos infernos.","Ninguna aura todavía. Busca los portales pequeños en los infiernos.",还没有光环。去地狱里寻找小传送门。,まだオーラがない。地獄の小さなポータルを探そう。,"Nessuna aura ancora. Cerca i piccoli portali negli inferi."
+AURAS_AINDA_NAO,An aura not found yet.,Uma aura ainda não encontrada.,Un aura aún no encontrada.,尚未找到的光环。,まだ見つけていないオーラ。,Un'aura non ancora trovata.
+AURAS_ARMAS,WEAPONS,ARMAS,ARMAS,武器,武器,ARMI
+AURAS_SEM_AURA,No aura,Sem aura,Sin aura,无光环,オーラなし,Nessuna aura
+AURAS_SEM_ARMAS,No firearm yet.,Nenhuma arma de fogo ainda.,Ningún arma de fuego todavía.,还没有枪械。,まだ銃がない。,Nessuna arma da fuoco ancora.
+AURAS_DICA_PAD,"Left/right: aura   Up/down: weapon   A: put on the weapon (again: remove)","Esquerda/direita: aura   Cima/baixo: arma   A: pôr na arma (de novo: tirar)","Izquierda/derecha: aura   Arriba/abajo: arma   A: poner en el arma (otra vez: quitar)",左/右：光环   上/下：武器   A：装到武器上（再按一次：取下）,左右：オーラ   上下：武器   A：武器に付ける（もう一度：外す）,"Sinistra/destra: aura   Su/giù: arma   A: metti sull'arma (di nuovo: togli)"
+AURAS_DICA_KEY,"Left/right: aura   Up/down: weapon   Enter: put on the weapon (again: remove)","Esquerda/direita: aura   Cima/baixo: arma   Enter: pôr na arma (de novo: tirar)","Izquierda/derecha: aura   Arriba/abajo: arma   Enter: poner en el arma (otra vez: quitar)",左/右：光环   上/下：武器   Enter：装到武器上（再按一次：取下）,左右：オーラ   上下：武器   Enter：武器に付ける（もう一度：外す）,"Sinistra/destra: aura   Su/giù: arma   Invio: metti sull'arma (di nuovo: togli)"
+AURA_NOVA,New aura for the amulet,Nova aura para o amuleto,Nueva aura para el amuleto,护身符的新光环,お守りの新しいオーラ,Nuova aura per l'amuleto
+AURA_NOVA_DETALHE,Put it on a weapon in the AURAS tab of the menu,Ponha numa arma pela aba AURAS do menu,Ponla en un arma en la pestaña AURAS del menú,在菜单的光环页把它装到武器上,メニューのオーラタブで武器に付けよう,Mettila su un'arma nella scheda AURE del menu
+PROMPT_TOCAR_AURA_FOGO,Touch the fire flame,Tocar a chama de fogo,Tocar la llama de fuego,触碰火焰,炎に触れる,Tocca la fiamma di fuoco
+PROMPT_TOCAR_AURA_GELO,Touch the ice flame,Tocar a chama de gelo,Tocar la llama de hielo,触碰冰焰,氷の炎に触れる,Tocca la fiamma di ghiaccio
+PROMPT_TOCAR_AURA_LUZ,Touch the light flame,Tocar a chama de luz,Tocar la llama de luz,触碰光焰,光の炎に触れる,Tocca la fiamma di luce
+AVISO_SA_PORTAO,The gate to the altar has opened.,O portão do altar se abriu.,La puerta del altar se ha abierto.,祭坛之门打开了。,祭壇の門が開いた。,Il cancello dell'altare si è aperto.
+AVISO_SA_BRASA,The embers burn!,A brasa queima!,¡Las brasas queman!,余烬在燃烧！,燃えさしが焼ける！,Le braci bruciano!
+ORI_SA_SELOS,Break the seals (%d/%d),Rompa os selos (%d/%d),Rompe los sellos (%d/%d),打破封印（%d/%d）,封印を破れ（%d/%d）,Spezza i sigilli (%d/%d)
+ORI_SA_SELO_FOSSO,Slag pit,Fosso das escórias,Foso de escoria,熔渣坑,鉱滓の穴,Fossa delle scorie
+ORI_SA_SELO_PASSARELA,Anvil catwalk,Passarela das bigornas,Pasarela de los yunques,铁砧走道,金床の通路,Passerella delle incudini
+ORI_SA_SELO_FOLES,Bellows chamber,Câmara dos foles,Cámara de los fuelles,风箱室,ふいごの間,Camera dei mantici
+ORI_SA_SELO_GERADORES,Generator room,Sala dos geradores,Sala de generadores,发电机房,発電機の部屋,Sala dei generatori
+ORI_SA_SELO_BOBINAS,Coil gallery,Galeria das bobinas,Galería de las bobinas,线圈画廊,コイルの回廊,Galleria delle bobine
+ORI_SA_SELO_SUBESTACAO,Substation,Subestação,Subestación,变电站,変電所,Sottostazione
+ORI_SA_SELO_ESTALACTITES,Stalactite cave,Caverna das estalactites,Cueva de las estalactitas,钟乳石洞,鍾乳洞,Grotta delle stalattiti
+ORI_SA_SELO_LAGO,Frozen lake,Lago congelado,Lago congelado,冰湖,凍った湖,Lago ghiacciato
+ORI_SA_SELO_CRIPTA,Ice crypt,Cripta de gelo,Cripta de hielo,冰窖,氷の地下墓所,Cripta di ghiaccio
+ORI_SA_DICA_SELOS,"Entering a seal's room drops the gates: survive the waves, then break the seal. All three open the gate to the altar. Ramps, lifts and the launch pad connect the floors.","Entrar na sala de um selo fecha as grades: sobreviva às ondas e rompa o selo. Os três abrem o portão do altar. Rampas, elevador e o impulsor ligam os andares.","Entrar en la sala de un sello cierra las rejas: sobrevive a las oleadas y rompe el sello. Los tres abren la puerta del altar. Rampas, ascensor y el impulsor conectan los pisos.",进入封印房间会落下铁栅：撑过敌潮再打破封印。三个封印打开祭坛之门。斜坡、升降机和弹射台连接各层。,封印の部屋に入ると格子が下りる：波を生き延びて封印を破れ。三つで祭壇の門が開く。坂、昇降機、ジャンプ台が階をつなぐ。,"Entrare nella stanza di un sigillo fa calare le grate: sopravvivi alle ondate e spezza il sigillo. Tutti e tre aprono il cancello dell'altare. Rampe, ascensore e il trampolino collegano i piani."
+ORI_SA_AURA,Take the %s on the altar,Pegue a %s no altar,Toma el %s en el altar,在祭坛上获取%s,祭壇で%sを手に入れろ,Prendi la %s sull'altare
+ORI_SA_DICA_AURA,"The gate is open; the altar lies beyond it. Then put the aura on a weapon in the AURAS tab.","O portão está aberto; o altar fica além dele. Depois, ponha a aura numa arma pela aba AURAS.","La puerta está abierta; el altar está más allá. Luego pon el aura en un arma en la pestaña AURAS.",门已打开，祭坛就在门后。之后在光环页把光环装到武器上。,門は開いた。祭壇はその先だ。その後オーラタブで武器にオーラを付けよう。,"Il cancello è aperto; l'altare è oltre. Poi metti l'aura su un'arma nella scheda AURE."
+ORI_SA_SAIR,Go back through a small portal,Volte por um portal pequeno,Vuelve por un portal pequeño,从小传送门回去,小さなポータルから戻れ,Torna indietro da un piccolo portale
+PROMPT_PORTAL_PEQUENO,Enter the portal?,Entrar no portal?,¿Entrar en el portal?,进入传送门？,ポータルに入る？,Entrare nel portale?
+SAVE_LOCAL_FORJA,The Drowned Forge,A Forja Afogada,La Forja Ahogada,沉没熔炉,沈んだ鍛冶場,La Forgia Annegata
+SAVE_LOCAL_TORRE,The Lightning Tower,A Torre do Raio,La Torre del Rayo,雷霆之塔,稲妻の塔,La Torre del Fulmine
+SAVE_LOCAL_POCO,The Frozen Well,O Poço Gelado,El Pozo Helado,冰封之井,凍てつく井戸,Il Pozzo Gelato
+MAP_NOME_FORJA,The Drowned Forge,A Forja Afogada,La Forja Ahogada,沉没熔炉,沈んだ鍛冶場,La Forgia Annegata
+MAP_NOME_TORRE,The Lightning Tower,A Torre do Raio,La Torre del Rayo,雷霆之塔,稲妻の塔,La Torre del Fulmine
+MAP_NOME_POCO,The Frozen Well,O Poço Gelado,El Pozo Helado,冰封之井,凍てつく井戸,Il Pozzo Gelato
+DEBUG_TRAVEL_FORJA,Drowned Forge (fire aura),Forja Afogada (aura de fogo),Forja Ahogada (aura de fuego),沉没熔炉（火焰光环）,沈んだ鍛冶場（炎のオーラ）,Forgia Annegata (aura di fuoco)
+DEBUG_TRAVEL_TORRE,Lightning Tower (light aura),Torre do Raio (aura de luz),Torre del Rayo (aura de luz),雷霆之塔（光之光环）,稲妻の塔（光のオーラ）,Torre del Fulmine (aura di luce)
+DEBUG_TRAVEL_POCO,Frozen Well (ice aura),Poço Gelado (aura de gelo),Pozo Helado (aura de hielo),冰封之井（寒冰光环）,凍てつく井戸（氷のオーラ）,Pozzo Gelato (aura di ghiaccio)
 SKILL_SUB_ARMAS,WEAPONS,ARMAS,ARMAS,武器,武器,ARMI
 SKILL_SUB_PODERES,POWERS,PODERES,PODERES,力量,力,POTERI
 SKILL_SUB_COGBLADE,COGBLADE,COGBLADE,COGBLADE,齿轮刃,コグブレード,COGBLADE

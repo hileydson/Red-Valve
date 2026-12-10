@@ -156,6 +156,8 @@ const SONS_DANO := ["res://assets/sounds/igreja/dano_monstro_1.ogg",
 	"res://assets/sounds/igreja/dano_monstro_3.ogg"]
 
 
+const RisadaDePalhaco := preload("res://scripts/enemies/dona_nice/risada_de_palhaco.gd")
+
 func _ready() -> void:
 	add_to_group("enemies")
 	var jogador := _jogador()
@@ -166,6 +168,11 @@ func _ready() -> void:
 	current_health = max_health
 	visual.tocar(&"flutuar", 0.0)
 	_montar_mao_na_cabeca()
+	# risada de palhaço a esmo durante a briga (2026-12-10)
+	var risada = RisadaDePalhaco.new()
+	risada.name = "risada_de_palhaco"
+	add_child(risada)
+	risada.preparar(self, 3.0)
 
 
 func comecar() -> void:

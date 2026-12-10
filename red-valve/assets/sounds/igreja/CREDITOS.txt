@@ -29,3 +29,12 @@ suspense_praca.ogg, vomito_grito.ogg e vomito_jorro.ogg (2026-12-09) saem de
 tools/audio/gerar_sons_nice_ajustes.py: o suspense e' sintetizado do zero; o
 grito e o jorro do vomito sao compostos a partir de grito_monstro, baba,
 cuspe e gosma_cai (os sons CC0 desta pasta).
+
+grito_velha_1..3.ogg e risada_velha_1..5.ogg (2026-12-10) saem de
+tools/audio/gerar_sons_igreja.py nice_gritos, compostos a partir de (CC0):
+  "Female High Pitched Scream SFX"  https://opengameart.org/content/female-high-pitched-scream-sfx
+  "Female Scream 1"  https://opengameart.org/content/female-scream-1
+  "Witch Cackle"  https://opengameart.org/content/witch-cackle
+  "Evil Cackle Laugh 1"  https://opengameart.org/content/evil-cackle-laugh-1
+  "Evil Cackle Laugh 2"  https://opengameart.org/content/evil-cackle-laugh-2
+  "Ghostly Cackle Laugh 1"  https://opengameart.org/content/ghostly-cackle-laugh-1

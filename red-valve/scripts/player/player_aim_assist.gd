@@ -59,17 +59,30 @@ func get_current_target() -> Node3D:
 const PARASITA_CONE := 2.0
 const PARASITA_PUXAO := 3.0
 
+## Com a cogblade empunhada pelo parasita o assist vai sempre ao MÁXIMO do menu,
+## ignorando o liga/desliga e a intensidade (2026-12-10); em qualquer outro caso
+## vale o que está na configuração.
+const MAX_STRENGTH := 2.0
+
+func _cogblade_no_parasita() -> bool:
+	return not GlobalEvents.is_maycow_normal and is_instance_valid(player) \
+		and SaveManager.cogblade_como_arma()
+
+func _intensidade_menu() -> float:
+	if _cogblade_no_parasita(): return MAX_STRENGTH
+	return clampf(float(SaveManager.config.get("aim_assist_strength", MIN_STRENGTH)), MIN_STRENGTH, MAX_STRENGTH)
+
 func _strength() -> float:
-	var s := clampf(float(SaveManager.config.get("aim_assist_strength", MIN_STRENGTH)), MIN_STRENGTH, 2.0)
+	var s := _intensidade_menu()
 	return s * (1.0 if GlobalEvents.is_maycow_normal else PARASITA_PUXAO)
 
 func _cone_deg() -> float:
-	var s := clampf(float(SaveManager.config.get("aim_assist_strength", MIN_STRENGTH)), MIN_STRENGTH, 2.0)
+	var s := _intensidade_menu()
 	return BASE_ANGLE_DEG * maxf(s, MIN_CONE_STRENGTH) * (1.0 if GlobalEvents.is_maycow_normal else PARASITA_CONE)
 
 func _is_active() -> bool:
-	if not SaveManager.config.get("aim_assist", true): return false
 	if not is_instance_valid(player): return false
+	if not SaveManager.config.get("aim_assist", true) and not _cogblade_no_parasita(): return false
 	if GlobalEvents.in_cutscene: return false
 	if player.is_using_ultimate or player.camera_bullet_time_ON: return false
 	if player.is_reloading: return false

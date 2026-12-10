@@ -27,6 +27,11 @@ var _relogio := 0.0
 var _malha_gota: SphereMesh
 
 
+func _ready() -> void:
+	# o `dissipar_mortos.gd` (GlobalUtils) sai do caminho onde este já desfaz o corpo
+	add_to_group("mortes_do_inferno")
+
+
 func _physics_process(delta: float) -> void:
 	_relogio -= delta
 	if _relogio > 0.0:

@@ -31,7 +31,9 @@ const ARENA_3 := "res://scenes/stages/battlefield/battlefield_3.tscn"
 ## Só as fases contam (o menu, o trailer e os harness ficam de fora).
 const FASES := "res://scenes/stages/"
 const COM_MUSICA_PROPRIA := ["res://scenes/stages/capela/capela.tscn",
-	"res://scenes/stages/inferno_5/inferno_5.tscn"]
+	"res://scenes/stages/inferno_5/inferno_5.tscn",
+	"res://scenes/stages/santuarios/forja_afogada.tscn", "res://scenes/stages/santuarios/torre_do_raio.tscn",
+	"res://scenes/stages/santuarios/poco_gelado.tscn"]
 
 
 func _ready() -> void:

@@ -111,6 +111,8 @@ var _prox_resmungo := 0.0
 var _ultima_fala := -1
 
 
+const RisadaDePalhaco := preload("res://scripts/enemies/dona_nice/risada_de_palhaco.gd")
+
 func _ready() -> void:
 	add_to_group("enemies")
 	var jogador := _jogador()
@@ -131,6 +133,11 @@ func _ready() -> void:
 	_perna.name = "perna_arrancada"
 	add_child(_perna)
 	_perna.preparar(self)
+	# risada de palhaço a esmo durante a briga (2026-12-10)
+	var risada = RisadaDePalhaco.new()
+	risada.name = "risada_de_palhaco"
+	add_child(risada)
+	risada.preparar(self, 1.6)
 
 
 ## Liga a caca (chamado pela igreja quando a cutscene termina).
