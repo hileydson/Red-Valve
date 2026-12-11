@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trailers/trailer_cena.gd" id="1_cena"]
+[ext_resource type="Script" path="res://scripts/trailers/trailer_gameplay.gd" id="2_roteiro"]
+
+[node name="trailer_gameplay" type="Node"]
+script = ExtResource("1_cena")
+roteiro = ExtResource("2_roteiro")

@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://dy356o67p6jyn" path="res://scenes/configs/fade.tscn" id="4_fade"]
 [ext_resource type="PackedScene" uid="uid://36xyu24cj8b6" path="res://assets/3d_model/player/Maycow Lopes/maycow_lopes.glb" id="5_maycow"]
 [ext_resource type="FontFile" uid="uid://5rc24n3t0r0o" path="res://assets/fonts/Montserrat-ExtraBold.ttf" id="6_font"]
+[ext_resource type="Script" uid="uid://bx0qncsjrspp0" path="res://scripts/trailers/botao_trailers.gd" id="7_trailers"]
 
 [sub_resource type="Environment" id="Environment_menu"]
 background_mode = 1
@@ -94,6 +95,11 @@ text = "BTN_NEW_GAME"
 [node name="config" type="Button" parent="UI/Control/VBoxContainer" unique_id=1367834087]
 layout_mode = 2
 text = "MENU_CONFIG"
+
+[node name="trailers" type="Button" parent="UI/Control/VBoxContainer" unique_id=1774205318]
+layout_mode = 2
+text = "Trailers"
+script = ExtResource("7_trailers")
 
 [node name="exit" type="Button" parent="UI/Control/VBoxContainer" unique_id=1329891265]
 layout_mode = 2
