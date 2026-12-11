@@ -529,7 +529,7 @@ func _ready() -> void:
 	var arquivos_de_inimigos: Node = load("res://scripts/systems/arquivos_de_inimigos.gd").new()
 	arquivos_de_inimigos.name = "ArquivosDeInimigos"
 	add_child(arquivos_de_inimigos)
-	# todo inimigo derrotado devolve 2-4% da magia (2026-12-07)
+	# todo inimigo derrotado devolve 0-2% da magia (2026-12-10; era 2-4%)
 	var magia_por_abate: Node = load("res://scripts/systems/magia_por_abate.gd").new()
 	magia_por_abate.name = "MagiaPorAbate"
 	add_child(magia_por_abate)

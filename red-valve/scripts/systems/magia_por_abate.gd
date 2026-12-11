@@ -3,29 +3,30 @@ extends Node
 ## MAGIA POR ABATE (2026-12-07).
 ##
 ## Todo inimigo derrotado devolve um pouco da magia, sempre (em qualquer mapa,
-## com qualquer Maycow): lekroso e zumbi 2%, os do meio 3%, os fortes e os
-## chefes 4% — do MÁXIMO da magia. A barra não pula: enche de pouco em pouco,
-## acende e mostra o "+3%" do lado (`_mostrar_na_barra`).
+## com qualquer Maycow): lekroso e zumbi 0%, os do meio 1%, os fortes e os
+## chefes 2% — do MÁXIMO da magia (era 2-4% até 2026-12-10). Com 0% nada
+## acontece. A barra não pula: enche de pouco em pouco, acende e mostra o "+1%"
+## do lado (`_mostrar_na_barra`).
 ##
 ## Mora no GlobalUtils e vigia o grupo "enemies" como a `mortes_do_inferno.gd`:
 ## cada corpo novo (CharacterBody3D com o sinal `died`) ganha uma conexão só.
 
 const POR_SCRIPT := {
-	"lekroso.gd": 2.0,
-	"zombie.gd": 2.0,
-	"folded_neighbor.gd": 3.0,
-	"enemy.gd": 3.0,
-	"bizentty.gd": 3.0,
-	"rukist.gd": 3.0,
-	"thecobalthusker.gd": 4.0,
-	"shadow_seraph.gd": 4.0,
-	"shadow_rock.gd": 4.0,
-	"barat.gd": 4.0,
-	"brutoy.gd": 4.0,
-	"taran.gd": 4.0,
+	"lekroso.gd": 0.0,
+	"zombie.gd": 0.0,
+	"folded_neighbor.gd": 1.0,
+	"enemy.gd": 1.0,
+	"bizentty.gd": 1.0,
+	"rukist.gd": 1.0,
+	"thecobalthusker.gd": 2.0,
+	"shadow_seraph.gd": 2.0,
+	"shadow_rock.gd": 2.0,
+	"barat.gd": 2.0,
+	"brutoy.gd": 2.0,
+	"taran.gd": 2.0,
 }
-## Quem não está na tabela (chefes e o que vier): 4%.
-const PADRAO := 4.0
+## Quem não está na tabela (chefes e o que vier): 2%.
+const PADRAO := 2.0
 const DURACAO_ENCHER := 0.7
 const COR_MAGIA := Color(0.45, 0.78, 1.0)
 
@@ -69,7 +70,7 @@ static func porcentagem(e: Node) -> float:
 	while sc:
 		var nome := sc.resource_path.get_file()
 		if POR_SCRIPT.has(nome):
-			# a criatura base vale 3 se a filha não estiver na tabela
+			# a criatura base vale 1 se a filha não estiver na tabela
 			return float(POR_SCRIPT[nome])
 		sc = sc.get_base_script()
 	return PADRAO
@@ -89,7 +90,7 @@ func encher(quanto: float, pct: float) -> void:
 	_mostrar_na_barra(pct)
 
 
-## A barra acende e um "+3%" sobe do lado dela.
+## A barra acende e um "+1%" sobe do lado dela.
 func _mostrar_na_barra(pct: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
