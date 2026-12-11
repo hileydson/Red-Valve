@@ -275,7 +275,13 @@ func _montar_sub(animar: bool) -> void:
 	_vazio.visible = _itens.is_empty()
 	_vazio.text = tr("SKILL_VAZIO")
 	_detalhe.visible = not _itens.is_empty()
-	_detalhe.add_theme_stylebox_override("panel", _estilo(Color(cor.r, cor.g, cor.b, 0.6), Color(0.04, 0.035, 0.06, 0.92), 1))
+	# borda de 2 px (2026-12-10): a tela é desenhada em 1920x1080 e reduzida pra
+	# janela; o fio de 1 px a 60% se misturava com o vizinho e sumia onde o
+	# fundo atrás do painel era escuro (o lado esquerdo parecia cortado)
+	var estilo_detalhe := _estilo(Color(cor.r, cor.g, cor.b, 0.6), Color(0.04, 0.035, 0.06, 0.92), 1)
+	estilo_detalhe.set_border_width_all(2)
+	estilo_detalhe.border_color = Color(cor.r, cor.g, cor.b, 0.75)
+	_detalhe.add_theme_stylebox_override("panel", estilo_detalhe)
 	for i in _itens.size():
 		var cartao := _cartao(String(_itens[i]), cor)
 		_lista.add_child(cartao)
