@@ -11,7 +11,7 @@ signal fechou
 
 const TRAILERS := [
 	{"cena": "res://scenes/trailers/trailer_cinematico.tscn", "capa": "res://assets/images/trailers/capa_cinematico.png",
-		"nome": "t1", "desc": "d1", "duracao": "1:30"},
+		"nome": "t1", "desc": "d1", "duracao": "1:14"},
 	{"cena": "res://scenes/trailers/trailer_gameplay.tscn", "capa": "res://assets/images/trailers/capa_gameplay.png",
 		"nome": "t2", "desc": "d2", "duracao": "1:32"},
 ]

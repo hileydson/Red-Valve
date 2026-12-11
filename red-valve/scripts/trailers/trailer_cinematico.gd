@@ -5,27 +5,48 @@ extends Node
 ## Conta a premissa sem spoiler: o telefonema da noite, a oficina do Jimmy, a
 ## Red Valve atrás do armário, a cidade que esconde uma seita, um menino
 ## sumido e o outro lado acordando. Planos de câmera próprios em cada cenário
-## do jogo (nada de câmera de gameplay, HUD escondida), cartelas entre os
-## cenários (é debaixo delas que cada cenário carrega) e, no fim, a montagem
-## acelerada dos monstros, o silêncio, o logo e "Coming soon on Steam".
+## do jogo (HUD escondida), cartelas entre os cenários (é debaixo delas que
+## cada cenário carrega) e, no fim, a montagem acelerada dos monstros, o
+## silêncio, o logo e "Coming soon on Steam".
+##
+## Por cima de tudo, a película/VHS do trailer (trailer_filme.gdshader): grão,
+## riscos, tremulação, cor escorrendo e, na oficina, o "mal contato" crescendo
+## até a porta da Red Valve. Cortes da montagem e da escola entram borrados.
+##
+## Tudo o que este roteiro põe nos cenários (céu, gárgula, lekrosos, sombra do
+## menino, Grizzolito) vai na CÓPIA carregada pelo trailer e some com ela.
 ##
 ## A trilha (assets/sounds/trailers/trailer_cinematico.ogg) foi composta para
-## esta edição: os segundos dos `ate()` abaixo são os segundos dela.
+## esta edição: os segundos das constantes T_* são os segundos dela.
 
 const CIDADE := "res://scenes/stages/stage_1/stage_1.tscn"
 const OFICINA := "res://scenes/stages/prolog/oficina_jimmy.tscn"
 const CEMITERIO := "res://scenes/stages/cemiterio/cemiterio.tscn"
 const IGREJA := "res://scenes/stages/igreja/igreja_interior.tscn"
 const ESCOLA := "res://scenes/stages/escola/escola.tscn"
-const HOSPITAL := "res://scenes/stages/hospital/hospital.tscn"
 const INFERNO := "res://scenes/stages/inferno/inferno.tscn"
 
 const TRILHA := "res://assets/sounds/trailers/trailer_cinematico.ogg"
 const CHUVA := "res://assets/sounds/episodios/prologo/chuva.mp3"
-const TROVAO := "res://assets/sounds/episodios/trailer/storms.mp3"
 const VALVULA := "res://assets/sounds/episodios/red_valve_noise.mp3"
 const PORTAL := "res://assets/sounds/episodios/portal_red_valve.mp3"
 const GLITCH := "res://assets/sounds/episodios/trailer/glitch.mp3"
+const SOM_COMETA := "res://assets/sounds/episodios/trailer/som_cometa.mp3"
+
+const CEU := "res://shaders/cutscenes/ceu_trailer.gdshader"
+const RITUAL := "res://scenes/stages/igreja/cena_dona_nice.tscn"
+const JONNY := "res://scenes/npcs/igreja/jonny.tscn"
+const JONNY_ANDANDO := "res://assets/3d_model/npc/escola/jonny_escola_clipes.glb"
+const GRIZZOLITO := "res://scenes/enemies/grizzolito.tscn"
+const GARGULA := "res://scenes/effects/fire_gargoyle.tscn"
+const LEKROSOS: Array[String] = [
+	"res://scenes/enemies/lekrosos/lekroso_1.tscn",
+	"res://scenes/enemies/lekrosos/lekroso_2.tscn",
+	"res://scenes/enemies/lekrosos/lekroso_3.tscn",
+	"res://scenes/enemies/lekrosos/lekroso_5.tscn",
+	"res://scenes/enemies/lekrosos/lekroso_6.tscn",
+	"res://scenes/enemies/lekrosos/lekroso_7.tscn",
+]
 
 ## Monstros da montagem final (nenhum chefe do fim, nada da Drizzi).
 const MONSTROS: Array[String] = [
@@ -37,26 +58,54 @@ const MONSTROS: Array[String] = [
 	"res://scenes/enemies/criaturas/rukist.tscn",
 	"res://scenes/enemies/lekrosos/lekroso_4.tscn",
 	"res://scenes/enemies/criaturas/barat.tscn",
-	"res://scenes/enemies/shadow_rock.tscn",
 	"res://scenes/enemies/lekrosos/lekroso_1.tscn",
 	"res://scenes/enemies/dona_nice/boss_dona_nice_fase_2.tscn",
 ]
+## Quanto dura cada corte da montagem (o último fica).
+const MONTAGEM_DURACOES: Array[float] = [0.8, 0.7, 0.62, 0.55, 0.5, 0.45, 0.4, 0.34, 0.3, 1.4]
 
 const Estudio := preload("res://scripts/trailers/estudio_monstros.gd")
 
+# --- a edição (segundos da trilha) -------------------------------------------
+const T_IGREJA_FORA := 4.2
+const T_OFICINA_FORA := 8.2
+const T_OFICINA := 11.0
+const T_B1 := 13.2
+const T_B2 := 15.8
+const T_BRAAM_1 := 17.8
+const T_C1 := 20.2
+const T_C2 := 23.0
+const T_IGREJA := 25.4
+const T_D1 := 28.6
+const T_D2 := 31.4
+const T_ESCOLA := 34.2
+const T_E1 := 34.8
+const T_E2 := 37.2
+const T_E3 := 37.75
+const T_E4 := 38.3
+const T_BRAAM_2 := 40.9
+const T_G1 := 43.6
+const T_GARGULA := 45.2
+const T_ESTUDIO := 47.4
+const T_MONTAGEM := 48.0
+const T_LOGO := 55.5
+const T_FIM := 66.0
+
 var d = null   # o diretor
+var _ceu_mat: ShaderMaterial = null
 
 
 func rodar(diretor) -> void:
 	d = diretor
 	# conferência pelo terminal: TRAILER_TRECHOS=igreja,final roda só esses
 	if OS.get_environment("TRAILER_TRECHOS") != "":
-		var inicio := {"cidade": 0.0, "oficina": 14.0, "cemiterio": 23.3, "igreja": 33.6, "escola": 44.6,
-			"inferno": 53.2, "montagem": 61.0, "final": 69.7}
+		var inicio := {"cidade": 0.0, "oficina": T_OFICINA, "cemiterio": T_BRAAM_1, "igreja": T_IGREJA,
+			"escola": T_ESCOLA, "inferno": T_BRAAM_2, "montagem": T_ESTUDIO, "final": T_LOGO - 1.2}
 		var trechos := OS.get_environment("TRAILER_TRECHOS").split(",", false)
 		d.marcar(float(inicio.get(trechos[0], 0.0)))
-		d.tocar_musica(TRILHA, -2.0, float(inicio.get(trechos[0], 0.0)))
 		d.cinema("tempestade", 0.12)
+		_filme_base()
+		d.tocar_musica(TRILHA, -2.0, float(inicio.get(trechos[0], 0.0)))
 		for t in trechos:
 			match t:
 				"cidade":
@@ -66,7 +115,7 @@ func rodar(diretor) -> void:
 				"oficina": await _oficina()
 				"cemiterio": await _cemiterio()
 				"igreja": await _igreja()
-				"escola": await _escola_e_hospital()
+				"escola": await _escola()
 				"inferno": await _inferno()
 				"montagem": await _montagem()
 				"final": await _final()
@@ -76,10 +125,22 @@ func rodar(diretor) -> void:
 	if not d.pulando: await _oficina()
 	if not d.pulando: await _cemiterio()
 	if not d.pulando: await _igreja()
-	if not d.pulando: await _escola_e_hospital()
+	if not d.pulando: await _escola()
 	if not d.pulando: await _inferno()
 	if not d.pulando: await _montagem()
 	if not d.pulando: await _final()
+
+
+## A película de sempre do trailer (os trechos mexem por cima e devolvem).
+func _filme_base() -> void:
+	d.filme("grain", 0.11)
+	d.filme("scratch", 0.5)
+	d.filme("flicker", 0.05)
+	d.filme("vignette", 0.5)
+	d.filme("sepia", 0.10)
+	d.filme("aberration", 0.0028)
+	d.filme("smear", 0.35)
+	d.mal_contato(0.0)
 
 
 # -----------------------------------------------------------------------------
@@ -89,13 +150,14 @@ func rodar(diretor) -> void:
 func _abertura() -> void:
 	d.pre_carregar(CIDADE)
 	d.preto(1.0)
-	d.ambiente("chuva", CHUVA, -14.0, 2.5)
-	await d.esperar(0.8)
-	d.legenda("Maycow? ...Sorry to call this late.", 3.2)
-	await d.esperar(3.6)
+	d.ambiente("chuva", CHUVA, -14.0, 2.0)
+	await d.esperar(0.5)
+	d.legenda("Maycow? ...Sorry to call this late.", 2.8)
+	await d.esperar(3.0)
 	var cena: Node = await d.abrir(CIDADE)
 	_noite_na_cidade(cena)
 	d.cinema("tempestade", 0.12)
+	_filme_base()
 	d.marcar()
 	d.tocar_musica(TRILHA, -2.0)
 
@@ -107,43 +169,82 @@ func _noite_na_cidade(cena: Node) -> void:
 	var ceu := cena.find_child("Sky3D", true, false)
 	if ceu:
 		ceu.set("current_time", 23.2)
-		# nuvem branca acesa no meio da noite desmancha o clima: céu limpo e
-		# escuro, quem acende é o relâmpago
+		# as nuvens do Sky3D acendem brancas de noite: quem faz o céu dos planos
+		# de baixo é a cúpula do trailer
 		ceu.set("clouds_enabled", false)
 	# os vultos/inimigos da cidade não entram nos planos de cenário
 	for nome in ["enemies", "shadow_npcs"]:
 		var n := cena.get_node_or_null(nome) as Node3D
 		if n:
 			n.visible = false
+	_cupula_de_ceu(cena)
+
+
+## Esfera enorme com o céu de tempestade (nuvens correndo, relâmpago por dentro).
+func _cupula_de_ceu(cena: Node) -> void:
+	var esfera := MeshInstance3D.new()
+	esfera.name = "CeuDoTrailer"
+	var malha := SphereMesh.new()
+	malha.radius = 900.0
+	malha.height = 1800.0
+	malha.radial_segments = 48
+	malha.rings = 24
+	esfera.mesh = malha
+	_ceu_mat = ShaderMaterial.new()
+	_ceu_mat.shader = load(CEU)
+	esfera.material_override = _ceu_mat
+	esfera.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	esfera.extra_cull_margin = 2000.0
+	cena.add_child(esfera)
+	esfera.global_position = Vector3(560, 0, -260)
+
+
+## Relâmpago no céu da cúpula (dois estalos) e na lente.
+func _raio(forca: float, onde: Vector2 = Vector2(0.2, 0.1)) -> void:
+	d.relampago(forca)
+	if _ceu_mat == null:
+		return
+	_ceu_mat.set_shader_parameter("clarao_onde", onde)
+	var tw := create_tween()
+	tw.tween_method(func(v: float): if _ceu_mat: _ceu_mat.set_shader_parameter("clarao", v), 0.0, 1.0 * forca, 0.04)
+	tw.tween_method(func(v: float): if _ceu_mat: _ceu_mat.set_shader_parameter("clarao", v), 1.0 * forca, 0.15, 0.12)
+	tw.tween_method(func(v: float): if _ceu_mat: _ceu_mat.set_shader_parameter("clarao", v), 0.15, 0.8 * forca, 0.05)
+	tw.tween_method(func(v: float): if _ceu_mat: _ceu_mat.set_shader_parameter("clarao", v), 0.8 * forca, 0.0, 0.6)
 
 
 # -----------------------------------------------------------------------------
-# CIDADE (0 – 14)
+# CIDADE (0 – 11)
 # -----------------------------------------------------------------------------
 
 func _cidade() -> void:
 	# A1 — voo sobre a cidade na chuva, para a praça da igreja
-	d.plano(Vector3(588, 74, -178), Vector3(668, 0, -300), Vector3(606, 50, -238), Vector3(640, 4, -305), 6.0, 52.0, 46.0)
-	d.preto(0.0, 1.6)
-	d.legenda("I heard something at the workshop... and Jimmy still isn't answering.", 4.6)
-	await d.ate(1.9)
-	d.relampago(0.8)
+	d.plano(Vector3(588, 74, -178), Vector3(668, 0, -300), Vector3(604, 54, -230), Vector3(642, 4, -305), T_IGREJA_FORA, 52.0, 46.0)
+	d.preto(0.0, 1.0)
+	d.legenda("I heard something at the workshop... Jimmy isn't answering.", 3.8)
+	await d.ate(1.4)
+	_raio(0.7, Vector2(0.4, -0.3))
 	d.pre_carregar(OFICINA)
-	await d.ate(5.6)
-	# A2 — a igreja de baixo, relâmpago
-	d.plano(Vector3(556, 9.6, -334), Vector3(588, 21, -316), Vector3(560, 9.2, -331), Vector3(588, 26, -315), 4.6, 42.0, 38.0, -3.0, -1.0)
-	d.legenda("Could you go take a look?", 2.6)
-	await d.ate(7.4)
-	d.relampago(1.2)
-	await d.ate(10.2)
-	# A3 — a oficina do Jimmy, chegando devagar
-	d.plano(Vector3(476, 10.4, -126), Vector3(460, 12.5, -142), Vector3(470, 10.6, -132), Vector3(460, 12.0, -143), 4.0, 46.0, 40.0)
-	d.carimbo("JIMMY'S WORKSHOP  —  11:52 PM", 3.6)
-	await d.ate(14.0)
+	await d.ate(T_IGREJA_FORA)
+	# A2 — a igreja de baixo, contra o céu de tempestade
+	d.corte_borrado(0.35, 0.18)
+	d.plano(Vector3(550, 8.6, -320.5), Vector3(588, 23, -317), Vector3(555, 8.2, -321.2), Vector3(588, 28, -316.5),
+		T_OFICINA_FORA - T_IGREJA_FORA, 42.0, 35.0, -4.0, -1.5)
+	d.legenda("Could you go take a look?", 2.4)
+	await d.ate(T_IGREJA_FORA + 0.8)
+	_raio(1.1, Vector2(0.15, 0.05))
+	await d.ate(T_IGREJA_FORA + 2.6)
+	_raio(1.4, Vector2(-0.2, 0.0))
+	await d.ate(T_OFICINA_FORA)
+	# A3 — a oficina do Jimmy, chegando
+	d.corte_borrado(0.3, 0.16)
+	d.plano(Vector3(476, 10.4, -126), Vector3(460, 12.5, -142), Vector3(471, 10.6, -131), Vector3(460, 12.0, -143),
+		T_OFICINA - T_OFICINA_FORA, 46.0, 40.0)
+	d.carimbo("JIMMY'S WORKSHOP  —  11:52 PM", 2.7)
+	await d.ate(T_OFICINA)
 
 
 # -----------------------------------------------------------------------------
-# OFICINA E RED VALVE (14 – 23.5)
+# OFICINA E RED VALVE: o sinal vai caindo até a porta (11 – 17.8)
 # -----------------------------------------------------------------------------
 
 func _oficina() -> void:
@@ -159,28 +260,35 @@ func _oficina() -> void:
 		_revelar_valvula(cena)
 	d.clima("interior")
 	d.pre_carregar(CEMITERIO)
-	await d.ate(14.8)
-	d.titulo_ate("ONE NIGHT.", 16.9, 64)
-	await d.ate(17.0)
+	d.titulo_ate("ONE NIGHT.", T_B1 - 0.1, 64)
+	# o mal contato já começa forte e só piora
+	d.mal_contato(0.28)
+	await d.ate(T_B1)
 	# B1 — dentro da oficina, indo pro armário
-	d.plano(Vector3(3.2, -2.9, 1.6), Vector3(-6.2, -3.5, -6.0), Vector3(0.4, -3.1, -1.4), Vector3(-6.3, -3.4, -6.2), 4.2, 50.0, 44.0)
-	d.preto(0.0, 0.5)
+	d.plano(Vector3(3.2, -2.9, 1.6), Vector3(-6.2, -3.5, -6.0), Vector3(0.2, -3.1, -1.6), Vector3(-6.3, -3.4, -6.2),
+		T_B2 - T_B1, 50.0, 43.0)
+	d.preto(0.0, 0.25)
 	d.atmosfera("poeira")
-	await d.ate(18.6)
-	d.titulo("ONE DOOR.", 2.2, 64)
-	await d.ate(21.2)
-	# B2 — a válvula vermelha de perto, o chamado
-	d.plano(Vector3(-3.9, -3.2, -3.6), Vector3(-6.4, -3.5, -6.5), Vector3(-5.0, -3.35, -4.95), Vector3(-6.45, -3.45, -6.5), 2.4, 38.0, 30.0)
+	d.mal_contato(0.55, T_B2 - T_B1)
+	await d.ate(T_B1 + 1.0)
+	d.titulo_ate("ONE DOOR.", T_B2 - 0.1, 64)
+	await d.ate(T_B2)
+	# B2 — a válvula vermelha de perto, o chamado; a imagem quase cai
+	d.som(GLITCH, -8.0)
+	d.plano(Vector3(-3.9, -3.2, -3.6), Vector3(-6.4, -3.5, -6.5), Vector3(-5.0, -3.35, -4.95), Vector3(-6.45, -3.45, -6.5),
+		T_BRAAM_1 - T_B2, 38.0, 29.0)
 	d.som(VALVULA, -6.0)
-	d.tremer(0.25)
-	await d.ate(23.3)
+	d.tremer(0.3)
+	d.mal_contato(0.92, T_BRAAM_1 - T_B2)
+	await d.ate(T_BRAAM_1)
 	d.impacto(1.0, Color(1.0, 0.25, 0.15))
 	d.som(PORTAL, -2.0)
-	d.preto(1.0, 0.08)
+	d.preto(1.0, 0.05)
+	d.mal_contato(0.0, 0.3)
 
 
 # -----------------------------------------------------------------------------
-# CEMITÉRIO (23.5 – 33.5)
+# CEMITÉRIO (17.8 – 25.4)
 # -----------------------------------------------------------------------------
 
 func _cemiterio() -> void:
@@ -190,28 +298,29 @@ func _cemiterio() -> void:
 	d.clima("cemiterio")
 	d.volume_ambiente("chuva", -30.0, 2.0)
 	d.pre_carregar(IGREJA)
-	await d.ate(23.9)
-	d.titulo_ate("SOME DOORS SHOULD STAY SHUT.", 26.7, 54)
-	await d.ate(26.8)
+	d.titulo_ate("SOME DOORS SHOULD STAY SHUT.", T_C1 - 0.1, 54)
+	await d.ate(T_C1)
 	var base := _base(cena, Vector3(0, 1, 55))
 	# C1 — pela alameda na névoa
-	d.plano(base + Vector3(-1.4, 0.6, -6), base + Vector3(0, 1.2, -40), base + Vector3(-0.8, 0.5, -14), base + Vector3(0.3, 1.4, -48), 4.0, 48.0, 44.0)
-	d.preto(0.0, 0.8)
+	d.plano(base + Vector3(-1.4, 0.6, -6), base + Vector3(0, 1.2, -40), base + Vector3(-0.7, 0.5, -15), base + Vector3(0.3, 1.4, -48),
+		T_C2 - T_C1, 48.0, 43.0)
+	d.preto(0.0, 0.4)
 	d.atmosfera("cinzas")
-	await d.ate(30.8)
+	await d.ate(T_C2)
 	# C2 — o portão, de baixo
-	d.plano(base + Vector3(1.4, 0.35, 1.5), base + Vector3(0, 3.0, 10), base + Vector3(0.8, 0.45, 3.0), base + Vector3(0, 3.4, 10), 2.8, 42.0, 40.0, 6.0, 4.0)
-	d.titulo_ate("THE DEAD HERE DON'T SLEEP.", 33.4, 46, Color(0.9, 0.9, 0.9), 0.78)
-	await d.ate(33.6)
-	d.preto(1.0, 0.25)
+	d.corte_borrado(0.3, 0.16)
+	d.plano(base + Vector3(1.4, 0.35, 1.5), base + Vector3(0, 3.0, 10), base + Vector3(0.7, 0.45, 3.2), base + Vector3(0, 3.4, 10),
+		T_IGREJA - T_C2, 42.0, 39.0, 6.0, 4.0)
+	d.titulo_ate("THE DEAD HERE DON'T SLEEP.", T_IGREJA - 0.2, 46, Color(0.9, 0.9, 0.9), 0.78)
+	await d.ate(T_IGREJA)
+	d.preto(1.0, 0.15)
 
 
 # -----------------------------------------------------------------------------
-# IGREJA (33.5 – 44.5)
+# IGREJA (25.4 – 34.2): o altar e a sombra do menino
 # -----------------------------------------------------------------------------
 
 func _igreja() -> void:
-	await d.ate(33.9)
 	# o ritual (atores, faca) é do Capítulo 2: a igreja abre vazia, pela meta
 	# `sem_evento` que a própria igreja oferece pros harness de foto
 	var cena: Node = await d.abrir(IGREJA, false, true, func(c: Node): c.set_meta("sem_evento", true))
@@ -220,60 +329,218 @@ func _igreja() -> void:
 		_cenario_do_ritual(cena)
 	d.clima("interior")
 	d.pre_carregar(ESCOLA)
-	await d.ate(35.2)
-	d.titulo_ate("A CHILD IS MISSING.", 37.9, 60)
-	await d.ate(38.0)
+	d.titulo_ate("A CHILD IS MISSING.", T_D1 - 0.1, 60)
+	await d.ate(T_D1)
 	# D1 — a nave, da porta pro altar
-	d.plano(Vector3(0.0, 1.8, 7.0), Vector3(0, 2.2, 40), Vector3(0.0, 1.6, 12.5), Vector3(0, 1.6, 40), 3.8, 50.0, 44.0)
-	d.preto(0.0, 0.5)
+	d.plano(Vector3(0.0, 1.8, 7.0), Vector3(0, 2.2, 40), Vector3(0.0, 1.6, 13.0), Vector3(0, 1.6, 40), T_D2 - T_D1, 50.0, 44.0)
+	d.preto(0.0, 0.35)
 	d.atmosfera("poeira")
-	await d.ate(41.8)
-	# D2 — rente ao chão, inclinada, junto ao pentagrama
-	d.plano(Vector3(2.8, 0.35, 25.0), Vector3(0, 0.3, 19), Vector3(2.2, 0.45, 23.4), Vector3(-0.2, 0.5, 18.6), 2.8, 40.0, 36.0, 9.0, 12.0)
-	d.titulo_ate("AND THE CHURCH HAS NEW BELIEVERS.", 44.4, 44, Color(0.9, 0.9, 0.9), 0.80)
-	await d.ate(44.6)
-	d.preto(1.0, 0.2)
+	var sombra: Node3D = null
+	if cena:
+		sombra = _sombra_do_menino(cena)
+	await d.ate(T_D2)
+	# D2 — rente ao chão, inclinada, junto ao pentagrama: a sombra de um menino
+	# passa pelo chão, de mão dada com alguém que não aparece
+	d.corte_borrado(0.3, 0.16)
+	d.plano(Vector3(0.9, 0.28, 24.4), Vector3(0.0, 0.1, 19.5), Vector3(0.6, 0.32, 23.6), Vector3(-0.1, 0.15, 19.2),
+		T_ESCOLA - T_D2, 46.0, 41.0, 9.0, 12.0)
+	if sombra:
+		_andar_sombra(sombra, T_ESCOLA - T_D2)
+	d.titulo_ate("AND THE CHURCH HAS NEW BELIEVERS.", T_ESCOLA - 0.2, 44, Color(0.9, 0.9, 0.9), 0.80)
+	await d.ate(T_ESCOLA)
+	d.preto(1.0, 0.12)
+
+
+## O Jonny da igreja com o andar de mão dada da escola, invisível: só a sombra
+## dele aparece (uma luz atrás dele joga a sombra comprida no chão da nave).
+func _sombra_do_menino(cena: Node) -> Node3D:
+	var ps := load(JONNY) as PackedScene
+	if ps == null:
+		return null
+	var ator := ps.instantiate() as Node3D
+	ator.set("clipe_inicial", &"")
+	cena.add_child(ator)
+	ator.visible = true
+	for som in ator.find_children("*", "AudioStreamPlayer3D", true, false):
+		som.queue_free()
+	var fonte := (load(JONNY_ANDANDO) as PackedScene).instantiate()
+	var ap := fonte.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var anim := ator.get_node_or_null("anim") as AnimationPlayer
+	if ap and anim:
+		var lib := AnimationLibrary.new()
+		for nome in ap.get_animation_list():
+			# cópia: o laço vale só aqui, o clipe do jogo fica como está
+			var a := ap.get_animation(nome).duplicate() as Animation
+			a.loop_mode = Animation.LOOP_LINEAR
+			lib.add_animation(nome, a)
+		anim.add_animation_library(&"trailer", lib)
+		anim.play(&"trailer/andar_de_mao")
+	fonte.free()
+	for g in ator.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	# fora do quadro, atrás da câmera, andando de um lado pro outro
+	ator.global_position = Vector3(-3.5, 0.0, 26.5)
+	ator.rotation.y = -PI * 0.5
+	var luz := SpotLight3D.new()
+	luz.name = "LuzDaSombra"
+	luz.light_color = Color(1.0, 0.72, 0.45)
+	luz.light_energy = 28.0
+	luz.spot_range = 26.0
+	luz.spot_angle = 26.0
+	luz.shadow_enabled = true
+	luz.shadow_blur = 0.4
+	cena.add_child(luz)
+	luz.global_position = Vector3(0.0, 1.55, 31.0)
+	luz.look_at(Vector3(0.0, 0.0, 20.5))
+	ator.set_meta("luz", luz)
+	return ator
+
+
+func _andar_sombra(ator: Node3D, dur: float) -> void:
+	if not is_instance_valid(ator):
+		return
+	ator.global_position = Vector3(-3.0, 0.0, 27.0)
+	var tw := ator.create_tween()
+	tw.tween_property(ator, "global_position", Vector3(2.6, 0.0, 27.0), dur)
 
 
 # -----------------------------------------------------------------------------
-# ESCOLA E HOSPITAL (44.5 – 53)
+# ESCOLA (34.2 – 40.9): a quadra, o Grizzolito lá no fundo, o rosto, o corredor
 # -----------------------------------------------------------------------------
 
-func _escola_e_hospital() -> void:
+func _escola() -> void:
 	var cena: Node = await d.abrir(ESCOLA)
 	if cena:
 		d.esconder_jogador()
 	d.clima("escola_escura")
 	if d.filtro:
-		d.filtro.ajustar("exposicao", 1.35, 0.0)
-	d.pre_carregar(HOSPITAL)
-	var base := _base(cena, Vector3(3.4, 1, 33))
-	await d.ate(45.4)
-	# E1 — a quadra na chuva, descendo
-	d.plano(base + Vector3(20, 13, 18), base + Vector3(0, 0, 0), base + Vector3(13, 5.5, 11), base + Vector3(-3, 1.2, -5), 3.8, 50.0, 46.0)
-	d.preto(0.0, 0.4)
-	await d.ate(49.2)
-	d.preto(1.0, 0.1)
+		d.filtro.ajustar("exposicao", 1.3, 0.0)
+	d.pre_carregar(INFERNO)
+	var onde := Vector3(15.5, 0.0, 25.5)
+	var camera_quadra := Vector3(36.5, 1.3, 44.5)
+	var griz: Node3D = null
+	if cena:
+		griz = _grizzolito_no_fundo(cena, onde, camera_quadra)
+	await d.ate(T_E1)
+	# E1 — a quadra de outro ângulo, teleobjetiva rente ao chão: lá no fundo,
+	# alguém vem andando devagar no escuro
+	d.plano(camera_quadra, onde + Vector3(0, 1.2, 0), camera_quadra + Vector3(-1.6, -0.05, -1.4), onde + Vector3(0, 1.3, 0),
+		T_E2 - T_E1, 24.0, 20.0)
+	d.preto(0.0, 0.3)
+	if d.filtro:
+		d.filtro.ajustar("exposicao", 1.7, 0.0)
+	var ap := _animacao_do_grizzolito(griz)
+	if ap and ap.has_animation(&"andar"):
+		ap.play(&"andar", 0.2, 0.7)
+	if is_instance_valid(griz):
+		var para := (camera_quadra - onde)
+		para.y = 0.0
+		griz.create_tween().tween_property(griz, "global_position", onde + para.normalized() * 1.8, T_E2 - T_E1)
+	await d.ate(T_E2)
+	# E2 / E3 — dois cortes secos no rosto dele, luz baixa e vermelha por baixo
+	# o "parado" dele é com as mãos na cabeça: nos closes ele segue andando, devagar
+	if ap and ap.has_animation(&"andar"):
+		ap.play(&"andar", 0.05, 0.35)
 	if d.filtro:
 		d.filtro.ajustar("exposicao", 1.0, 0.0)
-	cena = await d.abrir(HOSPITAL)
-	if cena:
-		d.esconder_jogador()
-	d.pre_carregar(INFERNO)
-	base = _base(cena, Vector3(6, 1, 34.2))
-	await d.ate(50.0)
-	# F1 — o corredor do hospital, a luz falhando
-	d.plano(base + Vector3(0, 0.65, 0), base + Vector3(0, 0.6, -20), base + Vector3(0, 0.6, -4.5), base + Vector3(0, 0.5, -20), 3.2, 52.0, 48.0)
-	d.preto(0.0, 0.2)
-	_piscar_luz(3.0, 2.2)
-	await d.ate(53.2)
-	d.impacto(0.6, Color(0.7, 0.1, 0.08))
+		d.filtro.ajustar("saturation", 0.55, 0.0)
+	var rosto := _cabeca(griz) if is_instance_valid(griz) else onde + Vector3(0, 1.6, 0)
+	var para_cam := camera_quadra - rosto
+	para_cam.y = 0.0
+	para_cam = para_cam.normalized()
+	var lado := para_cam.cross(Vector3.UP)
+	if is_instance_valid(griz):
+		_luz_de_rosto(griz, rosto, para_cam)
+	d.corte_borrado(0.6, 0.1, Vector2(0.6, 0.0))
+	d.impacto(0.6, Color(0.85, 0.9, 1.0))
+	d.plano(rosto + para_cam * 1.5 + lado * 0.35 + Vector3(0, -0.12, 0), rosto, rosto + para_cam * 1.25 + lado * 0.3 + Vector3(0, -0.1, 0),
+		rosto + Vector3(0, 0.02, 0), T_E3 - T_E2, 34.0, 31.0, -8.0, -6.0)
+	await d.ate(T_E3)
+	d.corte_borrado(0.6, 0.1, Vector2(-0.6, 0.0))
+	d.impacto(0.8, Color(1.0, 0.85, 0.8))
+	var olhos := rosto + Vector3(0, 0.12, 0)
+	d.plano(olhos + para_cam * 0.95 - lado * 0.25 + Vector3(0, -0.04, 0), olhos,
+		olhos + para_cam * 0.8 - lado * 0.2 + Vector3(0, -0.03, 0), olhos, T_E4 - T_E3, 30.0, 26.0, 10.0, 12.0)
+	await d.ate(T_E4)
+	# E4 — o corredor sul, a grade e a luz vermelha (o clima da escola de volta)
+	d.clima("escola_escura")
+	if d.filtro:
+		d.filtro.ajustar("exposicao", 1.4, 0.0)
+	d.corte_borrado(0.6, 0.16)
+	d.plano(Vector3(68.5, 1.65, 54.5), Vector3(50.0, 1.4, 54.5), Vector3(63.5, 1.55, 54.5), Vector3(50.0, 1.35, 54.5),
+		T_BRAAM_2 - T_E4, 50.0, 44.0)
+	_piscar_luz(T_BRAAM_2 - T_E4, 1.4)
+	await d.ate(T_BRAAM_2)
+	d.impacto(0.8, Color(0.7, 0.1, 0.08))
 	d.som(GLITCH, -6.0)
-	d.preto(1.0, 0.06)
+	d.preto(1.0, 0.05)
+	if d.filtro:
+		d.filtro.ajustar("exposicao", 1.0, 0.0)
+
+
+## O Grizzolito (forma humana) no fundo da quadra, olhando pra câmera. A IA não
+## roda (o roteiro toca os clipes dele) e uma luz fria o recorta do escuro.
+func _grizzolito_no_fundo(cena: Node, onde: Vector3, olha_para: Vector3) -> Node3D:
+	var ps := load(GRIZZOLITO) as PackedScene
+	if ps == null:
+		return null
+	var g := ps.instantiate() as Node3D
+	cena.add_child(g)
+	g.global_position = onde
+	_congelar_ia.call_deferred(g, onde, olha_para)
+	var luz := SpotLight3D.new()
+	luz.light_color = Color(0.62, 0.7, 1.0)
+	luz.light_energy = 14.0
+	luz.spot_range = 16.0
+	luz.spot_angle = 26.0
+	luz.shadow_enabled = true
+	cena.add_child(luz)
+	luz.global_position = onde + Vector3(0.8, 6.5, -2.0)
+	luz.look_at(onde + Vector3(0, 1.0, 1.0))
+	g.set_meta("luz_cima", luz)
+	return g
+
+
+func _animacao_do_grizzolito(g: Node3D) -> AnimationPlayer:
+	if not is_instance_valid(g):
+		return null
+	return g.get_node_or_null("forma_humano/AnimationPlayer") as AnimationPlayer
+
+
+## Close no rosto: tira a luz de cima e acende uma vermelha por baixo, de frente.
+func _luz_de_rosto(g: Node3D, rosto: Vector3, para_cam: Vector3) -> void:
+	var cima: Light3D = g.get_meta("luz_cima") as Light3D if g.has_meta("luz_cima") else null
+	if cima:
+		cima.light_energy = 2.0
+	var baixo := OmniLight3D.new()
+	baixo.light_color = Color(1.0, 0.18, 0.1)
+	baixo.light_energy = 2.2
+	baixo.omni_range = 2.2
+	g.get_parent().add_child(baixo)
+	baixo.global_position = rosto + para_cam * 0.55 + Vector3(0, -0.75, 0)
+	var recorte := OmniLight3D.new()
+	recorte.light_color = Color(0.55, 0.65, 1.0)
+	recorte.light_energy = 1.4
+	recorte.omni_range = 2.0
+	g.get_parent().add_child(recorte)
+	recorte.global_position = rosto - para_cam * 0.6 + Vector3(0.4, 0.5, 0)
+
+
+func _congelar_ia(e: Node3D, onde: Vector3, olha_para: Vector3) -> void:
+	for i in 3:
+		await d.quadro()
+	if not is_instance_valid(e):
+		return
+	e.set_physics_process(false)
+	e.set_process(false)
+	e.global_position = onde
+	var dir := olha_para - onde
+	# os inimigos do jogo olham pro +Z
+	e.rotation = Vector3(0, atan2(dir.x, dir.z), 0)
 
 
 # -----------------------------------------------------------------------------
-# INFERNO (53 – 61)
+# INFERNO (40.9 – 47.4): lekrosos vagando e a gárgula passando por cima
 # -----------------------------------------------------------------------------
 
 func _inferno() -> void:
@@ -282,20 +549,89 @@ func _inferno() -> void:
 		d.esconder_jogador()
 	d.clima("inferno")
 	d.parar_ambiente("chuva", 2.0)
-	await d.ate(54.0)
-	d.titulo_ate("THE OTHER SIDE IS AWAKE.", 57.4, 56, Color(1.0, 0.86, 0.80))
-	await d.ate(57.0)
 	var base := _base(cena, Vector3.ZERO)
-	# G1 — do chão pro céu vermelho
-	d.plano(base + Vector3(3.5, 0.7, 2.0), base + Vector3(1.5, 1.8, -20), base + Vector3(1.0, 7.5, 8.0), base + Vector3(0, 14, -40), 4.0, 50.0, 58.0)
-	d.preto(0.0, 0.6)
+	if cena:
+		_lekrosos_vagando(cena, base)
+	d.titulo_ate("THE OTHER SIDE IS AWAKE.", T_G1 - 0.1, 56, Color(1.0, 0.86, 0.80))
+	await d.ate(T_G1)
+	# G1 — do chão, subindo devagar: os caminhos com os lekrosos e o céu vermelho
+	d.plano(base + Vector3(3.0, 0.9, 3.0), base + Vector3(1.0, 1.6, -22), base + Vector3(1.0, 4.2, 6.0), base + Vector3(0, 3.0, -40),
+		T_ESTUDIO - T_G1, 50.0, 56.0)
+	d.preto(0.0, 0.3)
 	d.atmosfera("brasas")
-	await d.ate(61.0)
-	d.preto(1.0, 0.15)
+	if cena:
+		_gargula_rasante(cena, base)
+	await d.ate(T_ESTUDIO)
+	d.preto(1.0, 0.1)
+
+
+## Lekrosos andando torto pelos caminhos lá na frente: cada um com uma ronda
+## de dois pontos (a perambulação do próprio lekroso), longe do Maycow
+## escondido pra nenhum vir caçar.
+func _lekrosos_vagando(cena: Node, base: Vector3) -> void:
+	var pontos := [
+		[Vector3(-5, 0, -13), Vector3(3, 0, -17)], [Vector3(7, 0, -20), Vector3(-1, 0, -26)],
+		[Vector3(-9, 0, -24), Vector3(-3, 0, -31)], [Vector3(10, 0, -30), Vector3(4, 0, -38)],
+		[Vector3(-2, 0, -40), Vector3(-10, 0, -35)], [Vector3(2, 0, -15), Vector3(8, 0, -24)],
+	]
+	for i in mini(pontos.size(), LEKROSOS.size()):
+		var ps := load(LEKROSOS[i]) as PackedScene
+		if ps == null:
+			continue
+		var e := ps.instantiate() as Node3D
+		var a: Vector3 = _no_chao(base + (pontos[i][0] as Vector3), base.y)
+		var b: Vector3 = _no_chao(base + (pontos[i][1] as Vector3), base.y)
+		if "ronda" in e:
+			e.set("ronda", [a, b])
+		cena.add_child(e)
+		e.global_position = a
+
+
+## A gárgula de fogo vem de longe, passa rasante por cima da câmera e some
+## atrás (voo teleguiado, o mesmo do resgate) — a câmera tranca na passagem.
+func _gargula_rasante(cena: Node, base: Vector3) -> void:
+	await d.ate(T_GARGULA - 1.3)
+	var ps := load(GARGULA) as PackedScene
+	if ps == null or d.pulando:
+		return
+	var g := ps.instantiate() as Node3D
+	g.set("body_scale", 3.0)
+	cena.add_child(g)
+	var de := base + Vector3(2.0, 11.0, -55.0)
+	var fim := base + Vector3(-2.0, 7.0, 30.0)
+	if g.has_method("voo_dirigido_iniciar"):
+		g.call("voo_dirigido_iniciar", de, base)
+	d.som(SOM_COMETA, -1.0, 0.55)
+	var dur := 2.8
+	var t0: float = d.agora()
+	var tremeu := false
+	while not d.pulando and is_instance_valid(g):
+		var k := clampf((d.agora() - t0) / dur, 0.0, 1.0)
+		var cam_pos: Vector3 = d.cam.global_position if d.cam else base
+		# vem de frente pelo meio do quadro, desce, raspa um metro acima da
+		# câmera (k ~ 0,7) e sobe de novo atrás dela
+		var p: Vector3
+		if k < 0.7:
+			var a := k / 0.7
+			p = de.lerp(cam_pos + Vector3(0.3, 0.55, -1.2), a * a * (3.0 - 2.0 * a) * 0.35 + a * 0.65)
+		else:
+			var b := (k - 0.7) / 0.3
+			p = (cam_pos + Vector3(0.3, 0.55, -1.2)).lerp(fim, b)
+		if g.has_method("voo_dirigido_ir"):
+			g.call("voo_dirigido_ir", p, 1.0)
+		if not tremeu and p.distance_to(cam_pos) < 4.5:
+			tremeu = true
+			d.tremer(0.9)
+			d.corte_borrado(0.45, 0.35, Vector2(0.0, -0.8))
+		if k >= 1.0:
+			break
+		await d.quadro()
+	if is_instance_valid(g):
+		g.queue_free()
 
 
 # -----------------------------------------------------------------------------
-# MONTAGEM DOS MONSTROS (61 – 70)
+# MONTAGEM DOS MONSTROS (47.4 – 54.3)
 # -----------------------------------------------------------------------------
 
 func _montagem() -> void:
@@ -305,20 +641,20 @@ func _montagem() -> void:
 		return
 	d.clima("arena")
 	await estudio.preparar()
-	# cada vez mais curto, cada vez mais perto; o último fica
-	var durs: Array[float] = [1.05, 0.9, 0.8, 0.7, 0.62, 0.55, 0.48, 0.42, 0.36, 0.3, 1.5]
-	var t := 62.0
+	var t := T_MONTAGEM
 	for i in estudio.postos.size():
 		var lado := -1.0 if i % 2 == 0 else 1.0
 		var ultimo: bool = i == estudio.postos.size() - 1
-		var perto := 0.75 if (i % 3 == 1 or ultimo) else 1.25
-		var a: Array = estudio.enquadrar(i, lado, perto * 1.15)
-		var b: Array = estudio.enquadrar(i, lado * 0.6, perto * 0.92)
-		var dur: float = durs[mini(i, durs.size() - 1)]
+		# quase todos no rosto; o último recua um pouco pra ver o tamanho
+		var perto := 1.25 if ultimo else (0.75 if i % 3 != 2 else 1.0)
+		var a: Array = estudio.enquadrar(i, lado, perto * 1.12)
+		var b: Array = estudio.enquadrar(i, lado * 0.6, perto * 0.9)
+		var dur: float = MONTAGEM_DURACOES[mini(i, MONTAGEM_DURACOES.size() - 1)]
 		await d.ate(t)
-		d.plano(a[0], a[1], b[0], b[1], dur, 40.0, 36.0, lado * 5.0, lado * 2.0)
+		d.plano(a[0], a[1], b[0], b[1], dur, 40.0, 35.0, lado * 5.0, lado * 2.0)
 		d.preto(0.0)
-		d.clarao(Color(1, 0.88, 0.84), 0.75, 0.16)
+		d.corte_borrado(0.5, minf(dur * 0.22, 0.1), Vector2(lado * 0.6, 0.1))
+		d.clarao(Color(1, 0.88, 0.84), 0.3, 0.1)
 		d.impacto(0.5 + i * 0.05, Color(1.0, 0.3, 0.2))
 		t += dur
 	await d.ate(t)
@@ -331,9 +667,9 @@ func _montagem() -> void:
 
 func _final() -> void:
 	d.limpar_textos()
-	await d.ate(71.2)
-	d.cartela_final(3.6, "EVERY DOOR HAS TWO SIDES.")
-	await d.ate(82.0)
+	await d.ate(T_LOGO)
+	d.cartela_final(3.4, "EVERY DOOR HAS TWO SIDES.")
+	await d.ate(T_FIM)
 
 
 # -----------------------------------------------------------------------------
@@ -347,6 +683,18 @@ func _base(cena: Node, padrao: Vector3) -> Vector3:
 		if p:
 			return p.global_position
 	return padrao
+
+
+## Primeiro chão embaixo de `pos` (raio de cima pra baixo).
+func _no_chao(pos: Vector3, y_padrao: float) -> Vector3:
+	var mundo := get_viewport().get_world_3d()
+	if mundo:
+		var de := pos + Vector3(0, 20, 0)
+		var q := PhysicsRayQueryParameters3D.create(de, de + Vector3(0, -45, 0))
+		var r := mundo.direct_space_state.intersect_ray(q)
+		if not r.is_empty() and not (r["collider"] is CharacterBody3D):
+			return (r["position"] as Vector3) + Vector3(0, 0.05, 0)
+	return Vector3(pos.x, y_padrao, pos.z)
 
 
 ## Cabeça de um personagem, pelos ossos (a AABB de malha com esqueleto mente).
@@ -375,10 +723,10 @@ func _cabeca(no: Node3D) -> Vector3:
 func _piscar_luz(dur: float, acesa: float = 1.0) -> void:
 	var fim: float = d.agora() + dur
 	while not d.pulando and d.agora() < fim:
-		var apagada := randf() < 0.35
+		var apagada := randf() < 0.3
 		if d.filtro:
-			d.filtro.ajustar("exposicao", acesa * 0.15 if apagada else acesa, 0.0)
-		await d.esperar(randf_range(0.04, 0.22))
+			d.filtro.ajustar("exposicao", acesa * 0.2 if apagada else acesa, 0.0)
+		await d.esperar(randf_range(0.04, 0.2))
 	if d.filtro:
 		d.filtro.ajustar("exposicao", 1.0, 0.1)
 
@@ -386,7 +734,7 @@ func _piscar_luz(dur: float, acesa: float = 1.0) -> void:
 ## O pentagrama, as velas e o sangue do ritual moram na cena da Dona Nice: ela
 ## entra parada (ninguém chama `tocar`) e sem os atores.
 func _cenario_do_ritual(cena: Node) -> void:
-	var ps := load("res://scenes/stages/igreja/cena_dona_nice.tscn") as PackedScene
+	var ps := load(RITUAL) as PackedScene
 	if ps == null:
 		return
 	var ritual := ps.instantiate()

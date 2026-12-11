@@ -59,8 +59,9 @@ func montar(cenas: Array[String]) -> void:
 		chao.add_child(malha)
 		posto.add_child(chao)
 		posto.add_child(m)
+		# as criaturas (scans riggados) olham pro -Z; o resto dos inimigos, pro +Z
 		postos.append({"no": m, "posto": posto, "centro": posto.position + Vector3(0, 1.2, 0),
-			"altura": 2.0, "topo": posto.position + Vector3(0, 1.8, 0)})
+			"altura": 2.0, "topo": posto.position + Vector3(0, 1.8, 0), "virar": cenas[i].contains("/criaturas/")})
 
 
 ## Depois de entrar na árvore: deixa a animação assentar, congela a IA e mede.
@@ -76,7 +77,7 @@ func preparar() -> void:
 		var posto: Node3D = p["posto"]
 		# volta pro meio do palco virado pra +Z (a câmera fica na frente)
 		m.global_position = posto.global_position
-		m.rotation = Vector3.ZERO
+		m.rotation = Vector3(0, PI if bool(p.get("virar", false)) else 0.0, 0)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	for p in postos:
@@ -105,6 +106,18 @@ func _medir(p: Dictionary) -> void:
 	var posto: Node3D = p["posto"]
 	var chao_y := posto.global_position.y
 	var altura := maxf(maximo.y - chao_y, 0.6)
+	# o rosto: o osso da cabeça (o mais baixo dos que têm "head" no nome, pra
+	# não pegar a ponta de chifre/"HeadTop_End")
+	for e in m.find_children("*", "Skeleton3D", true, false):
+		var sk := e as Skeleton3D
+		var melhor_y := INF
+		for b in sk.get_bone_count():
+			var nome := sk.get_bone_name(b).to_lower()
+			if nome.contains("head") and not nome.contains("end") and not nome.contains("top"):
+				var w := sk.global_transform * sk.get_bone_global_pose(b).origin
+				if w.y < melhor_y:
+					melhor_y = w.y
+					p["cabeca"] = w
 	p["altura"] = altura
 	p["centro"] = Vector3((minimo.x + maximo.x) * 0.5, chao_y + altura * 0.55, (minimo.z + maximo.z) * 0.5)
 	p["topo"] = Vector3((minimo.x + maximo.x) * 0.5, chao_y + altura * 0.86, (minimo.z + maximo.z) * 0.5)
@@ -138,6 +151,14 @@ func enquadrar(i: int, lado: float, perto: float = 1.0) -> Array:
 	var p: Dictionary = postos[i]
 	var altura: float = p["altura"]
 	var topo: Vector3 = p["topo"]
+	var frente: Vector3 = p.get("frente", Vector3(0, 0, 1))
+	var lateral := frente.cross(Vector3.UP)
+	if p.has("cabeca"):
+		# no rosto: perto, um pouco de baixo
+		var cabeca: Vector3 = p["cabeca"]
+		var dist_r := (altura * 0.32 + 0.55) * perto
+		var pos_r := cabeca + frente * dist_r + lateral * (lado * dist_r * 0.3) + Vector3(0, -dist_r * 0.12, 0)
+		return [pos_r, cabeca + Vector3(0, -0.04, 0)]
 	var dist := (altura * 0.75 + 0.6) * perto
-	var pos := topo + Vector3(lado * dist * 0.35, -altura * 0.18, dist)
+	var pos := topo + frente * dist + lateral * (lado * dist * 0.35) + Vector3(0, -altura * 0.18, 0)
 	return [pos, topo + Vector3(0, -altura * 0.05, 0)]

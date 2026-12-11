@@ -111,6 +111,7 @@ func _ready() -> void:
 	name = "TrailerDiretor"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 4096
+	get_tree().node_added.connect(_nasceu_no)
 	_fotos_pasta = OS.get_environment("TRAILER_FOTOS")
 	if OS.get_environment("TRAILER_SEM_TEXTO") != "":
 		_sem_texto = true
@@ -173,6 +174,8 @@ func terminar() -> void:
 		p.stop()
 	if filtro and is_instance_valid(filtro):
 		filtro.desligar()
+	if _filme_camada and is_instance_valid(_filme_camada):
+		_filme_camada.visible = false
 	# primeiro sai do cenário (os _exit_tree dele ainda mexem nos autoloads),
 	# depois devolve a foto, e só então abre o menu
 	var vazio := Node.new()
@@ -475,6 +478,21 @@ func esconder_interface() -> void:
 	_varrer_interface()
 
 
+## Camada de HUD/aviso criada no meio de um plano: some na hora em que nasce
+## (a varredura de meio em meio segundo deixava ela aparecer por um instante).
+func _nasceu_no(no: Node) -> void:
+	if not _rodando or not esconder_interface_do_jogo or not (no is CanvasLayer):
+		return
+	if no == _camada or is_ancestor_of(no) or no == filtro or no.is_in_group("filtro_cinema"):
+		return
+	if modo_jogo and not _final.visible:
+		var scr: Script = no.get_script()
+		if scr == null or not scr.resource_path.contains("tutorial"):
+			return
+	(no as CanvasLayer).visible = false
+	_camadas_do_jogo.append(no)
+
+
 func _varrer_interface(so_tutoriais: bool = false) -> void:
 	_camadas_do_jogo.clear()
 	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
@@ -640,9 +658,18 @@ func _transform_seguir(_k: float) -> Transform3D:
 # FILTRO DE CINEMA
 # =============================================================================
 
+const SHADER_FILME := "res://shaders/cutscenes/trailer_filme.gdshader"
+
+var _filme_camada: CanvasLayer = null
+var _filme_mat: ShaderMaterial = null
+var _filme_tweens: Dictionary = {}
+
+
 ## Liga o acabamento de cinema (presets do FiltroCinema: tempestade, chuva_noite,
-## interior, inferno, cemiterio, escola_escura, arena...).
+## interior, inferno, cemiterio, escola_escura, arena...) e, por cima dele, a
+## película/VHS do trailer (`trailer_filme.gdshader`).
 func cinema(preset: String, tarja: float = 0.12) -> void:
+	_montar_filme()
 	if filtro == null or not is_instance_valid(filtro):
 		filtro = FiltroCinema.criar(self, preset)
 		await get_tree().process_frame
@@ -650,6 +677,60 @@ func cinema(preset: String, tarja: float = 0.12) -> void:
 	else:
 		filtro.aplicar_preset(preset, 0.0)
 		filtro.set_letterbox(tarja, 0.01)
+
+
+func _montar_filme() -> void:
+	if _filme_camada != null:
+		return
+	_filme_camada = CanvasLayer.new()
+	_filme_camada.name = "FilmeDoTrailer"
+	_filme_camada.layer = 0
+	add_child(_filme_camada)
+	var copia := BackBufferCopy.new()
+	copia.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	_filme_camada.add_child(copia)
+	var r := ColorRect.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_filme_mat = ShaderMaterial.new()
+	_filme_mat.shader = load(SHADER_FILME)
+	r.material = _filme_mat
+	_filme_camada.add_child(r)
+
+
+## Um parâmetro da película (grain, scratch, flicker, vignette, sepia,
+## aberration, smear, mal_contato, borrao), na hora ou em `dur` segundos.
+func filme(nome: String, valor: float, dur: float = 0.0) -> void:
+	if _filme_mat == null:
+		return
+	if _filme_tweens.has(nome):
+		var velho: Tween = _filme_tweens[nome]
+		if velho and velho.is_valid():
+			velho.kill()
+	if dur <= 0.0:
+		_filme_mat.set_shader_parameter(nome, valor)
+		return
+	var atual: float = float(_filme_mat.get_shader_parameter(nome))
+	var tw := create_tween()
+	tw.tween_method(func(v: float): _filme_mat.set_shader_parameter(nome, v), atual, valor, dur)
+	_filme_tweens[nome] = tw
+
+
+## O sinal falhando ("mal contato"): 0 = limpo, 1 = quase caindo.
+func mal_contato(valor: float, dur: float = 0.0) -> void:
+	filme("mal_contato", valor, dur)
+
+
+## Corte com borrão de movimento: o quadro novo entra arrastado e assenta.
+## `dir` (0,0) = zoom radial; senão, a direção do arrasto na tela.
+func corte_borrado(forca: float = 0.8, dur: float = 0.2, dir: Vector2 = Vector2.ZERO) -> void:
+	if _filme_mat == null:
+		return
+	_filme_mat.set_shader_parameter("borrao_dir", dir)
+	_filme_mat.set_shader_parameter("borrao", forca)
+	filme("borrao", 0.0, dur)
+	if filtro and is_instance_valid(filtro):
+		filtro.pulso("borrao_radial", forca * 0.6, dur)
 
 
 func clima(preset: String, dur: float = 0.0) -> void:
