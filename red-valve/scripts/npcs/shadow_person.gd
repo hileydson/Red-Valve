@@ -126,6 +126,13 @@ var _road_timer := 0.0
 var _off_road := 0.0
 ## Quanto tempo ele esta' empurrando uma parede sem sair do lugar.
 var _preso := 0.0
+## Vigia de progresso (2026-12-10): de onde ele estava no começo da janela, há
+## quanto tempo, e quantas janelas seguidas ele não saiu do lugar.
+var _progresso_pos := Vector3.INF
+var _progresso_t := 0.0
+var _travadas := 0
+const JANELA_PROGRESSO := 1.4
+const PROGRESSO_MINIMO := 0.35
 
 # rig
 var _rig: Node3D
@@ -482,7 +489,12 @@ func _setup_collision() -> void:
 
 
 func _setup_nav() -> void:
-	if not use_navigation:
+	# Na cidade (`road_only`) quem manda é o grid das ruas: o navmesh da stage_1
+	# fica ~200 m fora da área jogável, e o `map_get_closest_point` do alvo o
+	# puxava pra lá — o pedestre andava reto contra o prédio, travava, escolhia
+	# outro alvo, era puxado de novo pro mesmo lado e ficava de cara pra parede
+	# (2026-12-10).
+	if not use_navigation or road_only:
 		return
 	_nav = NavigationAgent3D.new()
 	_nav.path_desired_distance = 0.4
@@ -637,15 +649,46 @@ func _vigiar_parede(delta: float) -> void:
 		_preso += delta
 	else:
 		_preso = maxf(0.0, _preso - delta * 2.0)
-	if _preso < 0.6:
+	if _preso >= 0.6:
+		_preso = 0.0
+		_destravar(get_wall_normal())
 		return
-	_preso = 0.0
+	# Nem sempre o empurrão aparece como `is_on_wall` (quina, móvel inclinado, o
+	# passo desfeito do `_mover_sem_subir`): se ele QUER andar e não sai do
+	# lugar por uma janela inteira, conta como preso do mesmo jeito.
+	var quer := Vector2(velocity.x, velocity.z).length() > walk_speed * 0.3
+	if not quer or _progresso_pos == Vector3.INF:
+		_progresso_pos = global_position
+		_progresso_t = 0.0
+		return
+	_progresso_t += delta
+	if _progresso_t < JANELA_PROGRESSO:
+		return
+	var andou := Vector2(global_position.x - _progresso_pos.x, global_position.z - _progresso_pos.z).length()
+	_progresso_pos = global_position
+	_progresso_t = 0.0
+	if andou >= PROGRESSO_MINIMO:
+		_travadas = 0
+		return
+	# vira as costas pro rumo de agora (é de onde ele veio)
+	var frente := Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+	_destravar(-frente)
+
+
+func _destravar(fugir_de: Vector3) -> void:
+	_travadas += 1
 	if state != State.WANDER:
 		if partner != null:
 			_end_interaction()
 		_follow_target = null
 		state = State.WANDER
-	_pick_wander_target(get_wall_normal())
+	# preso de novo e de novo: volta pro asfalto mais perto, fora da vista
+	if _travadas >= 3 and road_only and not _na_vista():
+		_travadas = 0
+		var p := ShadowRoads.nearest(global_position, 40.0)
+		if p != global_position:
+			global_position = p + Vector3.UP * 0.3
+	_pick_wander_target(fugir_de)
 
 
 func _reached(p: Vector3) -> bool:

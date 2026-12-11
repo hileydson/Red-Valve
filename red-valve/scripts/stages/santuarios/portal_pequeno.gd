@@ -5,9 +5,11 @@ extends Node3D
 ## infernos (`portal_vortice.gd`: suga, o corpo queima e some, surge do outro
 ## lado), num anel de pouco mais de 2 m de altura, em pé no chão.
 ##
-## Sempre com pergunta (`PROMPT_PORTAL_PEQUENO`): ninguém é sugado só de
-## passar do lado. O nó fica no CHÃO, olhando pra `frente`; quem chega por ele
-## aparece no marcador `chegada`, 2,4 m à frente, e é cuspido pra fora.
+## SEM pergunta (2026-12-10, pedido do usuário): entra quem chega perto, na
+## ida e na volta — mas o alcance é curto (`CAPTURA`), tem de ir até o anel;
+## passar do lado não suga. O nó fica no CHÃO, olhando pra `frente`; quem chega
+## por ele aparece no marcador `chegada`, 2,4 m à frente, e é cuspido pra fora
+## (o portal só rearma depois que ele se afasta).
 ##
 ##     var p = PortalPequeno.new()
 ##     p.name = "portal_santuario"
@@ -25,7 +27,8 @@ const SHADER := preload("res://shaders/environment/portal_vortice.gdshader")
 
 const RAIO := 1.05
 const ALTURA_DO_MEIO := 1.35
-const CAPTURA := 1.9
+## Distância horizontal do meio do anel em que o jogador entra.
+const CAPTURA := 1.0
 
 var destino := ""
 var ponto_destino := ""
@@ -114,7 +117,7 @@ func _montar() -> void:
 	_portal = PortalVortice.new()
 	_portal.name = "vortice"
 	_portal.captura_fixa = CAPTURA
-	_portal.com_prompt = true
+	_portal.com_prompt = false
 	_portal.chave_prompt = chave_prompt
 	_portal.cor = cor
 	add_child(_portal)

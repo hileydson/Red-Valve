@@ -24,7 +24,7 @@ const PENTES_DE_SOBRA := 2
 const CHANCE_SOBRANDO := 0.35
 
 const MUNICAO_DA_ARMA := {
-	"pistol": ["pistol_ammo", "municao", 5],
+	"pistol": ["pistol_ammo", "municao", 3],
 	"mk3": ["mk3_ammo", "mk3_municao", 18],
 	"shotgun": ["shotgun_ammo", "shotgun_municao", 2],
 	"granola": ["granola_ammo", "foguete", 1],

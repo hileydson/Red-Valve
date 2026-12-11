@@ -65,6 +65,8 @@ var barra_magia: ProgressBar
 ## O capítulo em que ele está (2026-12-07), no meio de baixo da aba do
 ## inventário, entre o sangue e os iron rusks, logo acima da barra de magia.
 var rotulo_capitulo: Label
+## A orientação do momento, no alto da aba MAPA (2026-12-10).
+var rotulo_orientacao: RichTextLabel
 
 # Aba ARQUIVOS (índice 2 em `tabs`). Mesmo acordo da aba do mapa: o painel se
 # monta sozinho e só recebe `ativar()`/`desativar()` quando entra e sai de foco.
@@ -168,6 +170,7 @@ func _ready() -> void:
 	
 	_montar_barra_de_magia()
 	_montar_rotulo_do_capitulo()
+	_montar_rotulo_da_orientacao()
 
 	# Painel Esquerdo (Info do Item)
 	var left_vbox = VBoxContainer.new()
@@ -509,6 +512,10 @@ func update_ui() -> void:
 
 	if is_instance_valid(rotulo_capitulo):
 		rotulo_capitulo.visible = current_tab == 0
+	if is_instance_valid(rotulo_orientacao):
+		rotulo_orientacao.visible = current_tab == TAB_MAPA
+		if rotulo_orientacao.visible:
+			rotulo_orientacao.text = _texto_da_orientacao()
 
 	var aba_mudou := _aba_desenhada != -1 and _aba_desenhada != current_tab
 	_aba_desenhada = current_tab
@@ -616,6 +623,45 @@ func _montar_barra_de_magia() -> void:
 	fundo.set_corner_radius_all(4)
 	barra_magia.add_theme_stylebox_override("background", fundo)
 	add_child(barra_magia)
+
+
+## O que fazer agora, em cima do mapa: o objetivo da história (o mesmo da HUD)
+## e, embaixo, a orientação do lugar quando o mapa tem uma (os selos).
+func _montar_rotulo_da_orientacao() -> void:
+	rotulo_orientacao = RichTextLabel.new()
+	rotulo_orientacao.bbcode_enabled = true
+	rotulo_orientacao.fit_content = true
+	rotulo_orientacao.scroll_active = false
+	rotulo_orientacao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rotulo_orientacao.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	rotulo_orientacao.offset_left = 150
+	rotulo_orientacao.offset_right = -150
+	rotulo_orientacao.offset_top = 132
+	rotulo_orientacao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rotulo_orientacao.add_theme_font_size_override("normal_font_size", 17)
+	rotulo_orientacao.add_theme_font_size_override("bold_font_size", 18)
+	rotulo_orientacao.add_theme_color_override("default_color", Color(0.86, 0.84, 0.8))
+	rotulo_orientacao.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	rotulo_orientacao.add_theme_constant_override("outline_size", 4)
+	rotulo_orientacao.visible = false
+	add_child(rotulo_orientacao)
+
+
+func _texto_da_orientacao() -> String:
+	var objetivo := ""
+	var chave := Eventos.objetivo_atual()
+	if chave != "":
+		objetivo = tr(chave)
+	else:
+		objetivo = GlobalUtils.objetivo_texto()
+	var linhas: Array[String] = []
+	if objetivo != "":
+		linhas.append("[color=#d8b07a][b]%s:[/b][/color] %s" % [tr("MENU_MAPA_OBJETIVO"), objetivo])
+	var local := GlobalUtils.orientacao_local()
+	if local != "":
+		# só a primeira linha da regra do lugar (a lista inteira tapava o mapa)
+		linhas.append("[color=#eebc9e]%s[/color]" % local.split("\n")[0])
+	return "\n".join(linhas)
 
 
 func _montar_rotulo_do_capitulo() -> void:

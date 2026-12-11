@@ -55,7 +55,7 @@ const LONGE_MAX := 32.0
 ## Munição por demanda: [item da arma, item da bala, tipo do municao_espalhada,
 ## quantidade, abaixo de quanto ela "está acabando"].
 const MUNICOES := [
-	["pistol", "pistol_ammo", "municao", 5, 10],
+	["pistol", "pistol_ammo", "municao", 3, 10],
 	["shotgun", "shotgun_ammo", "shotgun_municao", 2, 4],
 	["mk3", "mk3_ammo", "mk3_municao", 18, 18],
 	["granola", "granola_ammo", "foguete", 1, 2],

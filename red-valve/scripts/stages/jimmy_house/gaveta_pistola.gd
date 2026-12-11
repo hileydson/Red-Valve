@@ -96,7 +96,7 @@ func _por_itens() -> void:
 		Vector3(0, 0.115, 0)), Vector3(0, 0.021, 0))
 	_item(PISTOLA, "pistol", 1, "PROMPT_TAKE_PISTOL", "PICKUP_PISTOL_JIMMY", "",
 		MODELO_PISTOLA, deitada, Vector3(0.06, FUNDO, -0.17), 1.4)
-	_item(MUNICAO, "pistol_ammo", 5, "PROMPT_TAKE_AMMO", "PICKUP_AMMO", "PICKUP_AMMO_AGAIN",
+	_item(MUNICAO, "pistol_ammo", 3, "PROMPT_TAKE_AMMO", "PICKUP_AMMO", "PICKUP_AMMO_AGAIN",
 		MODELO_MUNICAO, Transform3D(Basis(), Vector3(0, 0.036, 0)), Vector3(-0.09, FUNDO, -0.25), 0.1)
 
 

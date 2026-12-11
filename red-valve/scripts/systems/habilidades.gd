@@ -45,13 +45,15 @@ const COR_COGBLADE := [
 ]
 
 ## O preço de cada nível que se compra (o nível 2 é o primeiro da lista).
+## 2026-12-10: tudo +50% (pedido do usuário; antes arma 30/70, poder 45/100,
+## cogblade 40/80/140/220, velocidade 80/100/120, dash 30/65, impacto 120).
 const CUSTOS := {
-	"arma": [30, 70],
-	"poder": [45, 100],
-	"cogblade": [40, 80, 140, 220],
-	"fisico_velocidade": [80, 100, 120],
-	"fisico_dash": [30, 65],
-	"fisico_dash_impacto": [120],
+	"arma": [45, 105],
+	"poder": [68, 150],
+	"cogblade": [60, 120, 210, 330],
+	"fisico_velocidade": [120, 150, 180],
+	"fisico_dash": [45, 98],
+	"fisico_dash_impacto": [180],
 }
 
 ## Magia que o dash de impacto gasta (a barra é de 30 no começo).
@@ -82,10 +84,12 @@ static func custo(id: String) -> int:
 
 
 ## O NÍVEL DO MAYCOW (2026-12-07): 0 sem melhoria nenhuma, e cada melhoria
-## comprada soma pelo peso dela — o preço em rusks, de 50 em 50 arredondando
+## comprada soma pelo peso dela — o preço em rusks, de 75 em 75 arredondando
 ## pra cima (a primeira da arma soma 1, a última da cogblade soma 5). Assim o
 ## nível conta o quanto ele ficou mais forte, e não quantos botões apertou.
-const PESO_DO_NIVEL := 50.0
+## (era 50; subiu junto com os preços +50% pra o nível do Maycow continuar
+## contando o mesmo tanto por melhoria)
+const PESO_DO_NIVEL := 75.0
 
 static func nivel_geral() -> int:
 	var total := 0

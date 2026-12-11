@@ -168,6 +168,7 @@ var default_config = {
 	"brightness": 1.0,
 	"aim_assist": true,
 	"aim_assist_strength": 0.1, # 0.1 = o mais fraco (o padrao do jogo), 2.0 = bem grudento (menu: 10-200%)
+	"cogblade_trava_gatilho": false, # cogblade do parasita: true = a mira só trava segurando o gatilho esquerdo (menu: Gameplay)
 	"balanco_corrida": true, # a câmera balança leve na corrida do Maycow normal (menu: Gameplay)
 	"balanco_intensidade": 1.0, # 0,05-1,0 do balanço acima (1 = o máximo; desde 2026-12-09 equivale aos 60% de antes)
 	"cel_shading": false,

@@ -313,6 +313,8 @@ var run_label: Label
 var run_option: Seletor
 var aim_assist_label: Label
 var aim_assist_check: Interruptor
+var cogblade_trava_label: Label
+var cogblade_trava_check: Interruptor
 var balanco_check: Interruptor
 var balanco_label: Label
 var balanco_intensidade_slider: HSlider
@@ -1076,6 +1078,13 @@ func _build_gameplay_tab():
 	aim_strength_slider.value_changed.connect(_on_aim_strength_changed)
 	aim_strength_slider.value_changed.connect(func(v: float) -> void: _pipocar_valor(valor, "%d%%" % int(v)))
 	aim_strength_label = _linha(vbox, tr("CONFIG_AIM_ASSIST_STRENGTH"), aim_strength_slider, valor)
+
+	# Cogblade: trava a mira só segurando o gatilho esquerdo (desligado = a
+	# trava automática de sempre)
+	cogblade_trava_check = _interruptor(SaveManager.config.get("cogblade_trava_gatilho", false))
+	cogblade_trava_check.toggled.connect(func(ligado: bool) -> void:
+		SaveManager.config["cogblade_trava_gatilho"] = ligado)
+	cogblade_trava_label = _linha(vbox, tr("CONFIG_COGBLADE_TRAVA"), cogblade_trava_check)
 
 	_update_aim_assist_ui()
 
@@ -1903,9 +1912,10 @@ func _on_lang_selected(index: int) -> void:
 	run_option.set_item_text(1, tr("CONFIG_RUN_TOGGLE"))
 
 	if is_instance_valid(aim_assist_label): aim_assist_label.text = tr("CONFIG_AIM_ASSIST")
+	if is_instance_valid(cogblade_trava_label): cogblade_trava_label.text = tr("CONFIG_COGBLADE_TRAVA")
 	if is_instance_valid(balanco_label): balanco_label.text = tr("CONFIG_BALANCO_CORRIDA")
 	if is_instance_valid(balanco_intensidade_label): balanco_intensidade_label.text = tr("CONFIG_BALANCO_INTENSIDADE")
-	for chave in [aim_assist_check, balanco_check, cel_check]:
+	for chave in [aim_assist_check, cogblade_trava_check, balanco_check, cel_check]:
 		var i := chave as Interruptor
 		if is_instance_valid(i):
 			i.texto_sim = tr("CONFIG_LIGADO")

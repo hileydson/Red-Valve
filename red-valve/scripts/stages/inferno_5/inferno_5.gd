@@ -487,7 +487,7 @@ func _aviso_do_selo() -> void:
 	var emb: Dictionary = _emboscadas.get(String(s["sala"]), {})
 	if not emb.is_empty() and int(emb["estado"]) != 2:
 		return
-	GlobalUtils.show_center_message("i5_selo", tr("PROMPT_I5_ROMPER_SELO"), 16)
+	GlobalUtils.show_center_message("i5_selo", tr("PROMPT_I5_ROMPER_SELO"), 20)
 
 
 func _romper(id: String) -> void:
@@ -549,7 +549,7 @@ func _orientacao() -> void:
 				linhas.append("[color=#7a716b]   [s]%s[/s][/color]" % nome)
 			else:
 				linhas.append("   • %s" % nome)
-		linhas.append("[color=#b9aea5][i]%s[/i][/color]" % tr("ORI_I5_DICA_SELOS"))
+		# (a dica longa das grades saiu em 2026-12-10, pedido do usuário)
 	elif not Habilidades.ultimos_liberados():
 		linhas.append("[b]%s[/b]" % tr("ORI_I5_AURA"))
 		linhas.append("[color=#b9aea5][i]%s[/i][/color]" % tr("ORI_I5_DICA_AURA"))

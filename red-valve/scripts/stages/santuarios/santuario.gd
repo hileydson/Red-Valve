@@ -171,7 +171,7 @@ func _orientacao() -> void:
 				linhas.append("[color=#7a716b]   [s]%s[/s][/color]" % nome)
 			else:
 				linhas.append("   • %s" % nome)
-		linhas.append("[color=#b9aea5][i]%s[/i][/color]" % tr("ORI_SA_DICA_SELOS"))
+		# (a dica longa das grades saiu em 2026-12-10, pedido do usuário)
 	elif not AurasDasArmas.obtida(a):
 		linhas.append("[b]%s[/b]" % (tr("ORI_SA_AURA") % nome_aura))
 		linhas.append("[color=#b9aea5][i]%s[/i][/color]" % tr("ORI_SA_DICA_AURA"))

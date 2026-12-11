@@ -13,8 +13,8 @@ uniform sampler2D cores : filter_linear, repeat_disable;
 uniform sampler2D tracos : filter_linear, repeat_disable;
 uniform float progresso : hint_range(0.0, 1.0) = 1.0;
 uniform bool vazia = false;
-uniform vec4 papel : source_color = vec4(0.95, 0.91, 0.80, 1.0);
-uniform vec4 tinta : source_color = vec4(0.13, 0.08, 0.06, 1.0);
+uniform vec4 papel : source_color = vec4(0.80, 0.74, 0.61, 1.0);
+uniform vec4 tinta : source_color = vec4(0.05, 0.035, 0.03, 1.0);
 // escurece a folha (a sombra da lombada e a página virando)
 uniform float sombra : hint_range(0.0, 1.0) = 0.0;
 // de que lado fica a lombada (0 = esquerda da folha, 1 = direita)

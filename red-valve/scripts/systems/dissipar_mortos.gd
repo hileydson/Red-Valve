@@ -6,11 +6,20 @@ extends Node
 ## com a borda em brasa fraca) e de cada osso sai uma nuvem de cinza e brasa
 ## que o ar leva embora.
 ##
-## Ficam de fora:
+## SÓ NA CIDADE, NAS ARENAS E NOS INFERNOS (2026-12-10, pedido do usuário):
+## em lugar fechado (escola, porão, hospital, casas, igreja, capela...) o
+## corpo cai e fica no chão. Ver `_mapa_que_dissipa`.
+##
+## Ficam de fora também:
 ##   - na arena, o ÚLTIMO a morrer (ele é o golpe final de cinema do
 ##     `battlefield.gd`);
 ##   - os chefes (têm morte e cutscene próprias);
 ##   - os infernos que já desintegram o corpo (`mortes_do_inferno.gd`).
+##
+## A espera e o efeito correm no relógio de verdade (ignoram `time_scale`): na
+## câmera lenta do fim da arena a espera esticava 6,7x e a arena fechava antes
+## de qualquer corpo sumir — só os lekrosos, que morrem em interior sem câmera
+## lenta, eram vistos se desfazendo.
 ##
 ## Mora no GlobalUtils e vigia o grupo "enemies" como a `magia_por_abate.gd`.
 
@@ -25,7 +34,10 @@ const ESPERA_POR_SCRIPT := {
 }
 const ESPERA_PADRAO := 2.2
 const DURACAO := 2.0
-const PARTICULAS := 520
+const PARTICULAS := 720
+## Pedaço do caminho da cena que deixa dissipar (cidade, arenas, infernos e
+## santuários das auras). O resto é interior: o corpo fica.
+const MAPAS_QUE_DISSIPAM := ["/stage_1/", "/battlefield/", "/inferno", "/santuarios/"]
 
 var _vistos := {}
 var _relogio := 0.0
@@ -55,6 +67,8 @@ func _ao_morrer(e: Node) -> void:
 	var cena := get_tree().current_scene
 	if cena == null or not cena.is_ancestor_of(e):
 		return
+	if not _mapa_que_dissipa(cena):
+		return
 	if get_tree().get_first_node_in_group("mortes_do_inferno") != null:
 		return
 	if _e_chefe(e):
@@ -62,6 +76,14 @@ func _ao_morrer(e: Node) -> void:
 	if _ultimo_da_arena(e, cena):
 		return
 	_dissipar(e as Node3D)
+
+
+func _mapa_que_dissipa(cena: Node) -> bool:
+	var caminho := cena.scene_file_path
+	for pedaco in MAPAS_QUE_DISSIPAM:
+		if String(pedaco) in caminho:
+			return true
+	return false
 
 
 func _e_chefe(e: Node) -> bool:
@@ -95,7 +117,7 @@ func _espera(e: Node) -> float:
 
 # ------------------------------------------------------------- dissipar
 func _dissipar(e: Node3D) -> void:
-	await get_tree().create_timer(_espera(e), false).timeout
+	await get_tree().create_timer(_espera(e), false, false, true).timeout
 	if not is_instance_valid(e) or not e.is_inside_tree() or not e.is_visible_in_tree():
 		return
 	# a raiz de embrulho (zumbi, vizinho, sombras) some junto
@@ -106,6 +128,7 @@ func _dissipar(e: Node3D) -> void:
 
 	_particulas(e)
 	var t := e.create_tween()
+	t.set_ignore_time_scale(true)
 	if "_dissolver" in e:
 		# a criatura já tem o dissolver dela: só adianta o relógio
 		t.tween_property(e, "_dissolver", 1.0, DURACAO)
@@ -215,7 +238,7 @@ func _particulas(e: Node3D) -> void:
 	pm.color_ramp = gt
 
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.075, 0.075)
+	quad.size = Vector2(0.1, 0.1)
 	var mat := StandardMaterial3D.new()
 	# pontinho redondo de borda macia (quadrado cheio parecia confete)
 	var ponto := GradientTexture2D.new()
@@ -248,9 +271,9 @@ func _particulas(e: Node3D) -> void:
 	gp.global_position = origem
 	gp.emitting = true
 	# solta durante a dissolução, depois deixa as últimas subirem
-	get_tree().create_timer(DURACAO * 0.85, false).timeout.connect(func() -> void:
+	get_tree().create_timer(DURACAO * 0.85, false, false, true).timeout.connect(func() -> void:
 		if is_instance_valid(gp):
 			gp.emitting = false)
-	get_tree().create_timer(DURACAO + gp.lifetime + 0.3, false).timeout.connect(func() -> void:
+	get_tree().create_timer(DURACAO + gp.lifetime + 0.3, false, false, true).timeout.connect(func() -> void:
 		if is_instance_valid(gp):
 			gp.queue_free())

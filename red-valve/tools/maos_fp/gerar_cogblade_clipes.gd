@@ -8,6 +8,8 @@ const APOIO_ESQUERDO := Vector3(0.035, 0.12, 0.0381699)
 var biblioteca := AnimationLibrary.new()
 var base_pos := Vector3(-0.30, -0.37, -0.74)
 var base_rot := Vector3(-28, 42, -48)
+## Quanto o idle recua da pose de repouso (x pra dentro, z pra câmera).
+const IDLE_RECUO := Vector3(0.03, 0.01, 0.075)
 var base: Basis
 
 func _initialize() -> void:
@@ -21,24 +23,28 @@ func _gerar() -> void:
 	# Parado com a lamina: respiracao (~1 cm), um balanco de lado e o punho
 	# ajeitando a pegada. O de antes (3 mm, 0,2 grau em 2,8 s) parecia
 	# congelado (2026-12-03).
+	# O idle fica um pouco mais pra trás que a pose de repouso do rig (2026-12-10:
+	# a lâmina parecia longe e o braço direito esticado demais): mais perto da
+	# câmera e um tico pra dentro. Sacar termina e guardar/defesa partem dele.
+	var idle_pos := base_pos + IDLE_RECUO
 	_clipe("idle", 4.6, [0.0, 1.15, 2.3, 3.45, 4.6], [
-		_pose(base_pos, base_rot),
-		_pose(base_pos + Vector3(0.004, 0.011, -0.004), base_rot + Vector3(1.5, -1.0, 2.2)),
-		_pose(base_pos + Vector3(-0.002, 0.004, 0.003), base_rot + Vector3(0.3, 1.2, -1.0)),
-		_pose(base_pos + Vector3(-0.006, 0.010, 0.0), base_rot + Vector3(1.0, 1.8, 1.6)),
-		_pose(base_pos, base_rot),
+		_pose(idle_pos, base_rot),
+		_pose(idle_pos + Vector3(0.004, 0.011, -0.004), base_rot + Vector3(1.5, -1.0, 2.2)),
+		_pose(idle_pos + Vector3(-0.002, 0.004, 0.003), base_rot + Vector3(0.3, 1.2, -1.0)),
+		_pose(idle_pos + Vector3(-0.006, 0.010, 0.0), base_rot + Vector3(1.0, 1.8, 1.6)),
+		_pose(idle_pos, base_rot),
 	], true)
 	_clipe("sacar", 0.52, [0.0, 0.36, 0.52], [
 		_pose(Vector3(-0.38, -0.76, -0.53), Vector3(-48, 38, -78)),
-		_pose(base_pos + Vector3(0, 0.01, -0.01), base_rot + Vector3(1, 0, 1)),
-		_pose(base_pos, base_rot),
+		_pose(idle_pos + Vector3(0, 0.01, -0.01), base_rot + Vector3(1, 0, 1)),
+		_pose(idle_pos, base_rot),
 	])
 	_clipe("guardar", 0.38, [0.0, 0.38], [
-		_pose(base_pos, base_rot),
+		_pose(idle_pos, base_rot),
 		_pose(Vector3(-0.38, -0.76, -0.53), Vector3(-48, 38, -78)),
 	])
 	var guarda := _pose(Vector3(-0.34, -0.12, -0.68), Vector3(-15, 48, -88))
-	_clipe("defesa", 0.30, [0.0, 0.30], [_pose(base_pos, base_rot), guarda])
+	_clipe("defesa", 0.30, [0.0, 0.30], [_pose(idle_pos, base_rot), guarda])
 	_clipe("impacto_defesa", 0.32, [0.0, 0.07, 0.32], [
 		guarda,
 		_pose(Vector3(-0.31, -0.16, -0.61), Vector3(-21, 52, -94)),

@@ -27,9 +27,9 @@ const SOM_NEGA := "res://assets/sounds/menu_itens/negacao.mp3"
 
 ## Tamanho de uma folha (proporção das ilustrações, 600x800).
 const PROPORCAO := 0.75
-const CAPA := Color(0.33, 0.12, 0.08)
+const CAPA := Color(0.16, 0.07, 0.06)
 const CAPA_BORDA := Color(0.55, 0.38, 0.16)
-const TINTA := Color(0.13, 0.08, 0.06)
+const TINTA := Color(0.05, 0.035, 0.03)
 ## Quanto leva pra desenhar uma folha, e o atraso da direita.
 const DESENHO := 1.15
 const ATRASO_DIREITA := 0.35
@@ -72,16 +72,41 @@ func _carregar_indice() -> void:
 	var dados = JSON.parse_string(f.get_as_text())
 	if dados is Array:
 		_ids = dados
-	for i in _ids.size():
-		var c := PASTA + "pagina_%02d.png" % i
-		var t := PASTA + "pagina_%02d_tracos.png" % i
-		_cores.append(load(c) if ResourceLoader.exists(c) else null)
-		_tracos.append(load(t) if ResourceLoader.exists(t) else null)
+	# as texturas NÃO carregam aqui (o menu inteiro esperava as 88 imagens ao
+	# abrir o inventário): `_textura` carrega cada folha na hora em que ela
+	# aparece, e a aba pede as do par aberto em segundo plano.
+	_cores.resize(_ids.size())
+	_tracos.resize(_ids.size())
 	# folha final par (o livro sempre abre em duas)
 	if _ids.size() % 2 == 1:
 		_ids.append("")
 		_cores.append(null)
 		_tracos.append(null)
+
+
+## Carrega (uma vez) a cor e os traços da folha `i`; false se não houver.
+func _textura(i: int) -> bool:
+	if i < 0 or i >= _ids.size() or String(_ids[i]) == "":
+		return false
+	if _cores[i] == null:
+		var c := PASTA + "pagina_%02d.png" % i
+		if ResourceLoader.exists(c):
+			_cores[i] = load(c)
+	if _tracos[i] == null:
+		var t := PASTA + "pagina_%02d_tracos.png" % i
+		if ResourceLoader.exists(t):
+			_tracos[i] = load(t)
+	return _cores[i] != null and _tracos[i] != null
+
+
+## Pede em segundo plano as folhas vizinhas do par aberto (virar não engasga).
+func _pre_carregar_vizinhas() -> void:
+	for i in [2 * _par - 2, 2 * _par - 1, 2 * _par + 2, 2 * _par + 3]:
+		if i < 0 or i >= _ids.size() or String(_ids[i]) == "" or not _feita(i):
+			continue
+		for caminho in [PASTA + "pagina_%02d.png" % i, PASTA + "pagina_%02d_tracos.png" % i]:
+			if ResourceLoader.exists(caminho):
+				ResourceLoader.load_threaded_request(caminho)
 
 
 func _montar() -> void:
@@ -172,7 +197,7 @@ func _desenhar_capa() -> void:
 	_livro.draw_rect(dentro, CAPA_BORDA, false, 2.0)
 	for k in 3:
 		var folhas := Rect2(_esq.position + Vector2(-4 - k * 3, 2 + k * 2), Vector2(_esq.size.x * 2 + 8 + k * 6, _esq.size.y))
-		_livro.draw_rect(folhas, Color(0.86, 0.8, 0.66).darkened(0.08 * k))
+		_livro.draw_rect(folhas, Color(0.78, 0.72, 0.58).darkened(0.08 * k))
 	# a lombada
 	var meio := _esq.position.x + _esq.size.x
 	_livro.draw_rect(Rect2(meio - 3, _esq.position.y - 6, 6, _esq.size.y + 12), CAPA.darkened(0.3))
@@ -232,7 +257,7 @@ func desativar() -> void:
 ## Põe na folha `r` a página `i` (ou papel em branco) com o desenho em `p`.
 func _vestir(r: ColorRect, i: int, p: float) -> void:
 	var m := r.material as ShaderMaterial
-	var tem := _feita(i) and _cores[i] != null and _tracos[i] != null
+	var tem := _feita(i) and _textura(i)
 	m.set_shader_parameter("vazia", not tem)
 	if tem:
 		m.set_shader_parameter("cores", _cores[i])
@@ -242,6 +267,7 @@ func _vestir(r: ColorRect, i: int, p: float) -> void:
 
 
 func _desenhar_par(atraso: float) -> void:
+	_pre_carregar_vizinhas()
 	for t in _desenhos:
 		if t and t.is_valid():
 			t.kill()

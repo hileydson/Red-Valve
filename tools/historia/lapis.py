@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
-"""A caixa de lápis do livro de história (2026-12-10).
+"""A pena e o nanquim do livro de história (2026-12-10; refeito no mesmo dia).
 
-Uma página é desenhada como um caderno de criança: CONTORNO de tinta tremido
-(duas passadas, como caneta) e CORES de giz de cera (uma aguada por baixo e
-riscos inclinados por cima, presos dentro da forma). Tudo é gravado como uma
-lista de operações; no fim saem três coisas:
+A primeira versão era caderno de criança (giz de cera colorido). Agora a
+página é GRAVURA: contorno de pena com a largura mudando com a direção do
+traço, AGUADA de sépia/nanquim no lugar da cor (as cores saem quase sem
+saturação; só o vermelho de sangue e as brasas guardam a cor) e HACHURA por
+cima — quanto mais escuro o tom, mais camadas cruzadas. No fim a moldura se
+fecha numa vinheta de breu. Tudo é gravado como uma lista de operações; no
+fim saem três coisas:
 
   - cores (RGBA): só o colorido;
   - tracos (RGB): R = o contorno (cobertura), G = QUANDO cada pedaço do
@@ -26,7 +29,7 @@ import numpy as np
 
 W, H = 600, 800
 QUADRO = 26          # a margem de papel (o mesmo `M` das figuras)
-TINTA = (0.13, 0.08, 0.06)
+TINTA = (0.05, 0.035, 0.03)
 
 
 # ------------------------------------------------------------------ util
@@ -105,6 +108,32 @@ def escurecer(c, k):
     return tuple(max(0.0, v * (1 - k)) for v in c)
 
 
+def luminancia(c):
+    return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+
+
+def tom(c):
+    """A cor da forma vira aguada: sépia escurecida. O vermelho (sangue) e as
+    brasas/luzes muito saturadas guardam parte da cor."""
+    r, g, b = c
+    lum = luminancia(c)
+    mx, mn = max(c), min(c)
+    sat = 0.0 if mx <= 0 else (mx - mn) / mx
+    vermelho = r > 0.3 and r > g * 1.7 and r > b * 1.7
+    quente = r > 0.6 and g > 0.35 and b < g * 0.6          # fogo, luz de vela
+    # sépia: a aguada abre os tons (a escuridão vem da hachura por cima)
+    v = min(1.0, lum ** 0.7 * 1.12)
+    sepia = (v * 0.98 + 0.02, v * 0.86 + 0.015, v * 0.7 + 0.01)
+    if vermelho:
+        guarda = 0.85
+    elif quente:
+        guarda = 0.45
+    else:
+        guarda = 0.12 * sat
+    return tuple(max(0.0, min(1.0, a * (1 - guarda) + bb * guarda * (0.8 if vermelho else 1.0)))
+                 for a, bb in zip(sepia, c))
+
+
 # ------------------------------------------------------------------ página
 class Pagina:
     def __init__(self, semente):
@@ -112,32 +141,36 @@ class Pagina:
         self.ops = []          # ("cor", polis, cor, angulo, contorno?) / ("linha", polis, largura)
 
     # ---------------------------------------------------------- primitivas
-    def forma(self, caminho, c, contorno=True, largura=3.0, angulo=None, tremer=True):
-        """Uma forma colorida (e contornada). `caminho(ctx)` constrói o path."""
+    def forma(self, caminho, c, contorno=True, largura=3.0, angulo=None, tremer=True, alfa=0.94):
+        """Uma forma em aguada (e contornada). `caminho(ctx)` constrói o path."""
         polis = _achatar(caminho)
         if not polis:
             return
         if tremer:
-            polis = [_tremer(p, self.rng, 1.0) for p in polis]
+            polis = [_tremer(p, self.rng, 0.55) for p in polis]
         if angulo is None:
-            angulo = self.rng.choice([-0.75, -0.6, 0.6, 0.75])
-        self.ops.append(("cor", polis, c, angulo))
+            angulo = self.rng.choice([-0.95, -0.8, 0.8, 0.95])
+        self.ops.append(("cor", polis, c, angulo, alfa, contorno))
         if contorno:
-            self.ops.append(("linha", polis, largura))
+            self.ops.append(("linha", polis, largura * 0.72))
 
-    def so_cor(self, caminho, c, angulo=None):
-        self.forma(caminho, c, contorno=False, angulo=angulo)
+    def so_cor(self, caminho, c, angulo=None, alfa=0.94):
+        self.forma(caminho, c, contorno=False, angulo=angulo, alfa=alfa)
+
+    def treva(self, caminho, forca=0.55, angulo=None):
+        """Sombra: só hachura e um véu de nanquim por cima do que já existe."""
+        self.forma(caminho, (0.0, 0.0, 0.0), contorno=False, angulo=angulo, alfa=forca)
 
     def linha(self, pontos, largura=3.0, tremer=True):
         polis = [list(pontos)]
         if tremer:
-            polis = [_tremer(polis[0], self.rng, 0.9)]
-        self.ops.append(("linha", polis, largura))
+            polis = [_tremer(polis[0], self.rng, 0.5)]
+        self.ops.append(("linha", polis, largura * 0.72))
 
     def curva(self, caminho, largura=3.0):
         polis = _achatar(caminho)
-        polis = [_tremer(p, self.rng, 0.9) for p in polis]
-        self.ops.append(("linha", polis, largura))
+        polis = [_tremer(p, self.rng, 0.5) for p in polis]
+        self.ops.append(("linha", polis, largura * 0.72))
 
     # ---------------------------------------------------------- atalhos
     def ret(self, x, y, w, h, c, **kw):
@@ -203,61 +236,94 @@ class Pagina:
         # tudo fica dentro do quadro da ilustração (a margem é papel)
         quadro = (QUADRO, QUADRO, W - 2 * QUADRO, H - 2 * QUADRO)
 
-        # ---- as cores
+        # ---- a aguada e a hachura
         cc = cairo.Context(cores)
         cc.rectangle(*quadro)
         cc.clip()
+        cc.set_line_cap(cairo.LINE_CAP_ROUND)
         for op in self.ops:
             if op[0] != "cor":
                 continue
-            _, polis, c, ang = op
+            _, polis, c, ang, alfa, borda = op
+            treva = c == (0.0, 0.0, 0.0)
+            t = TINTA if treva else tom(c)
+            escuro = 1.0 - luminancia(t) if not treva else 0.35 + alfa * 0.6
             cc.save()
             _poligono(cc, polis)
             cc.clip()
-            cc.set_source_rgba(*c, 0.82)
+            cc.set_source_rgba(*t, alfa * (0.45 if treva else 1.0))
             cc.paint()
-            # os riscos do giz por cima
+            # a hachura: uma camada por degrau de escuro, cada uma cruzando a outra
             x0, y0, x1, y1 = cc.clip_extents()
-            dx, dy = math.cos(ang), math.sin(ang)
-            nx, ny = -dy, dx
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             raio = math.hypot(x1 - x0, y1 - y0) / 2 + 4
-            k = -raio
-            while k < raio:
-                tom = rng.uniform(-0.18, 0.12)
-                cor_r = clarear(c, tom) if tom > 0 else escurecer(c, -tom)
-                cc.set_source_rgba(*cor_r, rng.uniform(0.25, 0.55))
-                cc.set_line_width(rng.uniform(1.6, 3.4))
-                px, py = cx + nx * k, cy + ny * k
-                cc.move_to(px - dx * raio + rng.uniform(-3, 3), py - dy * raio)
-                cc.line_to(px + dx * raio, py + dy * raio + rng.uniform(-3, 3))
+            camadas = [a for a, lim in ((ang, 0.22), (ang + 1.15, 0.48), (ang - 0.55, 0.7), (ang + 0.5, 0.86))
+                       if escuro > lim]
+            for a in camadas:
+                dx, dy = math.cos(a), math.sin(a)
+                nx, ny = -dy, dx
+                passo = 4.2 - min(1.6, escuro * 1.6)
+                k = -raio + rng.uniform(0, passo)
+                while k < raio:
+                    px, py = cx + nx * k, cy + ny * k
+                    cc.move_to(px - dx * raio + rng.uniform(-2, 2), py - dy * raio)
+                    cc.line_to(px + dx * raio, py + dy * raio + rng.uniform(-2, 2))
+                    cc.set_source_rgba(*TINTA, rng.uniform(0.35, 0.6) * (0.8 if treva else 1.0))
+                    cc.set_line_width(rng.uniform(0.55, 0.95))
+                    cc.stroke()
+                    k += passo * rng.uniform(0.85, 1.15)
+            # a sombra que se junta na beira por dentro (só nas formas contornadas:
+            # nas faixas do céu ela virava risco atravessando a página)
+            if borda:
+                _poligono(cc, polis)
+                cc.set_source_rgba(*TINTA, 0.3)
+                cc.set_line_width(6)
                 cc.stroke()
-                k += rng.uniform(3.2, 5.0)
-            # a borda mais escura por dentro (o giz acumula na beira)
-            _poligono(cc, polis)
-            cc.set_source_rgba(*escurecer(c, 0.25), 0.28)
-            cc.set_line_width(7)
-            cc.stroke()
             cc.restore()
+        # a vinheta: o quadro se fecha em breu
+        x, y, w, h = quadro
+        g = cairo.RadialGradient(W / 2, H * 0.46, min(w, h) * 0.3, W / 2, H * 0.46, math.hypot(w, h) * 0.56)
+        g.add_color_stop_rgba(0, *TINTA, 0.0)
+        g.add_color_stop_rgba(0.65, *TINTA, 0.18)
+        g.add_color_stop_rgba(1, *TINTA, 0.78)
+        cc.rectangle(*quadro)
+        cc.set_source(g)
+        cc.fill()
+        # respingos de nanquim
+        for _ in range(26):
+            px, py = rng.uniform(x, x + w), rng.uniform(y, y + h)
+            cc.arc(px, py, rng.uniform(0.6, 2.2), 0, 2 * math.pi)
+            cc.set_source_rgba(*TINTA, rng.uniform(0.3, 0.7))
+            cc.fill()
 
-        # ---- o contorno
+        # ---- o contorno: pena de ponta chata (fina na diagonal, grossa no outro sentido)
         cl = cairo.Context(linhas)
-        cl.rectangle(QUADRO - 3, QUADRO - 3, W - 2 * QUADRO + 6, H - 2 * QUADRO + 6)
+        cl.rectangle(QUADRO - 2, QUADRO - 2, W - 2 * QUADRO + 4, H - 2 * QUADRO + 4)
         cl.clip()
         cl.set_line_cap(cairo.LINE_CAP_ROUND)
         cl.set_line_join(cairo.LINE_JOIN_ROUND)
+        cl.set_source_rgba(*TINTA, 0.95)
         for op in self.ops:
-            if op[0] != "linha":
+            if op[0] == "cor":
+                # forma opaca na frente apaga o traço do que ficou atrás dela
+                if op[4] >= 0.8 and op[2] != (0.0, 0.0, 0.0):
+                    cl.save()
+                    _poligono(cl, op[1])
+                    cl.set_operator(cairo.OPERATOR_CLEAR)
+                    cl.fill()
+                    cl.restore()
                 continue
             _, polis, larg = op
             for p in polis:
-                for passada, (k, a) in enumerate(((1.0, 0.95), (0.55, 0.55))):
-                    off = 0.0 if passada == 0 else rng.uniform(-0.8, 0.8)
-                    cl.move_to(p[0][0] + off, p[0][1] - off)
-                    for q in p[1:]:
-                        cl.line_to(q[0] + off, q[1] - off)
-                    cl.set_source_rgba(*TINTA, a)
-                    cl.set_line_width(larg * k)
+                n = len(p)
+                for i, (a, b) in enumerate(zip(p, p[1:])):
+                    d = math.atan2(b[1] - a[1], b[0] - a[0])
+                    pena = 0.45 + 0.85 * abs(math.sin(d - 0.7))
+                    # a pena chega e sai fina
+                    ponta = min(1.0, (i + 1) / 4.0, (n - i) / 4.0)
+                    cl.set_line_width(max(0.5, larg * pena * (0.45 + 0.55 * ponta)))
+                    cl.move_to(*a)
+                    cl.line_to(*b)
                     cl.stroke()
 
         # ---- quando cada pedaço do contorno é desenhado
@@ -308,7 +374,7 @@ class Pagina:
             inicio += dur
             i += 1
         for t0, dur, op in reversed(faixas):
-            _, polis, _c, ang = op
+            _, polis, _c, ang, _alfa, _borda = op
             cf.save()
             _poligono(cf, polis)
             cf.clip()
@@ -348,7 +414,7 @@ def gravar(pagina, caminho_cores, caminho_tracos):
     sup.write_to_png(caminho_tracos)
 
 
-def previa(pagina, caminho, papel=(0.96, 0.92, 0.82)):
+def previa(pagina, caminho, papel=(0.80, 0.74, 0.61)):
     """A página pronta como o jogador a vê no fim (pra conferir)."""
     cores, linhas, _a, _b = pagina.render()
     sup = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)

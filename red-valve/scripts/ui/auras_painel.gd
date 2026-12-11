@@ -162,6 +162,8 @@ func _mostrar() -> void:
 	_vazio.text = tr("AURAS_VAZIO")
 	_nome.visible = not nenhuma
 	_desc.visible = not nenhuma
+	# sem aura nenhuma o "1 / N" amarelo ficava por baixo da mensagem
+	_setas.visible = not nenhuma
 	if _tem():
 		var a: Dictionary = AurasDasArmas.AURAS[_id()]
 		_cor_alvo = a["cor"]
@@ -175,7 +177,8 @@ func _mostrar() -> void:
 		_desc.text = tr("AURAS_AINDA_NAO")
 	_setas.text = "◀   %d / %d   ▶" % [_aura + 1, AurasDasArmas.ORDEM.size()]
 	_titulo_armas.text = tr("AURAS_ARMAS")
-	_dica.text = tr("AURAS_DICA_PAD" if GlobalEvents.usando_controle else "AURAS_DICA_KEY")
+	# a legenda dos botões saiu da aba (2026-12-10, pedido do usuário)
+	_dica.visible = false
 	_atualizar_lista()
 
 

@@ -17,6 +17,12 @@ extends "res://scripts/cutscenes/cutscene_cap1.gd"
 const Magia := preload("res://scripts/enemies/criaturas/criatura_magias.gd")
 const SOM_ESTOURO := "res://assets/sounds/igreja/grito_transformacao.ogg"
 const SOM_SIGILO := "res://assets/sounds/player/espaco_travel.mp3"
+## O barulho do selo rompendo (2026-12-10: o usuário não ouvia nada — o grito
+## grave sozinho sumia na música): a pedra racha enquanto o anel sobe e, no
+## estouro, o véu quebrando por cima da explosão.
+const SOM_RACHA := "res://assets/sounds/amuleto_quebrado/amuleto_racha.ogg"
+const SOM_QUEBRA := "res://assets/sounds/criaturas/taran/veu_quebra.ogg"
+const SOM_EXPLOSAO := "res://assets/sounds/common/explosao.mp3"
 
 var selo: Node3D
 var anel: Node3D
@@ -62,6 +68,7 @@ func _o_selo() -> void:
 	var energia := mat_selo.emission_energy_multiplier if mat_selo else 3.0
 	var luz0 := luz_selo.light_energy if is_instance_valid(luz_selo) else 2.2
 	GlobalUtils.vibrate_controller(null, 0.25, 0.25, 1.4)
+	_tocar(SOM_RACHA, 0.8, 2.0)
 	# 1) o anel sobe e acelera, o sigilo incha de luz
 	await fase(1.5, func(k: float) -> void:
 		var e := suave(k)
@@ -78,6 +85,8 @@ func _o_selo() -> void:
 		return
 	# 2) estoura
 	_tocar(SOM_ESTOURO, 0.7, 0.0)
+	_tocar(SOM_QUEBRA, 1.0, 3.0)
+	_tocar(SOM_EXPLOSAO, 0.85, -2.0)
 	impacto(1.0, cor.lerp(Color.WHITE, 0.3), false)
 	tremer(0.5, 0.9)
 	GlobalUtils.vibrate_controller(null, 0.8, 0.7, 0.45)

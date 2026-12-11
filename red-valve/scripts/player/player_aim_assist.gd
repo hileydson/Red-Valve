@@ -39,6 +39,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_target = null
 
+	if _modo_trava_gatilho():
+		_processar_trava(delta)
+		return
+	_soltar_trava()
+
 	if not _is_active(): return
 
 	var cam := player.get_viewport().get_camera_3d() if player.get_viewport() else null
@@ -59,17 +64,35 @@ func get_current_target() -> Node3D:
 const PARASITA_CONE := 2.0
 const PARASITA_PUXAO := 3.0
 
-## Com a cogblade empunhada pelo parasita o assist vai sempre ao MÁXIMO do menu,
-## ignorando o liga/desliga e a intensidade (2026-12-10); em qualquer outro caso
-## vale o que está na configuração.
 const MAX_STRENGTH := 2.0
+## Com a cogblade empunhada pelo parasita o assist ignora o liga/desliga e a
+## intensidade do menu (2026-12-10) e vai a este nível fixo — era o máximo
+## (2.0), e o usuário pediu a trava um pouco mais fraca.
+const COGBLADE_STRENGTH := 1.5
+
+## Modo "trava no gatilho" da cogblade (Configurações > Gameplay,
+## `cogblade_trava_gatilho`, desligado por padrão): sem o gatilho esquerdo
+## (`ui_hold_first_person_view`, que com a cogblade também é a defesa) não há
+## assist nenhum; ao apertar ele escolhe o inimigo mais perto do centro num cone
+## largo e a câmera fica presa nele enquanto o gatilho estiver seguro, com um
+## ponto vermelho em cima dele mostrando onde está a trava.
+const TRAVA_CONE_DEG := 28.0
+const TRAVA_GIRO_DEG_POR_SEG := 540.0
+const TRAVA_FRACAO := 0.35
+const TRAVA_MAX_DISTANCE := 30.0
+
+var _travado: Node3D = null
+var _ponto_trava: Control = null
 
 func _cogblade_no_parasita() -> bool:
 	return not GlobalEvents.is_maycow_normal and is_instance_valid(player) \
 		and SaveManager.cogblade_como_arma()
 
+func _modo_trava_gatilho() -> bool:
+	return _cogblade_no_parasita() and bool(SaveManager.config.get("cogblade_trava_gatilho", false))
+
 func _intensidade_menu() -> float:
-	if _cogblade_no_parasita(): return MAX_STRENGTH
+	if _cogblade_no_parasita(): return COGBLADE_STRENGTH
 	return clampf(float(SaveManager.config.get("aim_assist_strength", MIN_STRENGTH)), MIN_STRENGTH, MAX_STRENGTH)
 
 func _strength() -> float:
@@ -211,3 +234,110 @@ func _look_input_strength() -> float:
 	var by_joy: float = clampf(joy.length(), 0.0, 1.0)
 	var by_mouse: float = clampf(Input.get_last_mouse_velocity().length() / 900.0, 0.0, 1.0)
 	return maxf(by_joy, by_mouse)
+
+
+# ==============================================================================
+# TRAVA NO GATILHO (cogblade do parasita, opção do menu)
+# ==============================================================================
+func _processar_trava(delta: float) -> void:
+	var cam := player.get_viewport().get_camera_3d() if player.get_viewport() else null
+	var pode: bool = is_instance_valid(cam) and not GlobalEvents.in_cutscene \
+		and not player.is_using_ultimate and not player.camera_bullet_time_ON \
+		and not player.are_cutscene_inputs_blocked() \
+		and Input.is_action_pressed("ui_hold_first_person_view")
+	if not pode:
+		_soltar_trava()
+		return
+	if not _alvo_valido(_travado):
+		# só escolhe no aperto: alvo que morre no meio solta a trava até o próximo
+		_travado = null
+		if Input.is_action_just_pressed("ui_hold_first_person_view"):
+			_travado = _alvo_da_trava(cam)
+	if _travado == null:
+		_mostrar_ponto(cam, null)
+		return
+	_target = _travado
+	_girar_para(cam, _travado, delta)
+	_mostrar_ponto(cam, _travado)
+
+
+func _alvo_valido(e: Node3D) -> bool:
+	if e == null or not is_instance_valid(e) or not e.is_inside_tree(): return false
+	if not e.can_process() or not e.is_visible_in_tree(): return false
+	if "dead" in e and e.dead: return false
+	if Realidade.em_outra_realidade(e): return false
+	return e.global_position.distance_to(player.global_position) < TRAVA_MAX_DISTANCE + 5.0
+
+
+func _alvo_da_trava(cam: Camera3D) -> Node3D:
+	var origin := cam.global_position
+	var forward := -cam.global_transform.basis.z
+	var best: Node3D = null
+	var best_nota := INF
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not (enemy is Node3D) or not _alvo_valido(enemy): continue
+		var to_target: Vector3 = _aim_point(enemy) - origin
+		var dist := to_target.length()
+		if dist < 0.5 or dist > TRAVA_MAX_DISTANCE: continue
+		var angle := rad_to_deg(forward.angle_to(to_target / dist))
+		if angle > TRAVA_CONE_DEG: continue
+		if not _has_line_of_sight(origin, _aim_point(enemy), enemy): continue
+		# o ângulo pesa mais que a distância: trava em quem se está olhando
+		var nota := angle + dist * 0.4
+		if nota < best_nota:
+			best_nota = nota
+			best = enemy
+	return best
+
+
+func _girar_para(cam: Camera3D, alvo: Node3D, delta: float) -> void:
+	var to_target := (_aim_point(alvo) - cam.global_position).normalized()
+	var forward := -cam.global_transform.basis.z
+	var angle := forward.angle_to(to_target)
+	var passo := minf(deg_to_rad(TRAVA_GIRO_DEG_POR_SEG) * delta, angle * TRAVA_FRACAO)
+	if passo <= 0.0001: return
+	var flat_forward := Vector2(forward.x, forward.z)
+	var flat_target := Vector2(to_target.x, to_target.z)
+	if flat_forward.length() > 0.001 and flat_target.length() > 0.001:
+		player.rotate_y(-clampf(flat_forward.angle_to(flat_target), -passo, passo))
+	var pitch_delta := clampf(asin(clampf(to_target.y, -1.0, 1.0)) - asin(clampf(forward.y, -1.0, 1.0)), -passo, passo)
+	var lim: Vector2 = player._limites_pitch(cam)
+	cam.rotation.x = clampf(cam.rotation.x + pitch_delta, deg_to_rad(lim.x), deg_to_rad(lim.y))
+
+
+func _soltar_trava() -> void:
+	_travado = null
+	if is_instance_valid(_ponto_trava):
+		_ponto_trava.visible = false
+
+
+## O ponto vermelho em cima do inimigo travado (some sem trava).
+func _mostrar_ponto(cam: Camera3D, alvo: Node3D) -> void:
+	if alvo == null:
+		if is_instance_valid(_ponto_trava): _ponto_trava.visible = false
+		return
+	if not is_instance_valid(_ponto_trava):
+		var camada: Node = player.hud_layer if "hud_layer" in player and is_instance_valid(player.hud_layer) else null
+		if camada == null: return
+		_ponto_trava = Panel.new()
+		_ponto_trava.name = "PontoDaTravaCogblade"
+		_ponto_trava.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ponto_trava.size = Vector2(14, 14)
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = Color(0.95, 0.12, 0.08, 0.95)
+		estilo.set_corner_radius_all(7)
+		estilo.border_color = Color(0.1, 0.0, 0.0, 0.9)
+		estilo.set_border_width_all(2)
+		_ponto_trava.add_theme_stylebox_override("panel", estilo)
+		camada.add_child(_ponto_trava)
+	var p := _aim_point(alvo)
+	if cam.is_position_behind(p):
+		_ponto_trava.visible = false
+		return
+	_ponto_trava.position = cam.unproject_position(p) - _ponto_trava.size / 2.0
+	_ponto_trava.visible = true
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_ponto_trava):
+		_ponto_trava.queue_free()

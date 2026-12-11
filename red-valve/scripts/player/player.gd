@@ -2279,8 +2279,10 @@ func _physics_process(delta: float) -> void:
 			_process_amulet_targeting()
 		else:
 			if is_instance_valid(amulet_crosshair): amulet_crosshair.visible = false
-			# recarregando nao ha' o que mirar: a mira some e volta no fim
-			if point: point.visible = not GlobalEvents.in_cutscene and not _cutscene_hud_hidden and not is_reloading
+			# recarregando nao ha' o que mirar: a mira some e volta no fim; com a
+			# cogblade empunhada nao ha' ponto no meio da tela (2026-12-10)
+			if point: point.visible = not GlobalEvents.in_cutscene and not _cutscene_hud_hidden and not is_reloading \
+				and not _cogblade_arma
 			
 			# Desativa o Motion Blur
 			if is_instance_valid(hud_layer) and not is_playing_return_effect and not is_dashing and damage_blur_timer <= 0.0:

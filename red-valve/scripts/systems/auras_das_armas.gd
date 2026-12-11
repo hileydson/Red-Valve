@@ -100,6 +100,10 @@ static func cor(aura: String) -> Color:
 ## A bala da `arma` acertou `alvo` com `dano` no `ponto`: com aura nela, o
 ## elemento entra (dano extra + o efeito no corpo).
 static func no_acerto(alvo: Object, arma: String, dano: int, ponto: Vector3) -> void:
+	# o dano (e o efeito) da aura é só do Maycow parasita (2026-12-10, pedido do
+	# usuário); o normal atira com a arma pura
+	if GlobalEvents.is_maycow_normal:
+		return
 	var aura := aura_da_arma(arma)
 	if aura == "" or not is_instance_valid(alvo) or not (alvo is Node):
 		return

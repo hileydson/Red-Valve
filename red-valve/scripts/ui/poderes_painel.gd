@@ -180,8 +180,10 @@ func _mostrar() -> void:
 	_vazio.visible = not tem
 	_vazio.text = tr("COGBLADE_SEM_PODERES")
 	_visor.visible = tem
-	for l in [_nome, _custo, _desc, _contador, _setas]:
+	for l in [_nome, _custo, _desc, _setas]:
 		(l as Label).visible = tem
+	# sem o marcador "1 / N" em cima de cada poder (2026-12-10, pedido do usuário)
+	_contador.visible = false
 	if is_instance_valid(_modelo):
 		_modelo.queue_free()
 		_modelo = null
