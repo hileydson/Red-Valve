@@ -133,14 +133,31 @@ func rodar(diretor) -> void:
 
 ## A película de sempre do trailer (os trechos mexem por cima e devolvem).
 func _filme_base() -> void:
-	d.filme("grain", 0.11)
-	d.filme("scratch", 0.5)
-	d.filme("flicker", 0.05)
-	d.filme("vignette", 0.5)
-	d.filme("sepia", 0.10)
-	d.filme("aberration", 0.0028)
-	d.filme("smear", 0.35)
+	# película presente mas sem roubar nitidez (pedido de 2026-12-11)
+	d.filme("grain", 0.055)
+	d.filme("scratch", 0.3)
+	d.filme("flicker", 0.025)
+	d.filme("vignette", 0.36)
+	d.filme("sepia", 0.05)
+	d.filme("aberration", 0.0012)
+	d.filme("smear", 0.12)
 	d.mal_contato(0.0)
+	d.filme("velho", 0.0)
+	_clarear(1.0)
+
+
+## Os planos da noite (cidade, oficina, igreja) ficavam no breu debaixo dos dois
+## filtros: o gama da película levanta as sombras, a exposição e a vinheta do
+## clima aliviam (pedido de 2026-12-11). Vale até o próximo `clima`.
+func _clarear(gama: float, exposicao: float = 1.0, vinheta: float = -1.0) -> void:
+	d.filme("gama", gama)
+	d.filme("vignette", 0.36 if gama <= 1.0 else 0.24)
+	if gama <= 1.0:
+		return
+	d.ajustar_filtro("exposicao", exposicao)
+	d.ajustar_filtro("contrast", 1.05)
+	if vinheta >= 0.0:
+		d.ajustar_filtro("vignette_amount", vinheta)
 
 
 # -----------------------------------------------------------------------------
@@ -217,6 +234,7 @@ func _raio(forca: float, onde: Vector2 = Vector2(0.2, 0.1)) -> void:
 # -----------------------------------------------------------------------------
 
 func _cidade() -> void:
+	_clarear(1.6, 1.35, 0.28)
 	# A1 — voo sobre a cidade na chuva, para a praça da igreja
 	d.plano(Vector3(588, 74, -178), Vector3(668, 0, -300), Vector3(604, 54, -230), Vector3(642, 4, -305), T_IGREJA_FORA, 52.0, 46.0)
 	d.preto(0.0, 1.0)
@@ -259,6 +277,7 @@ func _oficina() -> void:
 			no.process_mode = Node.PROCESS_MODE_DISABLED
 		_revelar_valvula(cena)
 	d.clima("interior")
+	_clarear(1.3, 1.15, 0.34)
 	d.pre_carregar(CEMITERIO)
 	d.titulo_ate("ONE NIGHT.", T_B1 - 0.1, 64)
 	# o mal contato já começa forte e só piora
@@ -296,6 +315,7 @@ func _cemiterio() -> void:
 	if cena:
 		d.esconder_jogador()
 	d.clima("cemiterio")
+	_clarear(1.0)
 	d.volume_ambiente("chuva", -30.0, 2.0)
 	d.pre_carregar(IGREJA)
 	d.titulo_ate("SOME DOORS SHOULD STAY SHUT.", T_C1 - 0.1, 54)
@@ -328,6 +348,7 @@ func _igreja() -> void:
 		d.esconder_jogador()
 		_cenario_do_ritual(cena)
 	d.clima("interior")
+	_clarear(1.35, 1.2, 0.34)
 	d.pre_carregar(ESCOLA)
 	d.titulo_ate("A CHILD IS MISSING.", T_D1 - 0.1, 60)
 	await d.ate(T_D1)
@@ -413,6 +434,7 @@ func _escola() -> void:
 	if cena:
 		d.esconder_jogador()
 	d.clima("escola_escura")
+	_clarear(1.0)
 	if d.filtro:
 		d.filtro.ajustar("exposicao", 1.3, 0.0)
 	d.pre_carregar(INFERNO)
@@ -642,9 +664,10 @@ func _montagem() -> void:
 	d.clima("arena")
 	await estudio.preparar()
 	var t := T_MONTAGEM
-	for i in estudio.postos.size():
+	var total: int = estudio.postos.size()
+	for i in total:
 		var lado := -1.0 if i % 2 == 0 else 1.0
-		var ultimo: bool = i == estudio.postos.size() - 1
+		var ultimo: bool = i == total - 1
 		# quase todos no rosto; o último recua um pouco pra ver o tamanho
 		var perto := 1.25 if ultimo else (0.75 if i % 3 != 2 else 1.0)
 		var a: Array = estudio.enquadrar(i, lado, perto * 1.12)
@@ -656,9 +679,32 @@ func _montagem() -> void:
 		d.corte_borrado(0.5, minf(dur * 0.22, 0.1), Vector2(lado * 0.6, 0.1))
 		d.clarao(Color(1, 0.88, 0.84), 0.3, 0.1)
 		d.impacto(0.5 + i * 0.05, Color(1.0, 0.3, 0.2))
+		_glitch_da_montagem(float(i) / float(maxi(total - 1, 1)), dur)
 		t += dur
 	await d.ate(t)
 	d.preto(1.0)
+	# a cartela final entra limpa
+	d.filme("velho", 0.0)
+	d.mal_contato(0.0)
+	_filme_base()
+
+
+## A película dos monstros vai se desfazendo de um a um (pedido de 2026-12-11):
+## filme velho (riscos, manchas, quadro dançando, blocos escorregando) e o sinal
+## falhando, crescendo até o último; cada corte dá um tranco a mais que assenta.
+func _glitch_da_montagem(k: float, dur: float) -> void:
+	var velho := lerpf(0.15, 1.0, k)
+	var sinal := lerpf(0.04, 0.42, k * k)
+	d.filme("grain", lerpf(0.07, 0.16, k))
+	d.filme("scratch", lerpf(0.5, 1.0, k))
+	d.filme("flicker", lerpf(0.04, 0.12, k))
+	d.filme("sepia", lerpf(0.08, 0.3, k))
+	d.filme("vignette", lerpf(0.36, 0.5, k))
+	# o tranco do corte: entra mais forte e cai pro patamar do plano
+	d.filme("velho", minf(velho + 0.25, 1.0))
+	d.filme("velho", velho, minf(dur * 0.5, 0.25))
+	d.mal_contato(minf(sinal + 0.3, 0.75))
+	d.mal_contato(sinal, minf(dur * 0.4, 0.2))
 
 
 # -----------------------------------------------------------------------------

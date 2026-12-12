@@ -13,6 +13,11 @@ shader_type canvas_item;
 //                                                   barra rolando, quadro pulando
 //  borrao (0..1) + borrao_dir                    -> motion blur nos cortes
 //                                                   (dir 0,0 = zoom radial)
+//  gama (1 = neutro, >1 clareia as sombras)     -> levanta a noite sem estourar
+//  velho (0..1)                                  -> glitch de filme antigo: quadro
+//                                                   tremendo, riscos de cima a
+//                                                   baixo, manchas, blocos
+//                                                   deslocados, queima de luz
 
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 
@@ -26,6 +31,8 @@ uniform float smear : hint_range(0.0, 1.0) = 0.30;
 uniform float mal_contato : hint_range(0.0, 1.0) = 0.0;
 uniform float borrao : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 borrao_dir = vec2(0.0, 0.0);
+uniform float gama : hint_range(0.5, 2.5) = 1.0;
+uniform float velho : hint_range(0.0, 1.0) = 0.0;
 
 const mat3 RGB_TO_YIQ = mat3(
 	vec3(0.299, 0.587, 0.114),
@@ -65,12 +72,18 @@ void fragment() {
 	float rasgo = step(1.0 - mc * 0.45, rand(vec2(faixa, quadro)));
 	uv.x += rasgo * (rand(vec2(faixa * 1.7, quadro)) - 0.5) * 0.09 * mc;
 	uv.x += sin(uv.y * 220.0 + t * 37.0) * 0.0015 * mc;
+	// --- filme velho: o quadro dança no projetor e blocos escorregam pro lado
+	float fv = velho;
+	uv += vec2(rand(vec2(quadro, 21.0)) - 0.5, rand(vec2(quadro, 22.0)) - 0.5) * vec2(0.004, 0.012) * fv;
+	vec2 bloco = floor(uv * vec2(6.0, mix(10.0, 34.0, rand(vec2(quadro, 23.0)))));
+	float escorrega = step(1.0 - fv * fv * 0.22, rand(bloco + vec2(quadro * 0.71, 4.0)));
+	uv.x += escorrega * (rand(bloco + vec2(quadro, 5.0)) - 0.5) * 0.12;
 	float barra = fract(uv.y * 0.9 - t * 0.35);
 	float sombra_barra = smoothstep(0.0, 0.08, barra) * (1.0 - smoothstep(0.08, 0.22, barra));
 
 	// --- motion blur dos cortes (direcional ou radial)
 	vec3 cor = vec3(0.0);
-	float ab = aberration + mc * 0.012;
+	float ab = aberration + mc * 0.012 + escorrega * 0.014 + fv * 0.002;
 	if (borrao > 0.001) {
 		vec2 dir = length(borrao_dir) > 0.0001 ? borrao_dir * 0.06 : (vec2(0.5) - uv) * 0.12;
 		for (int i = 0; i < 8; i++) {
@@ -94,7 +107,9 @@ void fragment() {
 	// --- película: sépia leve, grão, riscos, tremulação, vinheta
 	vec3 sep = vec3(dot(cor, vec3(0.393, 0.769, 0.189)), dot(cor, vec3(0.349, 0.686, 0.168)),
 		dot(cor, vec3(0.272, 0.534, 0.131)));
-	cor = mix(cor, sep, sepia);
+	cor = mix(cor, sep, clamp(sepia + fv * 0.35, 0.0, 1.0));
+	// gama: clareia as sombras da noite (os claros quase não mudam)
+	cor = pow(max(cor, vec3(0.0)), vec3(1.0 / gama));
 	cor += (rand(uv + vec2(t * 18.0, t * 33.0)) - 0.5) * grain;
 	// riscos curtos e raros (um trecho da coluna, não a tela de cima a baixo)
 	float coluna = floor(uv.x * 420.0);
@@ -106,6 +121,33 @@ void fragment() {
 	float poeira = rand(floor(uv * vec2(320.0, 180.0)) + floor(t * 10.0));
 	cor = mix(cor, vec3(0.0), step(0.9993, poeira) * scratch);
 	cor *= 1.0 - (sin(t * 35.0) * 0.5 + 0.5) * flicker;
+	if (fv > 0.001) {
+		// riscos de cima a baixo (até três por quadro, claros ou escuros)
+		for (int i = 0; i < 3; i++) {
+			float fi = float(i);
+			if (rand(vec2(quadro, 30.0 + fi)) < fv * 0.8) {
+				float x = rand(vec2(quadro, 40.0 + fi));
+				float largura = mix(0.0008, 0.0025, rand(vec2(quadro, 50.0 + fi)));
+				float linha = 1.0 - smoothstep(0.0, largura, abs(SCREEN_UV.x - x - sin(SCREEN_UV.y * 9.0 + fi) * 0.003));
+				vec3 tom = rand(vec2(quadro, 60.0 + fi)) > 0.4 ? vec3(0.9, 0.85, 0.75) : vec3(0.0);
+				cor = mix(cor, tom, linha * 0.7 * fv);
+			}
+		}
+		// manchas de emulsão
+		vec2 centro = vec2(rand(vec2(quadro, 70.0)), rand(vec2(quadro, 71.0)));
+		float raio = mix(0.01, 0.05, rand(vec2(quadro, 72.0)));
+		float mancha = 1.0 - smoothstep(raio * 0.6, raio, distance(SCREEN_UV * vec2(1.78, 1.0), centro * vec2(1.78, 1.0)));
+		if (rand(vec2(quadro, 73.0)) < fv * 0.6) {
+			cor = mix(cor, rand(vec2(quadro, 74.0)) > 0.5 ? vec3(0.02) : vec3(0.85, 0.8, 0.7), mancha * 0.8);
+		}
+		// o filme some e volta: luz tremendo e quadro queimando de vez em quando
+		cor *= 1.0 - rand(vec2(quadro, 80.0)) * 0.35 * fv;
+		if (rand(vec2(quadro, 81.0)) < fv * fv * 0.10) {
+			cor = mix(cor, vec3(1.0, 0.92, 0.8), 0.55);
+		}
+		// linhas de bloco rasgado com cor separada
+		cor = mix(cor, cor.gbr * 1.2, escorrega * 0.35);
+	}
 	float dist = distance(SCREEN_UV, vec2(0.5));
 	cor *= mix(1.0, smoothstep(0.85, 0.25, dist), vignette);
 

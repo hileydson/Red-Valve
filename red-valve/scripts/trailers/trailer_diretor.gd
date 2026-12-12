@@ -53,6 +53,14 @@ signal acabou
 ## Quando o roteiro termina (ou o jogador pula), o menu de trailers reabre.
 var reabrir_menu_de_trailers: bool = true
 
+## Gravação pelo Movie Maker (ferramenta de produção, tools/trailers): relógio
+## de quadros, sai do jogo no fim e esconde TODA interface do jogo, inclusive
+## nos trechos de gameplay.
+var gravando: bool = false
+var fps_gravacao: float = 30.0
+var _f0: int = 0
+var esconder_tudo_no_jogo: bool = false
+
 var pulando: bool = false
 var _terminando: bool = false
 var _abrindo: bool = false
@@ -112,6 +120,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 4096
 	get_tree().node_added.connect(_nasceu_no)
+	gravando = OS.get_cmdline_args().has("--write-movie") or OS.get_environment("TRAILER_GRAVAR") != ""
+	if gravando:
+		fps_gravacao = float(OS.get_environment("TRAILER_FPS")) if OS.get_environment("TRAILER_FPS") != "" else 30.0
+		esconder_tudo_no_jogo = true
+		reabrir_menu_de_trailers = false
 	_fotos_pasta = OS.get_environment("TRAILER_FOTOS")
 	if OS.get_environment("TRAILER_SEM_TEXTO") != "":
 		_sem_texto = true
@@ -186,7 +199,7 @@ func terminar() -> void:
 	await get_tree().process_frame
 	_devolver()
 	_liberar_sobras_da_root()
-	if _fotos_pasta != "":
+	if _fotos_pasta != "" or gravando:
 		get_tree().quit()
 		return
 	get_tree().change_scene_to_file(CENA_MENU)
@@ -272,7 +285,7 @@ func _isolar_por_quadro() -> void:
 		GlobalUtils.parar_musica(0.0)
 	# a HUD do jogador e os avisos voltam sozinhos: varre de novo de tempos em tempos
 	# na cartela final nada do jogo aparece; no gameplay, só os tutoriais somem
-	var so_tutoriais := modo_jogo and not _final.visible
+	var so_tutoriais := modo_jogo and not _final.visible and not esconder_tudo_no_jogo
 	if esconder_interface_do_jogo:
 		# a HUD do jogador é religada por ele mesmo a cada quadro: as camadas
 		# achadas são apagadas TODO quadro, e a árvore é varrida de novo a cada
@@ -333,14 +346,19 @@ func _liberar_sobras_da_root() -> void:
 # TEMPO
 # =============================================================================
 
-## Segundos desde o começo do trailer (relógio de parede, igual à trilha).
+## Segundos desde o começo do trailer (relógio de parede, igual à trilha). Na
+## gravação (Movie Maker, `--write-movie`) o jogo não roda em tempo real: aí o
+## relógio é o de QUADROS, senão a edição sairia da cadência do vídeo.
 func agora() -> float:
+	if gravando:
+		return float(Engine.get_process_frames() - _f0) / fps_gravacao
 	return float(Time.get_ticks_usec() - _t0_us) / 1000000.0
 
 
 ## Zera o relógio do trailer (o roteiro chama quando a trilha começa).
 func marcar(desde: float = 0.0) -> void:
 	_t0_us = Time.get_ticks_usec() - int(desde * 1000000.0)
+	_f0 = Engine.get_process_frames() - int(desde * fps_gravacao)
 	_fotos_prox = 0.0
 
 
@@ -485,7 +503,7 @@ func _nasceu_no(no: Node) -> void:
 		return
 	if no == _camada or is_ancestor_of(no) or no == filtro or no.is_in_group("filtro_cinema"):
 		return
-	if modo_jogo and not _final.visible:
+	if modo_jogo and not _final.visible and not esconder_tudo_no_jogo:
 		var scr: Script = no.get_script()
 		if scr == null or not scr.resource_path.contains("tutorial"):
 			return
@@ -506,6 +524,12 @@ func _varrer_interface(so_tutoriais: bool = false) -> void:
 				continue
 		(c as CanvasLayer).visible = false
 		_camadas_do_jogo.append(c)
+	# mira e avisos que o jogo desenha direto no canvas da tela (sem camada)
+	if esconder_tudo_no_jogo and get_tree().current_scene:
+		for ctl in get_tree().current_scene.find_children("*", "Control", true, false):
+			var c2 := ctl as Control
+			if c2.get_canvas_layer_node() == null and c2.visible:
+				c2.visible = false
 
 
 # =============================================================================
@@ -677,6 +701,7 @@ func cinema(preset: String, tarja: float = 0.12) -> void:
 	else:
 		filtro.aplicar_preset(preset, 0.0)
 		filtro.set_letterbox(tarja, 0.01)
+	_suavizar_filtro(preset)
 
 
 func _montar_filme() -> void:
@@ -736,6 +761,25 @@ func corte_borrado(forca: float = 0.8, dur: float = 0.2, dir: Vector2 = Vector2.
 func clima(preset: String, dur: float = 0.0) -> void:
 	if filtro and is_instance_valid(filtro):
 		filtro.aplicar_preset(preset, dur)
+		_suavizar_filtro(preset)
+
+
+## O trailer usa o clima do FiltroCinema com menos halo, aberração e grão
+## que as cutscenes (a película do trailer já vem por cima): imagem mais nítida.
+func _suavizar_filtro(preset: String) -> void:
+	if filtro == null or not is_instance_valid(filtro):
+		return
+	var tabela: Dictionary = FiltroCinema.PRESETS.get(preset, FiltroCinema.PRESETS["padrao"])
+	for par in [["halation", 0.55], ["aberration", 0.4], ["grain_amount", 0.5], ["haze", 0.6]]:
+		var nome: String = par[0]
+		if tabela.has(nome):
+			filtro.ajustar(nome, float(tabela[nome]) * float(par[1]), 0.0)
+
+
+## Mexe num parâmetro do clima por cima do preset (vale até o próximo `clima`).
+func ajustar_filtro(nome: String, valor: float, dur: float = 0.0) -> void:
+	if filtro and is_instance_valid(filtro):
+		filtro.ajustar(nome, valor, dur)
 
 
 func tremer(forca: float) -> void:
