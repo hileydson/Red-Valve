@@ -769,6 +769,18 @@ func corte_borrado(forca: float = 0.8, dur: float = 0.2, dir: Vector2 = Vector2.
 		filtro.pulso("borrao_radial", forca * 0.6, dur)
 
 
+## Motion blur só numa região da tela (centro e raio em UV, `vetor` = o
+## arrasto em UV). `forca` 0 desliga.
+func borrao_no_ponto(forca: float, centro: Vector2 = Vector2(0.5, 0.5), raio: float = 0.2,
+		vetor: Vector2 = Vector2.ZERO) -> void:
+	if _filme_mat == null:
+		return
+	_filme_mat.set_shader_parameter("borrao_local", forca)
+	_filme_mat.set_shader_parameter("borrao_centro", centro)
+	_filme_mat.set_shader_parameter("borrao_raio", raio)
+	_filme_mat.set_shader_parameter("borrao_vetor", vetor)
+
+
 func clima(preset: String, dur: float = 0.0) -> void:
 	if filtro and is_instance_valid(filtro):
 		filtro.aplicar_preset(preset, dur)

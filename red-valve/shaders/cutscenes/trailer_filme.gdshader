@@ -32,6 +32,12 @@ uniform float mal_contato : hint_range(0.0, 1.0) = 0.0;
 uniform float borrao : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 borrao_dir = vec2(0.0, 0.0);
 uniform float gama : hint_range(0.5, 2.5) = 1.0;
+// motion blur LOCAL (a gárgula): só dentro do círculo `borrao_centro`/`raio`
+// (em UV da tela), arrastado por `borrao_vetor`
+uniform float borrao_local : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 borrao_centro = vec2(0.5);
+uniform float borrao_raio = 0.2;
+uniform vec2 borrao_vetor = vec2(0.0);
 uniform float velho : hint_range(0.0, 1.0) = 0.0;
 
 const mat3 RGB_TO_YIQ = mat3(
@@ -93,6 +99,18 @@ void fragment() {
 		cor /= 8.0;
 	} else {
 		cor = amostra(uv, ab);
+	}
+	if (borrao_local > 0.001) {
+		vec2 asp = vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0);
+		float w = 1.0 - smoothstep(borrao_raio * 0.45, borrao_raio, length((uv - borrao_centro) * asp));
+		if (w > 0.001) {
+			vec3 acc = vec3(0.0);
+			for (int i = 0; i < 14; i++) {
+				float k = float(i) / 13.0;
+				acc += texture(screen_texture, uv - borrao_vetor * k).rgb;
+			}
+			cor = mix(cor, acc / 14.0, w * borrao_local);
+		}
 	}
 
 	// --- fita VHS: a cor escorre pro lado

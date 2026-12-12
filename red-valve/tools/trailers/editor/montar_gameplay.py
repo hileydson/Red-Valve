@@ -258,12 +258,15 @@ def main():
     desloc = int(os.environ.get('DESLOC', '-1'))
 
     # (tomada, duração em batidas, efeito de entrada, antes_do_pico em quadros)
+    # 5º campo (opcional): começar N segundos depois do início da tomada.
+    # 2026-12-11: lekrosos perdendo peças (o último em câmera lenta), cogblade
+    # acertando, seis finalizações diferentes em seis cantos, a Dona Nice de
+    # longe e, no fim, a cena do fogo da arena 2 sumindo devagar.
     edl = [
         ('rua_andando', 8, 'abre', None),
-        # a rua: pistola e caçadeira, só o impacto
-        ('pistola_0', 2, 'punch', 4), ('cacadeira_0', 3, 'punch', 3),
-        ('pistola_2', 2, 'chicote', 4), ('cacadeira_1', 3, 'punch', 3),
-        ('b_pistola_4', 3, 'chicote', 4), ('cacadeira_3', 3, 'punch', 3),
+        # a rua: três lekrosos, cada um perdendo uma peça
+        ('c_lek_0', 3, 'punch', 4), ('c_lek_2', 3, 'chicote', 3),
+        ('c_lek_3', 10, 'punch', None, 0.3),
         # o hospital
         ('b_hospital_0', 2, 'glitch', 4), ('b_hospital_1', 2, 'punch', 4), ('b_hospital_2', 3, 'punch', 4),
         ('b_hospital_3', 3, 'chicote', 4),
@@ -271,21 +274,25 @@ def main():
         ('bizentty_0', 2, 'glitch', 3), ('bizentty_1', 2, 'punch', 3), ('bizentty_2', 2, 'punch', 3),
         ('bizentty_ataque', 3, 'chicote', 8),
         ('#CROSS OVER', 4, 'cartela', None),
-        ('chegada_portal', 5, 'glitch', None),
-        ('cogblade_0', 2, 'punch', 3), ('b_inferno1_0', 2, 'punch', 4), ('cogblade_1', 2, 'chicote', 3),
-        ('b_inferno1_1', 2, 'punch', 4), ('cogblade_2', 2, 'punch', 3), ('b_inferno1_2', 2, 'chicote', 4),
+        ('c_chegada_portal', 5, 'glitch', None, 0.45),
+        ('c_cogblade_0', 2, 'punch', 3), ('b_inferno1_0', 2, 'punch', 4), ('c_cogblade_1', 2, 'chicote', 3),
+        ('b_inferno1_1', 2, 'punch', 4), ('c_cogblade_2', 2, 'punch', 3), ('b_inferno1_2', 2, 'chicote', 4),
         ('b_inferno1_3', 2, 'punch', 4),
         ('#TEAR THEM APART', 3, 'cartela', None),
-        ('finalizacao_0', 4, 'punch', 10), ('b_finalizacao_0', 4, 'chicote', 10),
-        ('finalizacao_1', 4, 'punch', 10), ('b_finalizacao_1', 4, 'chicote', 10),
-        ('finalizacao_2', 3, 'punch', 9), ('b_finalizacao_2', 3, 'chicote', 9),
-        ('finalizacao_3', 3, 'punch', 9), ('b_finalizacao_3', 3, 'chicote', 9),
+        # seis finalizações: golpes, lekrosos e lugares diferentes
+        ('c_fin_0', 6, 'punch', None, 0.1), ('c_fin_1', 6, 'chicote', None, 0.1),
+        ('c_fin_2', 6, 'glitch', None, 0.1), ('c_fin_3', 6, 'punch', None, 0.1),
+        ('c_fin_4', 6, 'chicote', None, 0.1), ('c_fin_5', 6, 'punch', None, 0.1),
         ('#FACE THE CULT', 4, 'cartela', None),
-        ('nice_0', 2, 'glitch', 3), ('b_nice_0', 2, 'punch', 3), ('nice_1', 2, 'punch', 3),
-        ('nice_ataque', 2, 'chicote', 10), ('b_nice_1', 2, 'punch', 3), ('nice_2', 2, 'punch', 3),
-        ('b_nice_3', 2, 'punch', 3),
+        ('c_nice_0', 2, 'glitch', 3), ('b_nice_0', 2, 'punch', 3), ('c_nice_1', 3, 'chicote', None, 0.5),
+        ('c_nice_longe', 5, 'punch', None, 0.65),
         ('leo_0', 2, 'chicote', 3), ('leo_1', 2, 'punch', 3), ('leo_ataque', 4, 'punch', 6),
         ('leo_2', 3, 'punch', 3),
+        # o fim: a música sai e fica o fogo da arena 2
+        ('|silencio', 0, '', None),
+        ('c_fornalha', 7, 'corte', None, 1.0),
+        ('c_fornalha', 10, 'glitch', None, 14.8),
+        ('c_fornalha', 27, 'fade_lento', None, 33.0),
     ]
     saida_frames = []
     saida_audio = []
@@ -304,7 +311,15 @@ def main():
         saida_audio.append(audio[:n * SR // FPS])
         t_quadro += n
 
-    for nome, batidas, efeito, antes in edl:
+    silencio_em = None
+    for item in edl:
+        nome, batidas, efeito, antes = item[:4]
+        # 5º campo opcional: começar N segundos depois do início da tomada
+        desloc_s = item[4] if len(item) > 4 else 0.0
+        if nome == '|silencio':
+            # daqui em diante a música sai: fica só o som das tomadas
+            silencio_em = t_quadro / FPS
+            continue
         n = batidas * BATIDA
         cortes_s.append(t_quadro / FPS)
         if nome.startswith('#'):
@@ -319,7 +334,7 @@ def main():
             audios[avi] = audio_bruto(avi)
         bruto_audio = audios[avi]
         if antes is None:
-            inicio = ini
+            inicio = ini + int(round(desloc_s * FPS))
         else:
             pico = pico_de_impacto(avi, ini, fim, desloc)
             inicio = ini + max(pico - antes, 0)
@@ -332,6 +347,11 @@ def main():
             aud = np.concatenate([aud, np.zeros((n * SR // FPS - len(aud), 2), np.float32)])
         r = int(0.006 * SR)
         aud[:r] *= np.linspace(0, 1, r)[:, None]; aud[-r:] *= np.linspace(1, 0, r)[:, None]
+        if efeito == 'fade_lento':
+            # o som some junto com a imagem
+            m = len(aud)
+            env = np.clip((m - 1 - np.arange(m)) / (m * 0.6), 0, 1)
+            aud *= (env * env * (3 - 2 * env))[:, None]
         if entra_metal is None and antes is not None:
             entra_metal = t_quadro / FPS + antes / FPS
         # o hospital escuro precisa de mais luz que o resto
@@ -352,6 +372,10 @@ def main():
             elif efeito == 'glitch':
                 g = glitch(g, max(0, 1 - k / 5))
                 g = clarao(g, 0.3 * max(0, 1 - k / 3), (255, 60, 40))
+            elif efeito == 'fade_lento':
+                # some bem devagar nos últimos 60% do plano
+                a = min(1.0, max(0.0, (n - 1 - k) / (n * 0.6)))
+                g = (g.astype(np.float32) * (a * a * (3 - 2 * a))).astype(np.uint8)
             elif efeito == 'abre':
                 # fade in lento (o primeiro plano nasce do preto)
                 a = min(1.0, k / 60)
@@ -362,7 +386,7 @@ def main():
         poe(out, aud * 0.8)
 
     # silêncio + cartela final gravada no jogo
-    silencio = t_quadro / FPS
+    silencio = silencio_em if silencio_em is not None else t_quadro / FPS
     poe([np.zeros((H, W, 3), np.uint8)] * int(0.8 * FPS))
     logo = t_quadro / FPS
     if 'cartela_final' in clips:

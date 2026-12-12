@@ -15,7 +15,7 @@ const TRAILERS := [
 		# o primeiro cenário começa a carregar já no clique (menos espera no preto)
 		"pre": "res://scenes/stages/stage_1/stage_1.tscn"},
 	{"cena": "res://scenes/trailers/trailer_gameplay_video.tscn", "capa": "res://assets/images/trailers/capa_gameplay.png",
-		"nome": "t2", "desc": "d2", "duracao": "0:50"},
+		"nome": "t2", "desc": "d2", "duracao": "1:05"},
 ]
 
 const TEXTOS := {

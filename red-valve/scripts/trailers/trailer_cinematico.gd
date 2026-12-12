@@ -45,6 +45,7 @@ const PASTOR := "res://assets/3d_model/enemies/the_anti_lopes_boss.glb"
 const DRIZZI := "res://assets/3d_model/npc/drizzi/drizzi_monstro.glb"
 ## A plateia do ritual: moradores do pacote da cidade, em pé, pretos.
 const MORADORES := "res://assets/3d_model/stages/npc_cidade/ranbom_npc_cidade/"
+const FUMACA := "res://shaders/cutscenes/fumaca_trailer.gdshader"
 const PLATEIA: Array[String] = [
 	"Character_01", "Character_Female_03", "Character_09", "Character_Male_35",
 	"Character_Female_08", "Character_13", "Character_29", "Character_Female_12",
@@ -161,7 +162,7 @@ func _filme_base() -> void:
 ## clima aliviam (pedido de 2026-12-11). Vale até o próximo `clima`.
 func _clarear(gama: float, exposicao: float = 1.0, vinheta: float = -1.0) -> void:
 	d.filme("gama", gama)
-	d.filme("vignette", 0.36 if gama <= 1.0 else 0.3)
+	d.filme("vignette", 0.36)
 	if gama <= 1.0:
 		return
 	d.ajustar_filtro("exposicao", exposicao)
@@ -181,18 +182,12 @@ func _abertura() -> void:
 	d.preto(1.0)
 	d.ambiente("chuva", CHUVA, -14.0, 2.0)
 	await d.esperar(0.5)
-	var frase := "Maycow? ...Sorry to call this late."
-	d.legenda(frase, 2.8)
-	var t_frase: float = d.agora()
-	# A cidade é montada com a frase já inteira e parada na tela: a trava do
-	# carregamento fica escondida atrás dela, em vez de virar um preto a mais
-	# depois dela (pedido de 2026-12-11). `limpar` = false mantém a frase.
-	await d.esperar(frase.length() * 0.035 + 0.15)
-	var cena: Node = await d.abrir(CIDADE, false, false)
+	d.legenda("Maycow? ...Sorry to call this late.", 2.8)
+	# a frase some sozinha em 2,8 s; a cidade entra logo depois dela (o que
+	# sobra de espera é a montagem do cenário, no preto)
+	await d.esperar(2.85)
+	var cena: Node = await d.abrir(CIDADE)
 	_noite_na_cidade(cena)
-	var falta: float = 2.6 - (d.agora() - t_frase)
-	if falta > 0.0:
-		await d.esperar(falta)
 	d.cinema("tempestade", 0.12)
 	_filme_base()
 	d.marcar()
@@ -255,10 +250,10 @@ func _raio(forca: float, onde: Vector2 = Vector2(0.2, 0.1)) -> void:
 # -----------------------------------------------------------------------------
 
 func _cidade() -> void:
-	_clarear(1.3, 1.15, 0.38)
+	_clarear(1.12, 1.05)
 	# A1 — voo sobre a cidade na chuva, para a praça da igreja
 	d.plano(Vector3(588, 74, -178), Vector3(668, 0, -300), Vector3(604, 54, -230), Vector3(642, 4, -305), T_IGREJA_FORA, 52.0, 46.0)
-	d.preto(0.0, 1.0)
+	d.preto(0.0, 0.55)
 	d.legenda("I heard something at the workshop... Jimmy isn't answering.", 3.8)
 	await d.ate(1.4)
 	_raio(0.7, Vector2(0.4, -0.3))
@@ -302,7 +297,7 @@ func _oficina() -> void:
 			no.process_mode = Node.PROCESS_MODE_DISABLED
 		_revelar_valvula(cena)
 	d.clima("interior")
-	_clarear(1.15, 1.07, 0.44)
+	_clarear(1.06, 1.02)
 	d.pre_carregar(CEMITERIO)
 	d.titulo_ate("ONE NIGHT.", T_B1 - 0.1, 64)
 	# o mal contato já começa forte e só piora
@@ -379,7 +374,7 @@ func _igreja() -> void:
 		d.esconder_jogador()
 		_cenario_do_ritual(cena)
 	d.clima("interior")
-	_clarear(1.18, 1.1, 0.44)
+	_clarear(1.08, 1.04)
 	d.pre_carregar(ESCOLA)
 	d.titulo_ate("A CHILD IS MISSING.", T_D1 - 0.1, 60)
 	await d.ate(T_D1)
@@ -707,6 +702,7 @@ func _gargula_rasante(cena: Node, base: Vector3) -> void:
 			p = baixo.lerp(meio, b).lerp(meio.lerp(ceu, b), b)
 		if g.has_method("voo_dirigido_ir"):
 			g.call("voo_dirigido_ir", p, 1.0)
+		_borrar_gargula(p)
 		if not tremeu and k >= 0.12:
 			tremeu = true
 			d.tremer(0.9)
@@ -714,8 +710,30 @@ func _gargula_rasante(cena: Node, base: Vector3) -> void:
 		if k >= 1.0:
 			break
 		await d.quadro()
+	d.borrao_no_ponto(0.0)
 	if is_instance_valid(g):
 		g.queue_free()
+
+
+var _garg_tela_antes := Vector2(-1, -1)
+
+## Motion blur SÓ na gárgula (pedido de 2026-12-11): onde ela está na tela,
+## do tamanho dela, arrastado na direção em que ela anda na tela.
+func _borrar_gargula(onde: Vector3) -> void:
+	var c := get_viewport().get_camera_3d()
+	if c == null or c.is_position_behind(onde):
+		d.borrao_no_ponto(0.0)
+		_garg_tela_antes = Vector2(-1, -1)
+		return
+	var tam := get_viewport().get_visible_rect().size
+	var tela := c.unproject_position(onde) / tam
+	var lado := c.unproject_position(onde + c.global_basis.x * 4.5) / tam
+	var raio := clampf((lado - tela).length(), 0.06, 0.9)
+	var anda := Vector2.ZERO if _garg_tela_antes.x < 0.0 else tela - _garg_tela_antes
+	_garg_tela_antes = tela
+	if anda.length() > 0.2:
+		anda = anda.normalized() * 0.2
+	d.borrao_no_ponto(1.0, tela, raio, anda * 2.2 + anda.normalized() * 0.02)
 
 
 # -----------------------------------------------------------------------------
@@ -881,9 +899,11 @@ func _cenario_do_ritual(cena: Node) -> void:
 ## (a pose em pé do HumanoidPoser, escrita uma vez só), pretos.
 func _plateia_do_ritual(ritual: Node) -> void:
 	var meio := Vector3(0.0, 0.0, 19.3)
+	# a roda fecha ATRÁS do ritual (visto da porta): os braços pra cima
+	# recortam contra o altar e os vitrais acesos
 	var lugares: Array[Vector3] = [
-		Vector3(-3.1, 0, 16.6), Vector3(-3.7, 0, 19.0), Vector3(-3.3, 0, 21.6), Vector3(-1.9, 0, 23.3),
-		Vector3(3.0, 0, 16.8), Vector3(3.8, 0, 19.4), Vector3(3.2, 0, 21.9), Vector3(1.8, 0, 15.2),
+		Vector3(-2.5, 0, 19.4), Vector3(-2.1, 0, 21.0), Vector3(-1.2, 0, 22.2), Vector3(1.2, 0, 22.3),
+		Vector3(2.1, 0, 21.1), Vector3(2.5, 0, 19.6), Vector3(-2.7, 0, 17.4), Vector3(2.7, 0, 17.6),
 	]
 	for i in mini(lugares.size(), PLATEIA.size()):
 		var ps := load(MORADORES + PLATEIA[i] + ".fbx") as PackedScene
@@ -904,26 +924,80 @@ func _plateia_do_ritual(ritual: Node) -> void:
 		if sk:
 			var poser := HumanoidPoser.new()
 			if poser.setup(sk, 0.0):
-				poser.pose_conversando(float(i) * 1.7, false)
+				_louvando(poser, i)
 		_silhueta(pessoa)
+	# um brilho quente atrás da roda, no altar: os braços pra cima (pretos)
+	# recortam contra ele. Não é luz: o interior da igreja já esgota as 8
+	# luzes por malha do renderer mobile (as velas) e uma a mais some.
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	var brilho := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(10.0, 6.0)
+	brilho.mesh = quad
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_texture = tex
+	mat.albedo_color = Color(1.0, 0.5, 0.26, 0.5)
+	brilho.material_override = mat
+	brilho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ritual.add_child(brilho)
+	brilho.position = meio + Vector3(0.0, 2.2, 5.6)
+
+
+## Louvando: braços esticados pra cima e abertos, cabeça pra trás olhando o
+## alto (cada um um pouco diferente). Sinais do HumanoidPoser (corpo pro +Z):
+## X negativo no ombro levanta o braço pra frente/cima, Y abre pro lado.
+func _louvando(poser: HumanoidPoser, i: int) -> void:
+	poser.repouso()
+	var alto := -2.55 - 0.12 * float(i % 3)
+	var abre := 0.35 + 0.1 * float(i % 2)
+	poser.junta("shoulder_l", Vector3(alto, abre, -poser._ajuste_braco_l))
+	poser.junta("shoulder_r", Vector3(alto + 0.08, -abre, poser._ajuste_braco_r))
+	poser.junta("elbow_l", Vector3(-0.12, 0.0, 0.0))
+	poser.junta("elbow_r", Vector3(-0.1, 0.0, 0.0))
+	poser.junta("spine", Vector3(-0.14, 0.0, 0.0))
+	poser.junta("neck", Vector3(-0.5, 0.0, 0.0))
 
 
 var _mat_sombra: StandardMaterial3D = null
 
 
 ## Preto chapado, sem luz e sem névoa: o recorte do corpo e nada mais.
-func _silhueta(no: Node) -> void:
-	if _mat_sombra == null:
+## `opacidade` < 1 = sombra translúcida (o pastor no céu).
+func _silhueta(no: Node, opacidade: float = 1.0) -> void:
+	var mat := _mat_sombra
+	if opacidade < 1.0:
+		mat = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(0, 0, 0, opacidade)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		mat.disable_fog = true
+		# a cúpula do céu também é desenhada sem gravar profundidade: sem
+		# prioridade ela pinta por cima da sombra
+		mat.render_priority = 10
+	elif _mat_sombra == null:
 		_mat_sombra = StandardMaterial3D.new()
 		_mat_sombra.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_mat_sombra.albedo_color = Color.BLACK
 		_mat_sombra.disable_fog = true
+		mat = _mat_sombra
 	for g in no.find_children("*", "GeometryInstance3D", true, false):
 		if g is GPUParticles3D or g is CPUParticles3D:
 			(g as Node3D).visible = false
 			continue
 		var gi := g as GeometryInstance3D
-		gi.material_override = _mat_sombra
+		gi.material_override = mat
 		gi.material_overlay = null
 		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -958,7 +1032,8 @@ func _sombra_do_pastor(cena: Node) -> void:
 			if String(nome).contains("Spear_Walk"):
 				anim.play(nome, 0.0, 0.5)
 				break
-	_silhueta(_pastor)
+	# meio transparente: o céu do raio aparece através dele
+	_silhueta(_pastor, 0.55)
 	# o .glb olha pro +Z; a câmera do plano está a -X dele
 	_pastor.rotation.y = -PI * 0.5
 	var chao := _no_chao(Vector3(650.0, 30.0, -312.0), 6.0)
@@ -1004,6 +1079,34 @@ func _drizzi_no_fundo(cena: Node, base: Vector3) -> void:
 	var chao := _no_chao(base + Vector3(0.3, 10.0, -50.0), base.y)
 	dz.global_position = chao
 	dz.global_position.y += chao.y + 0.6 - _caixa_global(dz).position.y
+	_fumaca_em_volta(cena, chao)
+
+
+## Anéis de fumaça girando em volta dela, cada um numa altura, raio e
+## velocidade (o último gira ao contrário).
+func _fumaca_em_volta(cena: Node, chao: Vector3) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load(FUMACA)
+	var aneis := [[0.8, 3.6, 7.0, 1.0], [2.6, 4.4, 9.0, -1.0], [4.6, 3.4, 6.0, 1.0], [6.4, 2.6, 5.0, -1.0]]
+	for a in aneis:
+		var pivo := Node3D.new()
+		cena.add_child(pivo)
+		pivo.global_position = chao + Vector3(0, float(a[0]), 0)
+		var n := 7
+		for k in n:
+			var bola := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			var tam := randf_range(2.6, 4.2)
+			q.size = Vector2(tam, tam)
+			bola.mesh = q
+			bola.material_override = mat
+			bola.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			bola.set_instance_shader_parameter("semente", randf() * 50.0)
+			pivo.add_child(bola)
+			var ang := TAU * float(k) / float(n) + randf() * 0.4
+			bola.position = Vector3(cos(ang), randf_range(-0.4, 0.4), sin(ang)) * Vector3(float(a[1]), 1.0, float(a[1]))
+		var tw := pivo.create_tween().set_loops()
+		tw.tween_property(pivo, "rotation:y", TAU * float(a[3]), float(a[2])).as_relative()
 
 
 ## A Red Valve atrás do armário: o armário dá um passo pro lado e a válvula

@@ -45,6 +45,10 @@ const CRIATURAS: Array[String] = [
 const BIZENTTY := "res://scenes/enemies/criaturas/bizentty.tscn"
 const HOSPITAL := "res://scenes/stages/hospital/hospital.tscn"
 const INFERNO_1 := "res://scenes/stages/inferno/inferno.tscn"
+const INFERNO_3 := "res://scenes/stages/inferno_3/inferno_3.tscn"
+## A cena do fogo do fim do Capítulo 4 (o parasita de joelhos na grelha da
+## Boca), rodada numa cópia da arena 2 — o mesmo que a arena faz no jogo.
+const CutsceneFogo := preload("res://scripts/stages/battlefield/cutscene_fogo_arena_2.gd")
 
 var d = null   # o diretor
 
@@ -64,6 +68,16 @@ var _clip_nome: String = ""
 var _lote: String = OS.get_environment("GRAVAR_LOTE")
 var _var: int = 0
 var _clip_ini: int = 0
+## Lote c: mira num ponto entre dois ossos do alvo ([osso_a, osso_b, k]).
+var _mira_osso: Array = []
+## Rolagem da câmera do jogo (graus), escrita depois do player.
+var _rolagem: float = 0.0
+var _rolar_ativo: bool = false
+## As mãos de primeira pessoa são filhas da câmera FP: na chegada pelo portal
+## (terceira pessoa) elas ficavam boiando no ar.
+var _sem_maos: bool = false
+## Na cena do fogo: os inimigos da arena parados e escondidos.
+var _calar_inimigos: bool = false
 
 
 func _ready() -> void:
@@ -77,6 +91,15 @@ func rodar(diretor) -> void:
 	d.preto(0.0)
 	var so := OS.get_environment("GRAVAR_SO")
 	_var = 3 if _lote != "" else 0
+	if _lote == "c":
+		# terceiro lote (2026-12-11): membros arrancados, cogblade acertando,
+		# finalizações diferentes em lugares diferentes, a Dona Nice de longe
+		# e a cena do fogo
+		if so == "" or so.contains("rua"): await _cidade_c()
+		if not d.pulando and (so == "" or so.contains("inferno") or so.contains("cog")): await _infernos_c()
+		if not d.pulando and (so == "" or so.contains("nice")): await _igreja_c()
+		if not d.pulando and (so == "" or so.contains("fornalha")): await _fornalha_c()
+		return
 	if _lote != "":
 		# segundo lote: rua, hospital, inferno 1 (criaturas), finalizações e Dona Nice
 		if so == "" or so.contains("cidade"): await _cidade()
@@ -111,6 +134,24 @@ func _process(delta: float) -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			cam.fov = _zoom
+	if _rolar_ativo:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			cam.rotation.z = deg_to_rad(_rolagem)
+		if _rolagem == 0.0:
+			_rolar_ativo = false
+	if _sem_maos:
+		var p: Node3D = d.jogador()
+		if p:
+			for nome in ["hand_with_pistol", "hand_with_magic"]:
+				var m = p.get(nome)
+				if m is Node3D and is_instance_valid(m):
+					(m as Node3D).visible = false
+	if _calar_inimigos:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e is Node3D and (e as Node3D).visible:
+				(e as Node3D).visible = false
+				e.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 # -----------------------------------------------------------------------------
@@ -223,6 +264,8 @@ func _pilotar(delta: float) -> void:
 		return
 	var cam := _camera_do_jogador(p)
 	var mira: Vector3 = _alvo.global_position + Vector3(0, _alvo_altura, 0)
+	if not _mira_osso.is_empty():
+		mira = _ponto_do_osso(_alvo, String(_mira_osso[0]), String(_mira_osso[1]), float(_mira_osso[2]))
 	var origem: Vector3 = cam.global_position if cam else p.global_position
 	var dir := mira - origem
 	var yaw := atan2(-dir.x, -dir.z)
@@ -232,6 +275,31 @@ func _pilotar(delta: float) -> void:
 		var plano := Vector2(dir.x, dir.z).length()
 		var pitch := atan2(dir.y, plano)
 		cam.rotation.x = lerp_angle(cam.rotation.x, pitch, k)
+
+
+var _esqueletos: Dictionary = {}
+
+## Um ponto entre dois ossos do alvo (o braço, a coxa): onde o tiro tem de
+## entrar pra arrancar a peça.
+func _ponto_do_osso(e: Node3D, a: String, b: String, k: float) -> Vector3:
+	var sk: Skeleton3D = _esqueletos.get(e.get_instance_id(), null)
+	if sk == null or not is_instance_valid(sk):
+		sk = e.find_child("Skeleton3D", true, false) as Skeleton3D
+		_esqueletos[e.get_instance_id()] = sk
+	if sk == null:
+		return e.global_position + Vector3(0, 1.2, 0)
+	var ia := sk.find_bone(a)
+	var ib := sk.find_bone(b)
+	if ia < 0:
+		return e.global_position + Vector3(0, 1.2, 0)
+	var pa := sk.global_transform * sk.get_bone_global_pose(ia).origin
+	var pb := pa if ib < 0 else sk.global_transform * sk.get_bone_global_pose(ib).origin
+	return pa.lerp(pb, k)
+
+
+func _rolar(graus: float) -> void:
+	_rolagem = graus
+	_rolar_ativo = true
 
 
 func _inimigo(caminho: String, perto_de: Vector3, frente: Vector3, dist: float, lado: float = 0.0) -> Node3D:
@@ -579,3 +647,318 @@ func _final() -> void:
 	d.cartela_final(3.4, "SURVIVE THE NIGHT. CROSS THE VALVE.")
 	await d.esperar(10.5)
 	_corta()
+
+
+# -----------------------------------------------------------------------------
+# LOTE C (2026-12-11)
+# -----------------------------------------------------------------------------
+
+## Tiro que arranca a peça: a mira vai no osso, o lekroso desmembra sempre.
+## `lento` = o tiro vira câmera lenta (o braço estourando) e depois volta.
+func _tomada_de_membro(nome: String, e: Node3D, ossos: Array, zoom: float, rolar: float, tiros: int,
+		intervalo: float, depois: float, lento: bool = false, zona: String = "") -> void:
+	if not is_instance_valid(e):
+		return
+	e.set("chance_desmembrar", 1.0)
+	_mira_osso = ossos
+	mirar(e, 0.0, 16.0)
+	await d.esperar(0.95)
+	_zoom = zoom
+	_rolar(rolar)
+	await d.esperar(0.12)
+	_clip(nome)
+	var arrancou := false
+	for i in tiros:
+		if d.pulando or not is_instance_valid(e):
+			break
+		# cada tiro repete até pegar (o tiro sai de verdade, do jogador)
+		var vida0 := int(e.get("current_health"))
+		for tentativa in 6:
+			await d.apertar("ui_shoot")
+			if not is_instance_valid(e) or int(e.get("current_health")) < vida0:
+				break
+			await d.esperar(0.3)
+		# a peça sai no quadro do tiro: o braço colado no corpo fazia o
+		# chumbo pegar o peito. É a rotina do próprio lekroso, nesta cópia.
+		if zona != "" and not arrancou and is_instance_valid(e) and e.has_method("_arrancar"):
+			arrancou = bool(e.call("_arrancar", zona))
+		if lento and i == tiros - 1:
+			# o braço estourando em câmera lenta, e o tempo volta
+			Engine.time_scale = 0.12
+			await d.esperar(2.0)
+			Engine.time_scale = 0.4
+			await d.esperar(0.25)
+			Engine.time_scale = 1.0
+		await d.esperar(intervalo)
+	await d.esperar(depois)
+	_corta()
+	_zoom = 0.0
+	_rolar(0.0)
+	_mira_osso = []
+	var arma := "shotgun" if SaveManager.is_equipped("shotgun") else "pistol"
+	if int(SaveManager.pentes.get(arma, 1)) <= 1:
+		await d.apertar("ui_reload")
+		await d.esperar(1.3)
+
+
+func _cidade_c() -> void:
+	_armar(true, "shotgun")
+	var cena: Node = await d.abrir(CIDADE, true)
+	if cena == null:
+		return
+	var ceu := cena.find_child("Sky3D", true, false)
+	if ceu:
+		ceu.set("current_time", 23.0)
+		ceu.set("clouds_enabled", false)
+	var sombras := cena.get_node_or_null("shadow_npcs") as Node3D
+	if sombras:
+		sombras.visible = false
+		sombras.process_mode = Node.PROCESS_MODE_DISABLED
+	_sem_multidao = true
+	for no in cena.find_children("*", "", true, false):
+		var scr: Script = no.get_script()
+		if scr and scr.resource_path.ends_with("enemy_spawner.gd"):
+			no.process_mode = Node.PROCESS_MODE_DISABLED
+	var p := _jogador_pronto()
+	await _esperar_controle(p, 4.0)
+	await _esperar_no_chao(p, 4.0)
+	await d.apertar("ui_lanterna")
+	d.segurar("ui_hold_first_person_view")
+	await d.esperar(0.6)
+	var vivos: Array = []
+	# [lekroso, arma, giro, dist, lado, ossos, zoom, rolagem, tiros, lento, zona]
+	var tomadas := [
+		[LEKROSOS[1], "shotgun", 6.0, 4.6, 0.0, ["upper_arm.L", "forearm.L", 0.25], 24.0, 7.0, 1, false, "braco_l"],
+		[LEKROSOS[3], "pistol", -14.0, 6.5, 1.5, ["thigh.R", "shin.R", 0.3], 13.0, -5.0, 2, false, "coxa_r"],
+		[LEKROSOS[4], "shotgun", 18.0, 4.6, -1.2, ["upper_arm.R", "forearm.R", 0.5], 17.0, 0.0, 1, false, "braco_r"],
+		[LEKROSOS[6], "pistol", -4.0, 6.0, 0.0, ["upper_arm.L", "forearm.L", 0.2], 11.0, -8.0, 1, true, "braco_l"],
+	]
+	for i in tomadas.size():
+		var t: Array = tomadas[i]
+		if not SaveManager.is_equipped(String(t[1])):
+			_trocar_arma(p, String(t[1]))
+			await d.esperar(1.6)
+		var e := _inimigo(String(t[0]), p.global_position, _frente(p, float(t[2])), float(t[3]), float(t[4]))
+		vivos.append(e)
+		await _tomada_de_membro("lek_%d" % i, e, t[5], float(t[6]), float(t[7]), int(t[8]), 0.4, 0.7, bool(t[9]), String(t[10]))
+		if is_instance_valid(e):
+			print("MEMBRO lek_%d vida=%s" % [i, str(e.get("current_health"))])
+		_limpar(vivos)
+	d.soltar("ui_hold_first_person_view")
+	mirar(null)
+	_sem_multidao = false
+
+
+func _finalizador(p: Node) -> Node:
+	for n in p.find_children("*", "", true, false):
+		var scr: Script = n.get_script()
+		if scr and scr.resource_path.ends_with("player_finalizacao.gd"):
+			return n
+	return null
+
+
+## Uma finalização forçada (`idx` = qual das 8), num lekroso diferente.
+func _tomada_de_finalizacao(nome: String, caminho: String, idx: int, giro: float) -> void:
+	var p: Node3D = d.jogador()
+	var fin := _finalizador(p)
+	if p == null or fin == null:
+		return
+	var e := _inimigo(caminho, p.global_position, _frente(p, giro), 2.2)
+	if e == null:
+		return
+	mirar(e, 1.0, 14.0)
+	await d.esperar(0.5)
+	_quase_morto(e)
+	var limite: float = d.agora() + 2.0
+	while not d.pulando and d.agora() < limite and fin.get("_alvo") != e:
+		await d.quadro()
+	mirar(null)
+	var foi := false
+	for tentativa in 4:
+		if d.pulando or not is_instance_valid(e):
+			break
+		fin.call("forcar_proxima", idx)
+		_clip(nome)
+		await d.apertar("ui_finalizar")
+		await d.quadro()
+		if fin.call("em_finalizacao"):
+			foi = true
+			break
+		await d.esperar(0.25)
+	var fim: float = d.agora() + 4.5
+	while foi and not d.pulando and d.agora() < fim and fin.call("em_finalizacao"):
+		await d.quadro()
+	await d.esperar(0.3)
+	_corta()
+	print("FINALIZACAO %s idx=%d foi=%s" % [nome, idx, str(foi)])
+	if is_instance_valid(e):
+		e.queue_free()
+	await d.esperar(0.4)
+
+
+## Anda um pouco noutra direção: a próxima tomada noutro canto do mapa.
+func _outro_canto(p: Node3D, giro: float, seg: float) -> void:
+	if p == null:
+		return
+	p.rotation.y += deg_to_rad(giro)
+	d.segurar("ui_mover_cima")
+	await d.esperar(seg)
+	d.soltar("ui_mover_cima")
+	await d.esperar(0.5)
+
+
+func _infernos_c() -> void:
+	# --- inferno 2: a chegada pelo portal (sem as mãos FP boiando) ...
+	_armar(false)
+	_sem_maos = true
+	_clip("chegada_portal")
+	var cena: Node = await d.abrir(INFERNO_2, true)
+	if cena == null:
+		_sem_maos = false
+		return
+	var p := _jogador_pronto()
+	await _esperar_controle(p, 5.0)
+	_corta()
+	_sem_maos = false
+	await d.esperar(0.6)
+	# ... a cogblade acertando de verdade (perto, re-mirando a cada golpe)
+	var alvos := [[LEKROSOS[2], 1.7], [LEKROSOS[0], 1.6], [LEKROSOS[5], 1.7]]
+	var vivos: Array = []
+	for i in alvos.size():
+		var e := _inimigo(String(alvos[i][0]), p.global_position, _frente(p, [0.0, 12.0, -12.0][i]), float(alvos[i][1]))
+		if e == null:
+			continue
+		e.set("chance_desmembrar", 1.0)
+		vivos.append(e)
+		mirar(e, 1.0, 16.0)
+		await d.esperar(0.6)
+		var vida0 := int(e.get("current_health"))
+		_zoom = 56.0
+		_rolar([4.0, -6.0, 0.0][i])
+		_clip("cogblade_%d" % i)
+		for k in 3:
+			if not is_instance_valid(e):
+				break
+			mirar(e, 1.0, 22.0)
+			await d.apertar("ui_shoot")
+			await d.esperar(0.45)
+		await d.esperar(0.3)
+		_corta()
+		_zoom = 0.0
+		_rolar(0.0)
+		if is_instance_valid(e):
+			print("COGBLADE cogblade_%d vida %d -> %s" % [i, vida0, str(e.get("current_health"))])
+		_limpar(vivos)
+		await d.esperar(0.3)
+	# GRAVAR_SO=cog: só a chegada e a cogblade (regravação delas)
+	if OS.get_environment("GRAVAR_SO").contains("cog"):
+		return
+	# ... e duas finalizações em dois cantos do inferno 2
+	await _tomada_de_finalizacao("fin_0", LEKROSOS[0], 0, 0.0)
+	await _outro_canto(p, 120.0, 2.2)
+	await _tomada_de_finalizacao("fin_1", LEKROSOS[4], 2, 10.0)
+	# --- inferno 1: mais duas
+	cena = await d.abrir(INFERNO_1, true)
+	if cena == null:
+		return
+	p = _jogador_pronto()
+	await _esperar_controle(p, 5.0)
+	await d.esperar(0.5)
+	await _tomada_de_finalizacao("fin_2", LEKROSOS[2], 4, -10.0)
+	await _outro_canto(p, -100.0, 2.4)
+	await _tomada_de_finalizacao("fin_3", LEKROSOS[5], 6, 0.0)
+	# --- inferno 3 (a cidade escura): mais duas
+	cena = await d.abrir(INFERNO_3, true)
+	if cena == null:
+		return
+	p = _jogador_pronto()
+	await _esperar_controle(p, 5.0)
+	await d.esperar(0.5)
+	await _tomada_de_finalizacao("fin_4", LEKROSOS[3], 1, 0.0)
+	await _outro_canto(p, 150.0, 2.0)
+	await _tomada_de_finalizacao("fin_5", LEKROSOS[6], 5, 8.0)
+
+
+## A Dona Nice transformada: tiros de primeira pessoa e depois o mesmo tiroteio
+## visto de longe, de trás dela (uma segunda câmera num SubViewport por cima da
+## tela: o tiro só sai com a câmera do jogador ativa).
+func _igreja_c() -> void:
+	_armar(true, "shotgun")
+	Eventos.forcar(Eventos.CAP2_DONA_NICE_DERROTADA, false)
+	Eventos.forcar(Eventos.CAP2_IGREJA_DESTRANCADA, true)
+	SaveManager.evento_dona_nice = 2
+	var cena: Node = await d.abrir(IGREJA, true)
+	if cena == null:
+		return
+	var p := _jogador_pronto()
+	var chefe: Node3D = await _achar_chefe(cena, "boss")
+	await d.esperar(0.8)
+	if chefe == null:
+		return
+	d.segurar("ui_hold_first_person_view")
+	for i in 2:
+		await _tomada_de_tiro("nice_%d" % i, chefe, [2.8, 2.4][i], [20.0, 28.0][i], 2, 0.75, 0.5)
+	# de longe, por trás dela
+	mirar(chefe, 2.6, 14.0)
+	await d.esperar(0.6)
+	var camada := CanvasLayer.new()
+	camada.layer = 50
+	add_child(camada)
+	var caixa := SubViewportContainer.new()
+	caixa.stretch = true
+	caixa.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(caixa)
+	var vp := SubViewport.new()
+	vp.size = get_viewport().get_visible_rect().size
+	caixa.add_child(vp)
+	var longe := Camera3D.new()
+	longe.fov = 30.0
+	vp.add_child(longe)
+	longe.current = true
+	_clip("nice_longe")
+	var t0: float = d.agora()
+	var proximo_tiro := t0 + 0.4
+	while not d.pulando and d.agora() - t0 < 3.4 and is_instance_valid(chefe):
+		var de := chefe.global_position
+		var para := p.global_position
+		var atras := (de - para)
+		atras.y = 0.0
+		atras = atras.normalized()
+		var lado := atras.cross(Vector3.UP)
+		var k: float = (d.agora() - t0) / 3.4
+		longe.global_position = de + atras * (4.6 - k * 0.8) + lado * 2.2 + Vector3(0, 2.4, 0)
+		longe.look_at(para + Vector3(0, 1.3, 0), Vector3.UP)
+		if d.agora() >= proximo_tiro:
+			proximo_tiro += 0.85
+			await d.apertar("ui_shoot")
+		else:
+			await d.quadro()
+	_corta()
+	camada.queue_free()
+	d.soltar("ui_hold_first_person_view")
+	mirar(null)
+	_tirar_de_cena(chefe)
+
+
+## A cena do fogo do fim do Capítulo 4, na cópia da arena 2: a luta fica
+## congelada e escondida (sem chefe morrendo: a vitória da arena gravaria o
+## save e trocaria de cena) e a cena do fogo roda inteira.
+func _fornalha_c() -> void:
+	_armar(false)
+	Eventos.forcar(Eventos.CAP4_ARENA_2, false)
+	Eventos.forcar(Eventos.CAP4_PORTAL_INFERNO_3, true)
+	SaveManager.repetindo_luta = true
+	var cena: Node = await d.abrir(ARENA_2, true)
+	if cena == null:
+		return
+	var p := _jogador_pronto()
+	await _esperar_controle(p, 3.0)
+	_calar_inimigos = true
+	await d.esperar(0.8)
+	var cs = CutsceneFogo.new()
+	cs.name = "cutscene_fogo_arena_2"
+	cena.add_child(cs)
+	_clip("fornalha")
+	await cs.rodar(cena, p)
+	_corta()
+	_calar_inimigos = false
