@@ -11,9 +11,11 @@ signal fechou
 
 const TRAILERS := [
 	{"cena": "res://scenes/trailers/trailer_cinematico.tscn", "capa": "res://assets/images/trailers/capa_cinematico.png",
-		"nome": "t1", "desc": "d1", "duracao": "1:14"},
+		"nome": "t1", "desc": "d1", "duracao": "1:14",
+		# o primeiro cenário começa a carregar já no clique (menos espera no preto)
+		"pre": "res://scenes/stages/stage_1/stage_1.tscn"},
 	{"cena": "res://scenes/trailers/trailer_gameplay_video.tscn", "capa": "res://assets/images/trailers/capa_gameplay.png",
-		"nome": "t2", "desc": "d2", "duracao": "0:52"},
+		"nome": "t2", "desc": "d2", "duracao": "0:50"},
 ]
 
 const TEXTOS := {
@@ -234,6 +236,10 @@ func _assistir() -> void:
 	_travado = true
 	GlobalUtils.play_ui_sound(SOM_ESCOLHER)
 	var cena_trailer: String = TRAILERS[_foco]["cena"]
+	var pre: String = String(TRAILERS[_foco].get("pre", ""))
+	if pre != "" and ResourceLoader.load_threaded_get_status(pre) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		# sem sub-threads, como o diretor (com elas o jogo caía ao fechar)
+		ResourceLoader.load_threaded_request(pre, "PackedScene", false)
 	var cortina := ColorRect.new()
 	cortina.color = Color(0, 0, 0, 0)
 	cortina.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

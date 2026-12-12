@@ -259,12 +259,11 @@ def main():
 
     # (tomada, duração em batidas, efeito de entrada, antes_do_pico em quadros)
     edl = [
-        ('rua_andando', 6, 'abre', None),
+        ('rua_andando', 8, 'abre', None),
         # a rua: pistola e caçadeira, só o impacto
-        ('pistola_0', 2, 'punch', 4), ('b_pistola_0', 2, 'punch', 4), ('cacadeira_0', 3, 'punch', 3),
-        ('pistola_2', 2, 'chicote', 4), ('b_pistola_2', 2, 'punch', 4), ('cacadeira_1', 3, 'punch', 3),
-        ('pistola_4', 3, 'chicote', 4), ('b_cacadeira_2', 2, 'punch', 3), ('b_pistola_4', 3, 'punch', 4),
-        ('cacadeira_3', 3, 'punch', 3),
+        ('pistola_0', 2, 'punch', 4), ('cacadeira_0', 3, 'punch', 3),
+        ('pistola_2', 2, 'chicote', 4), ('cacadeira_1', 3, 'punch', 3),
+        ('b_pistola_4', 3, 'chicote', 4), ('cacadeira_3', 3, 'punch', 3),
         # o hospital
         ('b_hospital_0', 2, 'glitch', 4), ('b_hospital_1', 2, 'punch', 4), ('b_hospital_2', 3, 'punch', 4),
         ('b_hospital_3', 3, 'chicote', 4),
@@ -354,7 +353,9 @@ def main():
                 g = glitch(g, max(0, 1 - k / 5))
                 g = clarao(g, 0.3 * max(0, 1 - k / 3), (255, 60, 40))
             elif efeito == 'abre':
-                g = (g.astype(np.float32) * min(1.0, k / 12)).astype(np.uint8)
+                # fade in lento (o primeiro plano nasce do preto)
+                a = min(1.0, k / 60)
+                g = (g.astype(np.float32) * (a * a * (3 - 2 * a))).astype(np.uint8)
             # empurrão lento contínuo (zoom de câmera) em toda tomada
             g = escalar(g, 1.0 + 0.04 * k / max(n, 1))
             out.append(g)

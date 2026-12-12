@@ -391,6 +391,17 @@ func pre_carregar(caminho: String) -> void:
 		ResourceLoader.load_threaded_request(caminho, "PackedScene", false)
 
 
+## Espera o preto cobrir a tela de verdade (o fade terminar e dois quadros
+## pretos irem pra tela). Abrir um cenário trava o quadro: a trava tem de cair
+## no preto, não congelar o último quadro do plano anterior.
+func esperar_preto() -> void:
+	var limite := agora() + 0.6
+	while not pulando and _preto.modulate.a < 0.99 and agora() < limite:
+		await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 ## Troca para o cenário (por baixo do preto). Devolve a cena nova já pronta.
 ## `jogo` = true mantém o jogador e a câmera dele (trechos de gameplay).
 ## `antes(cena)` mexe na cópia instanciada ANTES dela entrar na árvore (metas,

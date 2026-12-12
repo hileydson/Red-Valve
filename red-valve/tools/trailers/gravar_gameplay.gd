@@ -85,7 +85,7 @@ func rodar(diretor) -> void:
 		if not d.pulando and (so == "" or so.contains("inferno")): await _inferno()
 		if not d.pulando and (so == "" or so.contains("igreja")): await _igreja()
 		return
-	if so == "" or so.contains("cidade"): await _cidade()
+	if so == "" or so.contains("cidade") or so.contains("rua"): await _cidade()
 	if not d.pulando and (so == "" or so.contains("cemiterio")): await _cemiterio()
 	if not d.pulando and (so == "" or so.contains("inferno")): await _inferno()
 	if not d.pulando and (so == "" or so.contains("igreja")): await _igreja()
@@ -175,6 +175,17 @@ func _esperar_controle(p: Node3D, limite: float = 6.0) -> void:
 		if is_instance_valid(p) and p.has_method("are_cutscene_inputs_blocked") \
 				and not p.call("are_cutscene_inputs_blocked"):
 			return
+		await d.quadro()
+
+
+func _esperar_no_chao(p: Node3D, limite: float) -> void:
+	var fim: float = d.agora() + limite
+	var pisando := 0
+	while not d.pulando and d.agora() < fim and pisando < 20:
+		if p is CharacterBody3D and (p as CharacterBody3D).is_on_floor():
+			pisando += 1
+		else:
+			pisando = 0
 		await d.quadro()
 
 
@@ -355,13 +366,21 @@ func _cidade() -> void:
 			no.process_mode = Node.PROCESS_MODE_DISABLED
 	var p := _jogador_pronto()
 	await _esperar_controle(p, 4.0)
+	# o Maycow nasce um pouco acima do chão e cai: a tomada só começa com ele
+	# já pisando e assentado (pedido de 2026-12-11)
+	await _esperar_no_chao(p, 4.0)
 	await d.apertar("ui_lanterna")
+	await d.esperar(0.6)
 	# andando na rua com a lanterna (uma tomada de clima, sem mira)
 	_clip("rua_andando")
 	d.segurar("ui_mover_cima")
-	await d.esperar(2.4)
+	await d.esperar(3.2)
 	d.soltar("ui_mover_cima")
 	_corta()
+	# GRAVAR_SO=rua: só a tomada de abertura (regravação dela)
+	if OS.get_environment("GRAVAR_SO").contains("rua") and not OS.get_environment("GRAVAR_SO").contains("cidade"):
+		_sem_multidao = false
+		return
 	d.segurar("ui_hold_first_person_view")
 	var vivos: Array = []
 	# pistola: cabeça, peito, de lado; o último morre
