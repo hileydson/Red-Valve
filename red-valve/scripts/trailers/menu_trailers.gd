@@ -14,8 +14,11 @@ const TRAILERS := [
 		"nome": "t1", "desc": "d1", "duracao": "1:14",
 		# o primeiro cenário começa a carregar já no clique (menos espera no preto)
 		"pre": "res://scenes/stages/stage_1/stage_1.tscn"},
+	# O vídeo compilado do gameplay NÃO faz parte do jogo nem do git (fica fora
+	# do projeto, em ~/Downloads): o cartão só aparece se ele for posto em
+	# `video` dentro do projeto.
 	{"cena": "res://scenes/trailers/trailer_gameplay_video.tscn", "capa": "res://assets/images/trailers/capa_gameplay.png",
-		"nome": "t2", "desc": "d2", "duracao": "1:05"},
+		"nome": "t2", "desc": "d2", "duracao": "1:05", "video": "res://assets/videos/trailers/trailer_gameplay.ogv"},
 ]
 
 const TEXTOS := {
@@ -42,6 +45,8 @@ const SOM_VOLTAR := "res://assets/sounds/menu_itens/selecionar_item_voltar.mp3"
 const VERMELHO := Color(0.85, 0.06, 0.04)
 
 var _cartoes: Array[Control] = []
+## Os trailers que podem ser vistos (sem os de vídeo cujo arquivo não está).
+var _lista: Array = []
 var _foco: int = 0
 var _travado: bool = false
 var _fonte_titulo: FontVariation
@@ -88,9 +93,14 @@ func _ready() -> void:
 
 	var largura := 720.0
 	var espaco := 90.0
-	var x0 := (1920.0 - largura * 2.0 - espaco) * 0.5
-	for i in TRAILERS.size():
-		var c := _cartao(TRAILERS[i], largura)
+	_lista.clear()
+	for t in TRAILERS:
+		var video: String = String(t.get("video", ""))
+		if video == "" or ResourceLoader.exists(video):
+			_lista.append(t)
+	var x0 := (1920.0 - largura * _lista.size() - espaco * (_lista.size() - 1)) * 0.5
+	for i in _lista.size():
+		var c := _cartao(_lista[i], largura)
 		c.position = Vector2(x0 + i * (largura + espaco), 300)
 		add_child(c)
 		_cartoes.append(c)
@@ -235,8 +245,8 @@ func _assistir() -> void:
 		return
 	_travado = true
 	GlobalUtils.play_ui_sound(SOM_ESCOLHER)
-	var cena_trailer: String = TRAILERS[_foco]["cena"]
-	var pre: String = String(TRAILERS[_foco].get("pre", ""))
+	var cena_trailer: String = _lista[_foco]["cena"]
+	var pre: String = String(_lista[_foco].get("pre", ""))
 	if pre != "" and ResourceLoader.load_threaded_get_status(pre) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		# sem sub-threads, como o diretor (com elas o jogo caía ao fechar)
 		ResourceLoader.load_threaded_request(pre, "PackedScene", false)

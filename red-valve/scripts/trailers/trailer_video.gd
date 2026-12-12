@@ -7,12 +7,14 @@ extends Control
 ##
 ## O vídeo do trailer de gameplay é montado fora do jogo a partir de tomadas
 ## gravadas no próprio jogo (tools/trailers/gravar_gameplay.gd +
-## tools/trailers/editor/montar_gameplay.py).
+## tools/trailers/editor/montar_gameplay.py) e fica FORA do projeto (não entra
+## no jogo nem no git). A cena guarda só o caminho; sem o arquivo ela volta
+## direto pro menu.
 
 const CENA_MENU := "res://scenes/configs/main_menu_v2.tscn"
 const ReabrirMenu := preload("res://scripts/trailers/reabrir_menu_trailers.gd")
 
-@export var video: VideoStream
+@export_file("*.ogv") var caminho: String = ""
 
 var _player: VideoStreamPlayer
 var _dica: Label
@@ -33,7 +35,8 @@ func _ready() -> void:
 	_player = VideoStreamPlayer.new()
 	_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_player.expand = true
-	_player.stream = video
+	if caminho != "" and ResourceLoader.exists(caminho):
+		_player.stream = load(caminho) as VideoStream
 	_player.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_player)
 	_player.finished.connect(_sair)
@@ -57,6 +60,9 @@ func _ready() -> void:
 
 	_mouse_antes = Input.get_mouse_mode()
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+	if _player.stream == null:
+		_sair.call_deferred()
+		return
 	_player.play()
 
 

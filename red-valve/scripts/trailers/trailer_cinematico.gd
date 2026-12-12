@@ -659,8 +659,8 @@ func _lekrosos_vagando(cena: Node, base: Vector3) -> void:
 
 
 ## A gárgula de fogo vem de trás da câmera, passa rasante por cima dela e
-## segue quadro adentro até subir pro céu (voo teleguiado, o mesmo do
-## resgate) — a câmera tranca na passagem.
+## segue quadro adentro até ficar bem longe, sem sair do quadro (voo
+## teleguiado, o mesmo do resgate) — a câmera tranca na passagem.
 func _gargula_rasante(cena: Node, base: Vector3) -> void:
 	await d.ate(T_GARGULA - 0.35)
 	var ps := load(GARGULA) as PackedScene
@@ -669,17 +669,18 @@ func _gargula_rasante(cena: Node, base: Vector3) -> void:
 	var g := ps.instantiate() as Node3D
 	g.set("body_scale", 3.0)
 	cena.add_child(g)
-	# vem de TRÁS da câmera, raspa por cima dela e mergulha quadro adentro,
-	# rápida e baixa sobre os caminhos, deixando o rastro de fogo; lá na
-	# frente empina e some no céu (pedido de 2026-12-11)
+	# vem de TRÁS da câmera, raspa por cima dela e segue reto quadro adentro,
+	# rápida e baixa sobre os caminhos, deixando o rastro de fogo, até ficar
+	# bem pequena lá longe — sem sair do quadro (pedido de 2026-12-12). Da
+	# passagem até o corte, o motion blur vai tomando a imagem inteira.
 	var cam0: Vector3 = d.cam.global_position if d.cam else base + Vector3(2, 2, 4)
 	var atras := cam0 + Vector3(-1.6, 2.4, 9.0)
-	var baixo := cam0 + Vector3(0.5, 0.2, -16.0)
-	var ceu := cam0 + Vector3(-4.0, 20.0, -58.0)
+	var rente := cam0 + Vector3(0.3, 0.5, -22.0)
+	var longe := cam0 + Vector3(-1.0, 31.0, -135.0)
 	if g.has_method("voo_dirigido_iniciar"):
 		g.call("voo_dirigido_iniciar", atras, cam0 + Vector3(0, 0, -30))
 	d.som(SOM_COMETA, -1.0, 0.55)
-	var dur := 2.1
+	var dur: float = maxf(T_ESTUDIO - d.agora() - 0.02, 1.0)
 	var t0: float = d.agora()
 	var tremeu := false
 	var sobre := cam0
@@ -687,26 +688,26 @@ func _gargula_rasante(cena: Node, base: Vector3) -> void:
 		var k := clampf((d.agora() - t0) / dur, 0.0, 1.0)
 		var cam_pos: Vector3 = d.cam.global_position if d.cam else cam0
 		var p: Vector3
-		if k < 0.14:
+		if k < 0.1:
 			# atrás -> um metro acima da câmera (ainda fora do quadro)
 			sobre = cam_pos + Vector3(0.4, 1.05, -0.8)
-			p = atras.lerp(sobre, k / 0.14)
-		elif k < 0.5:
-			# rasante pra frente, descendo sobre os caminhos
-			var a := (k - 0.14) / 0.36
-			p = sobre.lerp(baixo, a * (2.0 - a) * 0.85 + a * 0.15)
+			p = atras.lerp(sobre, k / 0.1)
 		else:
-			# empina e sobe pro céu lá na frente
-			var b := (k - 0.5) / 0.5
-			var meio := baixo + Vector3(0, 1.0, -16.0)
-			p = baixo.lerp(meio, b).lerp(meio.lerp(ceu, b), b)
+			# reto pra frente: rápido no começo, encolhendo na distância
+			var a := (k - 0.1) / 0.9
+			var u := 1.0 - pow(1.0 - a, 1.7)
+			p = sobre.lerp(rente, u).lerp(rente.lerp(longe, u), u)
 		if g.has_method("voo_dirigido_ir"):
 			g.call("voo_dirigido_ir", p, 1.0)
 		_borrar_gargula(p)
-		if not tremeu and k >= 0.12:
+		if not tremeu and k >= 0.08:
 			tremeu = true
 			d.tremer(0.9)
-			d.corte_borrado(0.45, 0.35)
+			# o borrão na imagem toda, crescendo até a troca de cena
+			var resto: float = maxf(T_ESTUDIO - d.agora(), 0.5)
+			d.corte_borrado(0.3, 0.05)
+			d.filme("borrao", 1.0, resto)
+			d.ajustar_filtro("borrao_radial", 0.9, resto)
 		if k >= 1.0:
 			break
 		await d.quadro()
@@ -744,6 +745,9 @@ func _montagem() -> void:
 	var estudio: Node3D = Estudio.new()
 	estudio.montar(MONSTROS)
 	await d.esperar_preto()
+	# o borrão crescente da gárgula acaba no corte
+	d.ajustar_filtro("borrao_radial", 0.0)
+	d.filme("borrao", 0.0)
 	if await d.abrir_no(estudio) == null:
 		return
 	d.clima("arena")

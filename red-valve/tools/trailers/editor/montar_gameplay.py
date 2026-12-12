@@ -2,7 +2,8 @@
 
 Entrada: a gravação do Movie Maker feita por tools/trailers/gravar_gameplay.gd
 (bruto.avi + o log com as linhas "CLIP nome quadro_ini quadro_fim").
-Saída: assets/videos/trailers/trailer_gameplay.ogv (Theora + Vorbis, 1080p).
+Saída: um .ogv (Theora + Vorbis, 1080p) FORA do projeto — ~/Downloads. O vídeo
+compilado não faz parte do jogo nem do git (pedido de 2026-12-12).
 
 O que ele faz:
   - em cada tomada acha o quadro do IMPACTO (pico de mudança de imagem: clarão

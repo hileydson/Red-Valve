@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/trailers/trailer_video.gd" id="1_video"]
-[ext_resource type="VideoStream" path="res://assets/videos/trailers/trailer_gameplay.ogv" id="2_ogv"]
 
 [node name="trailer_gameplay_video" type="Control"]
 layout_mode = 3
@@ -11,4 +10,4 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_video")
-video = ExtResource("2_ogv")
+caminho = "res://assets/videos/trailers/trailer_gameplay.ogv"
